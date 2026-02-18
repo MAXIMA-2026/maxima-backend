@@ -1,0 +1,26 @@
+name: Discord Push Notification
+
+on:
+  push:
+    branches:
+      - "**" # All branches
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send push notification to Discord
+        run: |
+          BRANCH=$(echo "${GITHUB_REF#refs/heads/}")
+          AUTHOR=$(echo "${GITHUB_ACTOR}")
+          MESSAGE=$(echo "${{ github.event.head_commit.message }}")
+          PAYLOAD=$(jq -n \
+            --arg line1 "**Push to \`$BRANCH\` by $AUTHOR**" \
+            --arg line2 "Message: $MESSAGE" \
+            --arg line3 "[View Commit](${{ github.event.head_commit.url }})" \
+            '{content: ($line1 + "\n" + $line2 + "\n" + $line3)}')
+          curl -H "Content-Type: application/json" \
+               -d "$PAYLOAD" \
+               "${{ secrets.DISCORD_WEBHOOK_BACKEND }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
