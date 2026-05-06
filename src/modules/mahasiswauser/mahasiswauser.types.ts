@@ -1,0 +1,22 @@
+export interface MahasiswaUser {
+  id: string;
+  nim: string;
+  email: string;
+  name: string;
+  angkatan: number;
+  prodi: string;
+  whatsapp: string;
+  lineId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateMahasiswaUserInput {
+  nim: string;
+  email: string;
+  name: string;
+  angkatan: number;
+  prodi: string;
+  whatsapp: string;
+  lineId: string;
+}
