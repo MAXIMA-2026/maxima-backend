@@ -19,13 +19,13 @@ const timestamp = new Date()
 const fileName = `${timestamp}-${migrationName}.ts`;
 const filePath = resolve('migrations', fileName);
 
-const template = `import { type QueryInterface, type DataTypes as DataTypesType } from 'sequelize';
+const template = `import { DataTypes, type QueryInterface } from 'sequelize';
 
-export async function up(queryInterface: QueryInterface, DataTypes: typeof DataTypesType): Promise<void> {
+export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
   // Add your migration logic here
 }
 
-export async function down(queryInterface: QueryInterface, DataTypes: typeof DataTypesType): Promise<void> {
+export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
   // Add your rollback logic here
 }
 `;
