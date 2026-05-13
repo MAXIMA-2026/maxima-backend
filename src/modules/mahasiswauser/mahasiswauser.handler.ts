@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import {
   createMahasiswaUser as createMahasiswaUserRecord,
   findMahasiswaUserByEmail,
@@ -7,10 +8,33 @@ import {
   findMahasiswaUserByNim,
   listMahasiswaUsers as listMahasiswaUserRecords,
 } from './mahasiswauser.repo.js';
-import type {
-  CreateMahasiswaUserInput,
-  MahasiswaUser,
-} from './mahasiswauser.types.js';
+import type { MahasiswaUser } from './mahasiswauser.types.js';
+
+const trimmedRequiredString = (message: string) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim() : value ?? ''),
+    z.string().min(1, message)
+  );
+
+const createMahasiswaUserSchema = z.object({
+  nim: trimmedRequiredString('NIM is required.'),
+  email: z.preprocess(
+    (value) =>
+      typeof value === 'string' ? value.trim().toLowerCase() : value ?? '',
+    z
+      .string()
+      .min(1, 'Email is required.')
+      .email('Email must be a valid email address.')
+  ),
+  name: trimmedRequiredString('Name is required.'),
+  angkatan: z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim() : value),
+    z.coerce.number().int('Angkatan must be an integer.')
+  ),
+  prodi: trimmedRequiredString('Prodi is required.'),
+  whatsapp: trimmedRequiredString('Whatsapp is required.'),
+  lineId: trimmedRequiredString('Line ID is required.'),
+});
 
 const listMahasiswaUsers = async (
   _req: Request,
@@ -40,50 +64,24 @@ const postMahasiswaUser = async (
   res: Response
 ): Promise<void> => {
   try {
-    const input = req.body as Partial<CreateMahasiswaUserInput>;
-    const nim = input.nim?.trim();
-    const email = input.email?.trim().toLowerCase();
-    const name = input.name?.trim();
-    const angkatan = Number(input.angkatan);
-    const prodi = input.prodi?.trim();
-    const whatsapp = input.whatsapp?.trim();
-    const lineId = input.lineId?.trim();
+    const validationResult = createMahasiswaUserSchema.safeParse(req.body);
 
-    if (!nim) {
-      throw new Error('NIM is required.');
+    if (!validationResult.success) {
+      throw new Error(
+        validationResult.error.issues[0]?.message ?? 'Invalid request body.'
+      );
     }
 
-    if (!name) {
-      throw new Error('Name is required.');
-    }
-
-    if (!email) {
-      throw new Error('Email is required.');
-    }
-
-    if (!Number.isInteger(angkatan)) {
-      throw new Error('Angkatan must be an integer.');
-    }
-
-    if (!prodi) {
-      throw new Error('Prodi is required.');
-    }
-
-    if (!whatsapp) {
-      throw new Error('Whatsapp is required.');
-    }
-
-    if (!lineId) {
-      throw new Error('Line ID is required.');
-    }
-
-    const existingMahasiswaUserByNim = await findMahasiswaUserByNim(nim);
+    const input = validationResult.data;
+    const existingMahasiswaUserByNim = await findMahasiswaUserByNim(input.nim);
 
     if (existingMahasiswaUserByNim) {
       throw new Error('NIM is already registered.');
     }
 
-    const existingMahasiswaUserByEmail = await findMahasiswaUserByEmail(email);
+    const existingMahasiswaUserByEmail = await findMahasiswaUserByEmail(
+      input.email
+    );
 
     if (existingMahasiswaUserByEmail) {
       throw new Error('Email is already registered.');
@@ -92,13 +90,13 @@ const postMahasiswaUser = async (
     const now = new Date().toISOString();
     const mahasiswaUser: MahasiswaUser = {
       id: randomUUID(),
-      nim,
-      email,
-      name,
-      angkatan,
-      prodi,
-      whatsapp,
-      lineId,
+      nim: input.nim,
+      email: input.email,
+      name: input.name,
+      angkatan: input.angkatan,
+      prodi: input.prodi,
+      whatsapp: input.whatsapp,
+      lineId: input.lineId,
       createdAt: now,
       updatedAt: now,
     };
