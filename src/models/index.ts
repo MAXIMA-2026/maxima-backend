@@ -1,25 +1,25 @@
-import { Sequelize } from 'sequelize';
 import dotenv from 'dotenv';
+import { Sequelize } from 'sequelize-typescript';
+import MahasiswaUserModel from './mahasiswauser.model.js';
 
 dotenv.config();
 
-const sequelize = new Sequelize(
-  process.env.DB_NAME || 'boilerplate_db',
-  process.env.DB_USER || 'postgres',
-  process.env.DB_PASSWORD || '',
-  {
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT || 5432),
-    dialect: 'postgres',
-    logging: process.env.NODE_ENV === 'development' ? console.log : false,
-    pool: {
-      max: 5,
-      min: 0,
-      acquire: 30000,
-      idle: 10000,
-    },
-  }
-);
+const sequelize = new Sequelize({
+  database: process.env.DB_NAME || 'boilerplate_db',
+  username: process.env.DB_USER || 'postgres',
+  password: process.env.DB_PASSWORD || '',
+  host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT || 5432),
+  dialect: 'postgres',
+  logging: process.env.NODE_ENV === 'development' ? console.log : false,
+  pool: {
+    max: 5,
+    min: 0,
+    acquire: 30000,
+    idle: 10000,
+  },
+  models: [MahasiswaUserModel],
+});
 
 const testConnection = async () => {
   try {
@@ -30,13 +30,5 @@ const testConnection = async () => {
   }
 };
 
-// Initialize models here when you create them
-// Example:
-// import User from './User';
-// import Session from './Session';
-//
-// User.initModel(sequelize);
-// Session.initModel(sequelize);
-
-export { sequelize, testConnection };
+export { MahasiswaUserModel, sequelize, testConnection };
 export default sequelize;
