@@ -3,10 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   createMahasiswaUser as createMahasiswaUserRecord,
+  deleteMahasiswaUser as deleteMahasiswaUserRecord,
   findMahasiswaUserByEmail,
   findMahasiswaUserById,
   findMahasiswaUserByNim,
   listMahasiswaUsers as listMahasiswaUserRecords,
+  updateMahasiswaUser as updateMahasiswaUserRecord,
 } from './mahasiswauser.repo.js';
 import type { MahasiswaUser } from './mahasiswauser.types.js';
 
@@ -109,4 +111,65 @@ const postMahasiswaUser = async (
   }
 };
 
-export { getMahasiswaUser, listMahasiswaUsers, postMahasiswaUser };
+const updateMahasiswaUserSchema = createMahasiswaUserSchema.partial();
+
+const patchMahasiswaUser = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const validationResult = updateMahasiswaUserSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+      throw new Error(
+        validationResult.error.issues[0]?.message ?? 'Invalid request body.'
+      );
+    }
+
+    const input = validationResult.data;
+
+    const existing = await findMahasiswaUserById(req.params.id);
+    if (!existing) {
+      res.status(404).json({ message: 'Mahasiswa user not found.' });
+      return;
+    }
+
+    if (input.nim && input.nim !== existing.nim) {
+      const conflict = await findMahasiswaUserByNim(input.nim);
+      if (conflict) throw new Error('NIM is already registered.');
+    }
+
+    if (input.email && input.email !== existing.email) {
+      const conflict = await findMahasiswaUserByEmail(input.email);
+      if (conflict) throw new Error('Email is already registered.');
+    }
+
+    const updated = await updateMahasiswaUserRecord(req.params.id, input);
+    res.status(200).json(updated);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error.';
+    res.status(400).json({ message });
+  }
+};
+
+const deleteMahasiswaUser = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const deleted = await deleteMahasiswaUserRecord(req.params.id);
+
+  if (!deleted) {
+    res.status(404).json({ message: 'Mahasiswa user not found.' });
+    return;
+  }
+
+  res.status(204).send();
+};
+
+export {
+  deleteMahasiswaUser,
+  getMahasiswaUser,
+  listMahasiswaUsers,
+  patchMahasiswaUser,
+  postMahasiswaUser,
+};

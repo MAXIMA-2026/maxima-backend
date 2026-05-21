@@ -20,3 +20,13 @@ export interface CreateMahasiswaUserInput {
   whatsapp: string;
   lineId: string;
 }
+
+export interface UpdateMahasiswaUserInput {
+  nim?: string;
+  email?: string;
+  name?: string;
+  angkatan?: number;
+  prodi?: string;
+  whatsapp?: string;
+  lineId?: string;
+}

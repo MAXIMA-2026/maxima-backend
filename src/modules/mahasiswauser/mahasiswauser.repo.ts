@@ -1,4 +1,4 @@
-import type { MahasiswaUser } from './mahasiswauser.types.js';
+import type { MahasiswaUser, UpdateMahasiswaUserInput } from './mahasiswauser.types.js';
 
 const mahasiswaUsers: MahasiswaUser[] = [
   {
@@ -46,10 +46,36 @@ const createMahasiswaUser = async (
   return mahasiswaUser;
 };
 
+const updateMahasiswaUser = async (
+  id: string,
+  data: UpdateMahasiswaUserInput
+): Promise<MahasiswaUser | null> => {
+  const index = mahasiswaUsers.findIndex((u) => u.id === id);
+  if (index === -1) return null;
+
+  mahasiswaUsers[index] = {
+    ...mahasiswaUsers[index],
+    ...data,
+    updatedAt: new Date().toISOString(),
+  };
+
+  return mahasiswaUsers[index];
+};
+
+const deleteMahasiswaUser = async (id: string): Promise<boolean> => {
+  const index = mahasiswaUsers.findIndex((u) => u.id === id);
+  if (index === -1) return false;
+
+  mahasiswaUsers.splice(index, 1);
+  return true;
+};
+
 export {
   createMahasiswaUser,
+  deleteMahasiswaUser,
   findMahasiswaUserByEmail,
   findMahasiswaUserById,
   findMahasiswaUserByNim,
   listMahasiswaUsers,
+  updateMahasiswaUser,
 };
