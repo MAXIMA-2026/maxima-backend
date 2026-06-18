@@ -16,18 +16,18 @@ const timestamp = new Date()
   .replace('T', '')
   .split('.')[0];
 
-const fileName = `${timestamp}-${migrationName}.js`;
+const fileName = `${timestamp}-${migrationName}.ts`;
 const filePath = resolve('migrations', fileName);
 
-const template = `export default {
-  async up(queryInterface, Sequelize) {
-    // Add your migration logic here
-  },
+const template = `import { DataTypes, type QueryInterface } from 'sequelize';
 
-  async down(queryInterface, Sequelize) {
-    // Add your rollback logic here
-  }
-};
+export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+  // Add your migration logic here
+}
+
+export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+  // Add your rollback logic here
+}
 `;
 
 writeFileSync(filePath, template);

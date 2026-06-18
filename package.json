@@ -14,9 +14,9 @@
     "format:check": "prettier --check .",
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:generate": "tsx scripts/generate-migrations.ts",
-    "migrate:up": "sequelize-cli db:migrate",
-    "migrate:down": "sequelize-cli db:migrate:undo",
-    "migrate:status": "sequelize-cli db:migrate:status"
+    "migrate:up": "tsx scripts/migrate.ts up",
+    "migrate:down": "tsx scripts/migrate.ts down",
+    "migrate:status": "tsx scripts/migrate.ts status"
   },
   "repository": {
     "type": "git",
@@ -37,7 +37,9 @@
     "express": "^5.2.1",
     "pg": "^8.17.2",
     "sequelize": "^6.37.7",
-    "sequelize-typescript": "^2.1.6"
+    "sequelize-typescript": "^2.1.6",
+    "umzug": "^3.8.2",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
