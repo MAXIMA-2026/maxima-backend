@@ -4,6 +4,7 @@ import {
   Column,
   CreatedAt,
   DataType,
+  HasMany,
   Model,
   PrimaryKey,
   Table,
@@ -15,6 +16,7 @@ import type {
   InferAttributes,
   InferCreationAttributes,
 } from 'sequelize';
+import OrganisatorUserModel from './organisatoruser.model.js';
 
 @Table({
   tableName: 'organisasi',
@@ -34,6 +36,9 @@ class OrganisasiModel extends Model<
   @AllowNull(false)
   @Column(DataType.STRING)
   declare namaOrganisasi: string;
+
+  @HasMany(() => OrganisatorUserModel)
+  declare organisatorUsers: OrganisatorUserModel[];
 
   @CreatedAt
   @Column(DataType.DATE)

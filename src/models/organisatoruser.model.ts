@@ -1,9 +1,11 @@
 import {
   AllowNull,
+  BelongsTo,
   Column,
   CreatedAt,
   DataType,
   Default,
+  ForeignKey,
   IsEmail,
   Model,
   PrimaryKey,
@@ -16,6 +18,7 @@ import type {
   InferAttributes,
   InferCreationAttributes,
 } from 'sequelize';
+import OrganisasiModel from './organisasi.model.js';
 
 @Table({
   tableName: 'organisator_users',
@@ -40,10 +43,14 @@ class OrganisatorUserModel extends Model<
   @Column(DataType.STRING)
   declare name: string;
 
+  @ForeignKey(() => OrganisasiModel)
   @AllowNull(false)
-  @Column(DataType.STRING)
-  declare namaOrganisasi: string;
+  @Column(DataType.INTEGER)
+  declare organisasiId: number;
 
+  @BelongsTo(() => OrganisasiModel)
+  declare organisasi: OrganisasiModel;
+  
   @Unique
   @AllowNull(false)
   @IsEmail
