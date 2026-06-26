@@ -1,8 +1,14 @@
-import express from 'express';
-import mahasiswaUserRouter from '../modules/mahasiswauser/mahasiswauser.router.js';
+import express from "express";
+import mahasiswaUserRouter from "../modules/mahasiswauser/mahasiswauser.router.js";
+import externalUserRouter from "../modules/externaluser/externaluser.router.js";
+import organisasiRouter from "../modules/organisasi/organisasi.router.js";
+import organisatorUserRouter from "../modules/organisatoruser/organisatoruser.router.js";
 
 const router = express.Router();
 
-router.use('/mahasiswausers', mahasiswaUserRouter);
+router.use("/mahasiswausers", mahasiswaUserRouter);
+router.use("/externalusers", externalUserRouter);
+router.use("/organisasi", organisasiRouter);
+router.use("/organisatorusers", organisatorUserRouter);
 
 export default router;

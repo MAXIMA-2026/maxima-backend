@@ -1,6 +1,9 @@
 import dotenv from 'dotenv';
 import { Sequelize } from 'sequelize-typescript';
+import ExternalUserModel from './externaluser.model.js';
 import MahasiswaUserModel from './mahasiswauser.model.js';
+import OrganisasiModel from './organisasi.model.js';
+import OrganisatorUserModel from './organisatoruser.model.js';
 
 dotenv.config();
 
@@ -18,7 +21,7 @@ const sequelize = new Sequelize({
     acquire: 30000,
     idle: 10000,
   },
-  models: [MahasiswaUserModel],
+  models: [MahasiswaUserModel, ExternalUserModel, OrganisasiModel, OrganisatorUserModel],
 });
 
 const testConnection = async () => {
@@ -30,5 +33,5 @@ const testConnection = async () => {
   }
 };
 
-export { MahasiswaUserModel, sequelize, testConnection };
+export { ExternalUserModel, MahasiswaUserModel, OrganisasiModel, OrganisatorUserModel, sequelize, testConnection };
 export default sequelize;
