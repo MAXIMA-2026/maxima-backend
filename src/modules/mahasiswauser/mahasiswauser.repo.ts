@@ -1,73 +1,75 @@
+import MahasiswaUserModel from '../../models/mahasiswauser.model.js';
 import type { MahasiswaUser, UpdateMahasiswaUserInput } from './mahasiswauser.types.js';
 
-const mahasiswaUsers: MahasiswaUser[] = [
-  {
-    id: '9f8b93d4-3dd3-4e31-8f47-26c9ce8b70a4',
-    nim: '13522001',
-    email: 'mahasiswa1@maxima.local',
-    name: 'Demo Mahasiswa',
-    angkatan: 2022,
-    prodi: 'Informatika',
-    whatsapp: '081234567890',
-    lineId: 'demo.mahasiswa',
-    createdAt: new Date('2026-05-06T00:00:00.000Z').toISOString(),
-    updatedAt: new Date('2026-05-06T00:00:00.000Z').toISOString(),
-  },
-];
+const toMahasiswaUser = (model: MahasiswaUserModel): MahasiswaUser => ({
+  id: model.id,
+  nim: model.nim,
+  email: model.email,
+  name: model.name,
+  angkatan: model.angkatan,
+  prodi: model.prodi,
+  whatsapp: model.whatsapp,
+  lineId: model.lineId,
+  createdAt: model.createdAt.toISOString(),
+  updatedAt: model.updatedAt.toISOString(),
+});
 
 const listMahasiswaUsers = async (): Promise<MahasiswaUser[]> => {
-  return mahasiswaUsers;
+  const mahasiswaUsers = await MahasiswaUserModel.findAll();
+  return mahasiswaUsers.map(toMahasiswaUser);
 };
 
 const findMahasiswaUserById = async (
   id: string
 ): Promise<MahasiswaUser | null> => {
-  return mahasiswaUsers.find((mahasiswaUser) => mahasiswaUser.id === id) ?? null;
+  const mahasiswaUser = await MahasiswaUserModel.findByPk(id);
+  return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const findMahasiswaUserByEmail = async (
   email: string
 ): Promise<MahasiswaUser | null> => {
-  return (
-    mahasiswaUsers.find((mahasiswaUser) => mahasiswaUser.email === email) ?? null
-  );
+  const mahasiswaUser = await MahasiswaUserModel.findOne({ where: { email } });
+  return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const findMahasiswaUserByNim = async (
   nim: string
 ): Promise<MahasiswaUser | null> => {
-  return mahasiswaUsers.find((mahasiswaUser) => mahasiswaUser.nim === nim) ?? null;
+  const mahasiswaUser = await MahasiswaUserModel.findOne({ where: { nim } });
+  return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const createMahasiswaUser = async (
   mahasiswaUser: MahasiswaUser
 ): Promise<MahasiswaUser> => {
-  mahasiswaUsers.push(mahasiswaUser);
-  return mahasiswaUser;
+  const { nim, email, name, angkatan, prodi, whatsapp, lineId } = mahasiswaUser;
+  const created = await MahasiswaUserModel.create({
+    nim,
+    email,
+    name,
+    angkatan,
+    prodi,
+    whatsapp,
+    lineId,
+  });
+  return toMahasiswaUser(created);
 };
 
 const updateMahasiswaUser = async (
   id: string,
   data: UpdateMahasiswaUserInput
 ): Promise<MahasiswaUser | null> => {
-  const index = mahasiswaUsers.findIndex((u) => u.id === id);
-  if (index === -1) return null;
+  const mahasiswaUser = await MahasiswaUserModel.findByPk(id);
+  if (!mahasiswaUser) return null;
 
-  mahasiswaUsers[index] = {
-    ...mahasiswaUsers[index],
-    ...data,
-    updatedAt: new Date().toISOString(),
-  };
-
-  return mahasiswaUsers[index];
+  await mahasiswaUser.update(data);
+  return toMahasiswaUser(mahasiswaUser);
 };
 
 const deleteMahasiswaUser = async (id: string): Promise<boolean> => {
-  const index = mahasiswaUsers.findIndex((u) => u.id === id);
-  if (index === -1) return false;
-
-  mahasiswaUsers.splice(index, 1);
-  return true;
+  const deletedCount = await MahasiswaUserModel.destroy({ where: { id } });
+  return deletedCount > 0;
 };
 
 export {
