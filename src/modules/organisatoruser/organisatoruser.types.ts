@@ -13,14 +13,14 @@ export interface OrganisatorUser {
 export interface CreateOrganisatorUserInput {
   nim: string;
   name: string;
-  namaOrganisasi: string;
+  organisasiId: number;
   email: string;
 }
 
 export interface UpdateOrganisatorUserInput {
   nim?: string;
   name?: string;
-  namaOrganisasi?: string;
+  organisasiId?: number;
   email?: string;
   isVerified?: boolean;
   acceptedAt?: string | null;

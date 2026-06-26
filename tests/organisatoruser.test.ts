@@ -1,0 +1,150 @@
+import request from 'supertest';
+import app from '../src/app.js';
+import { sequelize } from '../src/models/index.js';
+import OrganisasiModel from '../src/models/organisasi.model.js';
+import OrganisatorUserModel from '../src/models/organisatoruser.model.js';
+
+const sampleOrganisasi = { namaOrganisasi: 'BEM FE' };
+
+const sampleInput = {
+  nim: '00000113941',
+  email: 'organisator@umn.ac.id',
+  name: 'Naomi Leandru',
+  namaOrganisasi: sampleOrganisasi.namaOrganisasi,
+};
+
+describe('Organisator User API', () => {
+  beforeEach(async () => {
+    await OrganisatorUserModel.destroy({ truncate: true });
+    await OrganisasiModel.destroy({ truncate: true, cascade: true });
+    await request(app).post('/api/organisasi').send(sampleOrganisasi);
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  it('creates an organisator user', async () => {
+    const res = await request(app)
+      .post('/api/organisatorusers')
+      .send(sampleInput);
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('Naomi Leandru');
+    expect(res.body.namaOrganisasi).toBe(sampleOrganisasi.namaOrganisasi);
+    expect(res.body.isVerified).toBe(false);
+  });
+
+  it('rejects missing nim', async () => {
+    const res = await request(app)
+      .post('/api/organisatorusers')
+      .send({ email: 'x@x.com', name: 'X', namaOrganisasi: 'BEM FE' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/NIM is required/);
+  });
+
+  it('rejects an unknown namaOrganisasi', async () => {
+    const res = await request(app)
+      .post('/api/organisatorusers')
+      .send({ ...sampleInput, namaOrganisasi: 'Tidak Ada' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Nama organisasi not found/);
+  });
+
+  it('rejects duplicate nim', async () => {
+    await request(app).post('/api/organisatorusers').send(sampleInput);
+
+    const res = await request(app)
+      .post('/api/organisatorusers')
+      .send({ ...sampleInput, email: 'other@umn.ac.id' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/NIM is already registered/);
+  });
+
+  it('lists organisator users', async () => {
+    await request(app).post('/api/organisatorusers').send(sampleInput);
+
+    const res = await request(app).get('/api/organisatorusers');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+  });
+
+  it('gets an organisator user by id', async () => {
+    const created = await request(app)
+      .post('/api/organisatorusers')
+      .send(sampleInput);
+
+    const res = await request(app).get(
+      `/api/organisatorusers/${created.body.id}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.nim).toBe(sampleInput.nim);
+  });
+
+  it('returns 404 for a non-existent id', async () => {
+    const res = await request(app).get(
+      '/api/organisatorusers/00000000-0000-0000-0000-000000000000'
+    );
+
+    expect(res.status).toBe(404);
+  });
+
+  it('updates an organisator user', async () => {
+    const created = await request(app)
+      .post('/api/organisatorusers')
+      .send(sampleInput);
+
+    const res = await request(app)
+      .patch(`/api/organisatorusers/${created.body.id}`)
+      .send({ isVerified: true });
+
+    expect(res.status).toBe(200);
+    expect(res.body.isVerified).toBe(true);
+    expect(res.body.namaOrganisasi).toBe(sampleOrganisasi.namaOrganisasi);
+  });
+
+  it('moves an organisator user to a different organisasi', async () => {
+    await request(app)
+      .post('/api/organisasi')
+      .send({ namaOrganisasi: 'BEM FT' });
+
+    const created = await request(app)
+      .post('/api/organisatorusers')
+      .send(sampleInput);
+
+    const res = await request(app)
+      .patch(`/api/organisatorusers/${created.body.id}`)
+      .send({ namaOrganisasi: 'BEM FT' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.namaOrganisasi).toBe('BEM FT');
+  });
+
+  it('deletes an organisator user', async () => {
+    const created = await request(app)
+      .post('/api/organisatorusers')
+      .send(sampleInput);
+
+    const res = await request(app).delete(
+      `/api/organisatorusers/${created.body.id}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe(
+      'Organisator user Naomi Leandru successfully deleted.'
+    );
+  });
+
+  it('returns 404 when deleting a non-existent id', async () => {
+    const res = await request(app).delete(
+      '/api/organisatorusers/00000000-0000-0000-0000-000000000000'
+    );
+
+    expect(res.status).toBe(404);
+  });
+});

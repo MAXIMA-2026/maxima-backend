@@ -35,7 +35,12 @@ maxima-backend/
 │   │   └── mahasiswauser.model.ts
 │   ├── routers/
 │   │   └── index.ts
+│   ├── app.ts
 │   └── server.ts
+├── tests/
+│   ├── setup.ts
+│   └── mahasiswauser.test.ts
+├── vitest.config.ts
 └── tsconfig.json
 ```
 
@@ -53,7 +58,8 @@ maxima-backend/
 
 The `src/` folder contains the application code that runs the backend service.
 
-- `src/server.ts`: Application entry point. It creates the Express app, enables JSON parsing, defines the root route, tests the database connection, and starts the server.
+- `src/app.ts`: Builds and exports the Express app (JSON parsing, routes, root route) without starting a listener. Imported directly by tests via Supertest.
+- `src/server.ts`: Application entry point. Imports the app from `src/app.ts`, tests the database connection, and starts the server.
 - `src/routers/index.ts`: Central router module. Add and combine feature routers here before mounting them in `server.ts`.
 - `src/models/index.ts`: Runtime Sequelize setup for the app. It exports the shared `sequelize` instance, registers Sequelize models, and provides a `testConnection()` helper.
 - `src/models/mahasiswauser.model.ts`: Sequelize model definition for the `mahasiswa_users` table.
@@ -94,12 +100,36 @@ At a high level, requests move through the backend like this:
 3. Each module flows from router -> handler -> repo, with local types kept beside the module.
 4. Database schema changes are managed through `scripts/` and the `migrations/` folder.
 
+## Testing
+
+Tests use [Vitest](https://vitest.dev) as the runner and [Supertest](https://github.com/ladjs/supertest) to call the Express app (`src/app.ts`) in-memory, without binding to a real network port.
+
+Tests run against a **separate database** (`mxm26_test`) so they never touch dev data:
+
+- `.env` has `DB_NAME_TEST=mxm26_test` alongside the regular `DB_NAME`.
+- `tests/setup.ts` loads env vars and overrides `DB_NAME` with `DB_NAME_TEST` before any test file runs.
+- The test database needs the same migrations as dev — run them once against it:
+  ```bash
+  DB_NAME=mxm26_test npm run migrate:up
+  ```
+- `vitest.config.ts` sets `fileParallelism: false` so test files don't race each other over the same database.
+
+Each test file truncates the relevant table in a `beforeEach` hook and closes the Sequelize connection in `afterAll`, keeping tests isolated and the process exiting cleanly.
+
+```bash
+npm test                                    # run once and exit
+npx vitest                                  # watch mode
+npx vitest run tests/mahasiswauser.test.ts  # run a single file
+npx vitest run -t "creates a mahasiswa"     # run tests matching a name
+```
+
 ## Common Commands
 
 ```bash
 npm run dev
 npm run build
 npm run type-check
+npm test
 npm run migrate:status
 npm run migrate:up
 ```
