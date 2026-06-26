@@ -156,14 +156,22 @@ const deleteMahasiswaUser = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const deleted = await deleteMahasiswaUserRecord(req.params.id);
+  try {
+    const existing = await findMahasiswaUserById(req.params.id);
 
-  if (!deleted) {
-    res.status(404).json({ message: 'Mahasiswa user not found.' });
-    return;
+    if (!existing) {
+      res.status(404).json({ message: 'Mahasiswa user not found.' });
+      return;
+    }
+
+    await deleteMahasiswaUserRecord(req.params.id);
+    res
+      .status(200)
+      .json({ message: `Mahasiswa user ${existing.name} successfully deleted.` });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error.';
+    res.status(400).json({ message });
   }
-
-  res.status(204).send();
 };
 
 export {
