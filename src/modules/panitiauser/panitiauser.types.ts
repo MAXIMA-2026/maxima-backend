@@ -19,7 +19,7 @@ export interface UpdatePanitiaUser {
     nim?: string;
     name?: string;
     email?: string;
-    divis?: string;
+    divisi?: string
     isVerified?: boolean;
     acceptedAt?: Date | null;
 }

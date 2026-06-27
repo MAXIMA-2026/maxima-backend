@@ -22,14 +22,14 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
             allowNull: false,
             unique: true
         },
+        divisi: {
+            type: DataTypes.STRING,
+            allowNull: false
+        },
         isVerified: {
             type: DataTypes.BOOLEAN,
             allowNull: false,
             defaultValue: false
-        },
-        divisi: {
-            type: DataTypes.STRING,
-            allowNull: false
         },
         acceptedAt: {
             type: DataTypes.DATE,

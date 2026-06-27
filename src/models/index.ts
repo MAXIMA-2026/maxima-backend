@@ -4,6 +4,7 @@ import ExternalUserModel from './externaluser.model.js';
 import MahasiswaUserModel from './mahasiswauser.model.js';
 import OrganisasiModel from './organisasi.model.js';
 import OrganisatorUserModel from './organisatoruser.model.js';
+import PanitiaUserModel from './panitiauser.model.js';
 
 dotenv.config();
 
@@ -21,7 +22,7 @@ const sequelize = new Sequelize({
     acquire: 30000,
     idle: 10000,
   },
-  models: [MahasiswaUserModel, ExternalUserModel, OrganisasiModel, OrganisatorUserModel],
+  models: [MahasiswaUserModel, ExternalUserModel, OrganisasiModel, OrganisatorUserModel, PanitiaUserModel],
 });
 
 const testConnection = async () => {
@@ -33,5 +34,5 @@ const testConnection = async () => {
   }
 };
 
-export { ExternalUserModel, MahasiswaUserModel, OrganisasiModel, OrganisatorUserModel, sequelize, testConnection };
+export { ExternalUserModel, MahasiswaUserModel, OrganisasiModel, OrganisatorUserModel, PanitiaUserModel, sequelize, testConnection };
 export default sequelize;

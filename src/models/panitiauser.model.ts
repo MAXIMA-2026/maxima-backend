@@ -1,0 +1,67 @@
+import {
+  AllowNull,
+  Column,
+  CreatedAt,
+  DataType,
+  Default,
+  IsEmail,
+  Model,
+  PrimaryKey,
+  Table,
+  Unique,
+  UpdatedAt,
+} from 'sequelize-typescript';
+import type {
+  CreationOptional,
+  InferAttributes,
+  InferCreationAttributes,
+} from 'sequelize';
+
+@Table({
+  tableName: 'panitia_users',
+  underscored: false,
+  timestamps: true,
+})
+class PanitiaUserModel extends Model<
+  InferAttributes<PanitiaUserModel>,
+  InferCreationAttributes<PanitiaUserModel>
+> {
+  @PrimaryKey
+  @Default(DataType.UUIDV4)
+  @Column(DataType.UUID)
+  declare id: CreationOptional<string>;
+
+  @Unique
+  @AllowNull(false)
+  @Column(DataType.STRING)
+  declare nim: string;
+
+  @AllowNull(false)
+  @Column(DataType.STRING)
+  declare name: string;
+
+  @Unique
+  @AllowNull(false)
+  @IsEmail
+  @Column(DataType.STRING)
+  declare email: string;
+
+  @AllowNull(false)
+  @Column(DataType.INTEGER)
+  declare angkatan: number;
+
+  @AllowNull(false)
+  @Column(DataType.STRING)
+  declare divisi: string;
+
+  @AllowNull(false)
+  @Default(false)
+  @Column(DataType.BOOLEAN)
+  declare isVerified: CreationOptional<boolean>;
+
+  @AllowNull(true)
+  @Column(DataType.DATE)
+  declare acceptedAt: Date | null;
+}
+
+export default PanitiaUserModel;
