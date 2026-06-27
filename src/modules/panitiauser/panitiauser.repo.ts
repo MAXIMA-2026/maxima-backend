@@ -50,7 +50,7 @@ const updatePanitiaUser = async (
   if (!updatedPanitiaUser) return null;
 
   await updatedPanitiaUser.update(panitiaUser);
-  return toPanitiaUser(updatedPanitiaUser[1][0]);
+  return toPanitiaUser(updatedPanitiaUser);
 };
 
 const deletePanitiaUser = async (id: string): Promise<boolean> => {

@@ -5,7 +5,9 @@ export interface PanitiaUser {
   email: string;
   divisi: string;
   isVerified: boolean;
-  updatedAt: Date | null;
+  acceptedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface CreatePanitiaUser {

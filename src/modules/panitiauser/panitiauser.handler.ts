@@ -18,6 +18,22 @@ const trimmedRequiredString = (message: string) =>
     z.string().min(1, message),
   );
 
+const createPanitiaUserSchema = z.object({
+  nim: trimmedRequiredString("NIM is required."),
+  name: trimmedRequiredString("Name is required."),
+  email: z.preprocess(
+    (value) =>
+      typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
+    z
+      .string()
+      .min(1, "Email is required.")
+      .email("Email must be a valid email address."),
+  ),
+  divisi: trimmedRequiredString("Divisi is required."),
+})
+
+const updatePanitiaUserSchema = createPanitiaUserSchema.partial();
+
 const listPanitiaUser = async (_req: Request, res: Response): Promise<void> => {
   const panitiaUsers = await listPanitiaUserRecords();
   return res.status(200).json(panitiaUsers);
@@ -31,12 +47,68 @@ const postPanitiaUser = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
+    try {
+        const validationResult = createPanitiaUserSchema.safeParse(req.body);
 
+        if (!validationResult.success) {
+            throw new Error(
+                validationResult.error.issues[0]?.message ?? "Invalid request body.",
+            );
+        }
+
+        const input = validationResult.data;
+        const existingMahasiswaUserByNim = await findPanitiaUserRecordByNIM(input.nim);
+        if (existingMahasiswaUserByNim) {
+            throw new Error("NIM is already registered.");
+        }
+
+        const existingMahasiswaUserByEmail = await findPanitiaUserRecordByEmail(input.email);
+        if (existingMahasiswaUserByEmail) {
+            throw new Error("Email is already registered.");
+        }
+
+        const now = new Date().toISOString();
+        const panitiaUser: PanitiaUser = {
+            id: randomUUID(),
+            nim: input.nim,
+            name: input.name,
+            email: input.email,
+            divisi: input.divisi,
+            isVerified: false,
+            acceptedAt: null,
+            createdAt: now,
+            updatedAt: now,
+        };
+
+        await createPanitiaUserRecord(panitiaUser);
+        res.status(201).json(panitiaUser);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error.";
+        res.status(400).json({ message });
+    }
 };
 
 const deletePanitiaUser = async (
   req: Request,
   res: Response,
-): Promise<void> => {};
+): Promise<void> => {
+    try {
+        const existing = await findPanitiaUserRecordById(req.params.id);
+        if (!existing) {
+            res.status(404).json({ message: "Mahasiswa user not found." });
+            return;
+        }
+
+        await deletePanitiaUserRecord(req.params.id);
+        res
+        .status(200)
+        .json({
+            message: `Panitia user ${existing.name} successfully deleted.`,
+        });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error.";
+        res.status(400).json({ message });
+    }
+};
 
 export { listPanitiaUser, getPanitiaUser, postPanitiaUser, deletePanitiaUser };
