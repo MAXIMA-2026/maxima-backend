@@ -165,11 +165,9 @@ const deleteMahasiswaUser = async (
     }
 
     await deleteMahasiswaUserRecord(req.params.id);
-    res
-      .status(200)
-      .json({
-        message: `Mahasiswa user ${existing.name} successfully deleted.`,
-      });
+    res.status(200).json({
+      message: `Mahasiswa user ${existing.name} successfully deleted.`,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });

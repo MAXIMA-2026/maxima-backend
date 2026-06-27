@@ -8,6 +8,8 @@ const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
   email: model.email,
   divisi: model.divisi,
   isVerified: model.isVerified,
+  acceptedAt: model.acceptedAt ? model.acceptedAt.toISOString() : null,
+  createdAt: model.createdAt.toISOString(),
   updatedAt: model.updatedAt.toISOString(),
 });
 
