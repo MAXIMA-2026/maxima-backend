@@ -12,16 +12,16 @@ import {
   Table,
   Unique,
   UpdatedAt,
-} from 'sequelize-typescript';
+} from "sequelize-typescript";
 import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
-} from 'sequelize';
-import OrganisasiModel from './organisasi.model.js';
+} from "sequelize";
+import OrganisasiModel from "./organisasi.model.js";
 
 @Table({
-  tableName: 'organisator_users',
+  tableName: "organisator_users",
   underscored: false,
   timestamps: true,
 })
@@ -50,7 +50,7 @@ class OrganisatorUserModel extends Model<
 
   @BelongsTo(() => OrganisasiModel)
   declare organisasi: OrganisasiModel;
-  
+
   @Unique
   @AllowNull(false)
   @IsEmail

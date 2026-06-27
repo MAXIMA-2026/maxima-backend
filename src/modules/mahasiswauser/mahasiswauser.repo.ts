@@ -1,5 +1,8 @@
-import MahasiswaUserModel from '../../models/mahasiswauser.model.js';
-import type { MahasiswaUser, UpdateMahasiswaUserInput } from './mahasiswauser.types.js';
+import MahasiswaUserModel from "../../models/mahasiswauser.model.js";
+import type {
+  MahasiswaUser,
+  UpdateMahasiswaUserInput,
+} from "./mahasiswauser.types.js";
 
 const toMahasiswaUser = (model: MahasiswaUserModel): MahasiswaUser => ({
   id: model.id,
@@ -20,28 +23,28 @@ const listMahasiswaUsers = async (): Promise<MahasiswaUser[]> => {
 };
 
 const findMahasiswaUserById = async (
-  id: string
+  id: string,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findByPk(id);
   return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const findMahasiswaUserByEmail = async (
-  email: string
+  email: string,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findOne({ where: { email } });
   return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const findMahasiswaUserByNim = async (
-  nim: string
+  nim: string,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findOne({ where: { nim } });
   return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const createMahasiswaUser = async (
-  mahasiswaUser: MahasiswaUser
+  mahasiswaUser: MahasiswaUser,
 ): Promise<MahasiswaUser> => {
   const { nim, email, name, angkatan, prodi, whatsapp, lineId } = mahasiswaUser;
   const created = await MahasiswaUserModel.create({
@@ -58,7 +61,7 @@ const createMahasiswaUser = async (
 
 const updateMahasiswaUser = async (
   id: string,
-  data: UpdateMahasiswaUserInput
+  data: UpdateMahasiswaUserInput,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findByPk(id);
   if (!mahasiswaUser) return null;

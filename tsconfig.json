@@ -9,10 +9,6 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   },
-  "include": [
-    "**/*.ts"
-  ],
-  "exclude": [
-    "../dist"
-  ]
+  "include": ["**/*.ts"],
+  "exclude": ["../dist"]
 }

@@ -6,12 +6,12 @@ This project uses [Umzug](https://github.com/sequelize/umzug) with Sequelize for
 
 ## Available Commands
 
-| Command | Description |
-|---|---|
-| `npm run migrate:generate <name>` | Create a new migration file |
-| `npm run migrate:up` | Run all pending migrations |
-| `npm run migrate:down` | Roll back the last applied migration |
-| `npm run migrate:status` | Show executed and pending migrations |
+| Command                           | Description                          |
+| --------------------------------- | ------------------------------------ |
+| `npm run migrate:generate <name>` | Create a new migration file          |
+| `npm run migrate:up`              | Run all pending migrations           |
+| `npm run migrate:down`            | Roll back the last applied migration |
+| `npm run migrate:status`          | Show executed and pending migrations |
 
 ---
 
@@ -36,13 +36,21 @@ migrations/20260521120000-create-mahasiswa-users.ts
 The generated file is a blank template:
 
 ```ts
-import { DataTypes, type QueryInterface } from 'sequelize';
+import { DataTypes, type QueryInterface } from "sequelize";
 
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
   // Add your migration logic here
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
   // Add your rollback logic here
 }
 ```
@@ -56,10 +64,14 @@ Fill in the `up` function (what to apply) and the `down` function (how to undo i
 ### Creating a table
 
 ```ts
-import { DataTypes, type QueryInterface } from 'sequelize';
+import { DataTypes, type QueryInterface } from "sequelize";
 
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.createTable('mahasiswa_users', {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.createTable("mahasiswa_users", {
     id: {
       type: DataTypes.UUID,
       allowNull: false,
@@ -107,38 +119,61 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
   });
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.dropTable('mahasiswa_users');
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.dropTable("mahasiswa_users");
 }
 ```
 
 ### Adding a column
 
 ```ts
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.addColumn('mahasiswa_users', 'avatar_url', {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.addColumn("mahasiswa_users", "avatar_url", {
     type: DataTypes.STRING,
     allowNull: true,
   });
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.removeColumn('mahasiswa_users', 'avatar_url');
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.removeColumn("mahasiswa_users", "avatar_url");
 }
 ```
 
 ### Adding an index
 
 ```ts
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.addIndex('mahasiswa_users', ['email'], {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.addIndex("mahasiswa_users", ["email"], {
     unique: true,
-    name: 'mahasiswa_users_email_unique',
+    name: "mahasiswa_users_email_unique",
   });
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.removeIndex('mahasiswa_users', 'mahasiswa_users_email_unique');
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.removeIndex(
+    "mahasiswa_users",
+    "mahasiswa_users_email_unique",
+  );
 }
 ```
 

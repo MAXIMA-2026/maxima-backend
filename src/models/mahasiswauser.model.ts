@@ -10,15 +10,15 @@ import {
   Table,
   Unique,
   UpdatedAt,
-} from 'sequelize-typescript';
+} from "sequelize-typescript";
 import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
-} from 'sequelize';
+} from "sequelize";
 
 @Table({
-  tableName: 'mahasiswa_users',
+  tableName: "mahasiswa_users",
   underscored: false,
   timestamps: true,
 })
