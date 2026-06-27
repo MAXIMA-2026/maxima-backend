@@ -2,6 +2,9 @@ import type { Request, Response } from 'express';
 import type { PanitiaUser } from './panitiauser.types.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import {
+    listPanitiaUsers as listPanitiaUserRecords,
+} from './panitiauser.repo.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -13,7 +16,8 @@ const listPanitiaUser = async (
     _req: Request,
     res: Response
 ): Promise<void> => {
-    
+    const panitiaUsers = await listPanitiaUserRecords();
+    return res.status(200).json(panitiaUsers);
 }
 
 const getPanitiaUser = async (req: Request, res: Response): Promise<void> => {

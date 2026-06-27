@@ -47,10 +47,6 @@ class PanitiaUserModel extends Model<
   declare email: string;
 
   @AllowNull(false)
-  @Column(DataType.INTEGER)
-  declare angkatan: number;
-
-  @AllowNull(false)
   @Column(DataType.STRING)
   declare divisi: string;
 
@@ -62,6 +58,14 @@ class PanitiaUserModel extends Model<
   @AllowNull(true)
   @Column(DataType.DATE)
   declare acceptedAt: Date | null;
+
+  @CreatedAt
+  @Column(DataType.DATE)
+  declare createdAt: CreationOptional<Date>;
+
+  @UpdatedAt
+  @Column(DataType.DATE)
+  declare updatedAt: CreationOptional<Date>;
 }
 
 export default PanitiaUserModel;
