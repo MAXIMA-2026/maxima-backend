@@ -11,6 +11,7 @@ const sampleInput = {
   prodi: 'Manajemen',
   whatsapp: '085334779428',
   lineId: 'naos',
+  password: 'supersecret123',
 };
 
 describe('Mahasiswa User API', () => {
@@ -29,6 +30,16 @@ describe('Mahasiswa User API', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.name).toBe('Naomi Leandru');
+    expect(res.body.password).toBeUndefined();
+  });
+
+  it('hashes the password before storing it', async () => {
+    const created = await request(app)
+      .post('/api/mahasiswausers')
+      .send(sampleInput);
+
+    const stored = await MahasiswaUserModel.findByPk(created.body.id);
+    expect(stored?.password).not.toBe(sampleInput.password);
   });
 
   it('rejects missing nim', async () => {
@@ -38,6 +49,15 @@ describe('Mahasiswa User API', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is required/);
+  });
+
+  it('rejects a short password', async () => {
+    const res = await request(app)
+      .post('/api/mahasiswausers')
+      .send({ ...sampleInput, password: 'short' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Password must be at least 8 characters/);
   });
 
   it('rejects duplicate nim', async () => {

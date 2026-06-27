@@ -15,6 +15,7 @@ export interface CreateOrganisatorUserInput {
   name: string;
   organisasiId: number;
   email: string;
+  password: string;
 }
 
 export interface UpdateOrganisatorUserInput {
@@ -24,4 +25,5 @@ export interface UpdateOrganisatorUserInput {
   email?: string;
   isVerified?: boolean;
   acceptedAt?: string | null;
+  password?: string;
 }

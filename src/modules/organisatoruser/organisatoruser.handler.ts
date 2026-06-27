@@ -29,6 +29,7 @@ const createOrganisatorUserSchema = z.object({
   ),
   name: trimmedRequiredString("Name is required."),
   namaOrganisasi: trimmedRequiredString("Nama organisasi is required."),
+  password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
 const listOrganisatorUsers = async (
@@ -98,6 +99,7 @@ const postOrganisatorUser = async (
       email: input.email,
       name: input.name,
       organisasiId: organisasi.id,
+      password: input.password,
     });
 
     res.status(201).json(organisatorUser);

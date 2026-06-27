@@ -35,6 +35,7 @@ const createMahasiswaUserSchema = z.object({
   prodi: trimmedRequiredString('Prodi is required.'),
   whatsapp: trimmedRequiredString('Whatsapp is required.'),
   lineId: trimmedRequiredString('Line ID is required.'),
+  password: z.string().min(8, 'Password must be at least 8 characters.'),
 });
 
 const listMahasiswaUsers = async (

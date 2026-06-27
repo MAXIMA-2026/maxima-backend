@@ -11,6 +11,7 @@ const sampleInput = {
   email: 'organisator@umn.ac.id',
   name: 'Naomi Leandru',
   namaOrganisasi: sampleOrganisasi.namaOrganisasi,
+  password: 'supersecret123',
 };
 
 describe('Organisator User API', () => {
@@ -33,6 +34,16 @@ describe('Organisator User API', () => {
     expect(res.body.name).toBe('Naomi Leandru');
     expect(res.body.namaOrganisasi).toBe(sampleOrganisasi.namaOrganisasi);
     expect(res.body.isVerified).toBe(false);
+    expect(res.body.password).toBeUndefined();
+  });
+
+  it('hashes the password before storing it', async () => {
+    const created = await request(app)
+      .post('/api/organisatorusers')
+      .send(sampleInput);
+
+    const stored = await OrganisatorUserModel.findByPk(created.body.id);
+    expect(stored?.password).not.toBe(sampleInput.password);
   });
 
   it('rejects missing nim', async () => {
@@ -42,6 +53,15 @@ describe('Organisator User API', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is required/);
+  });
+
+  it('rejects a short password', async () => {
+    const res = await request(app)
+      .post('/api/organisatorusers')
+      .send({ ...sampleInput, password: 'short' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Password must be at least 8 characters/);
   });
 
   it('rejects an unknown namaOrganisasi', async () => {
