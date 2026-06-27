@@ -40,7 +40,17 @@ const listPanitiaUser = async (_req: Request, res: Response): Promise<void> => {
 };
 
 const getPanitiaUser = async (req: Request, res: Response): Promise<void> => {
-  res.status(200).json(req.user);
+    try {
+        const panitiaUser = await findPanitiaUserRecordById(req.params.id);
+        if (!panitiaUser) {
+            throw new Error("Panitia user not found.");
+        }
+
+        return res.status(200).json(panitiaUser);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error.";
+        return res.status(404).json({ message });
+    }
 };
 
 const postPanitiaUser = async (
@@ -88,6 +98,68 @@ const postPanitiaUser = async (
     }
 };
 
+const patchPanitiaUser = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+    try {
+        const validationResult = updatePanitiaUserSchema.safeParse(req.body);
+
+        if (!validationResult.success) {
+            throw new Error(
+                validationResult.error.issues[0]?.message ?? "Invalid request body.",
+            );
+        }
+
+        const input = validationResult.data;
+        const existing = await findPanitiaUserRecordById(req.params.id);
+        if (!existing) {
+            res.status(404).json({ message: "Panitia user not found." });
+            return;
+        }
+
+        if (input.nim && input.nim !== existing.nim) {
+            const conflict = await findPanitiaUserRecordByNIM(input.nim);
+            if (conflict)
+                throw new Error("NIM is already registered.");
+        }
+
+        if (input.email && input.email !== existing.email) {
+            const conflict = await findPanitiaUserRecordByEmail(input.email);
+            if (conflict)
+                throw new Error("Email is already registered.");
+        }
+
+        const updated = await updatePanitiaUserRecord(req.params.id, input);
+        res.status(200).json(updated);
+
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error.";
+        res.status(400).json({ message });
+    }
+}
+
+const verifyPanitiaUser = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const panitiaUser = await findPanitiaUserRecordById(req.params.id);
+        if (!panitiaUser) {
+            throw new Error("Panitia user not found.");
+        }
+
+        const verifiedPanitiaUser: PanitiaUser = {
+            ...panitiaUser,
+            isVerified: true,
+            acceptedAt: new Date().toISOString(),
+        }
+
+        const updated = await updatePanitiaUserRecord(req.params.id, verifiedPanitiaUser);
+        res.status(200).json(updated);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error.";
+        res.status(400).json({ message });
+    }
+}
+
 const deletePanitiaUser = async (
   req: Request,
   res: Response,
@@ -111,4 +183,4 @@ const deletePanitiaUser = async (
     }
 };
 
-export { listPanitiaUser, getPanitiaUser, postPanitiaUser, deletePanitiaUser };
+export { listPanitiaUser, getPanitiaUser, postPanitiaUser, patchPanitiaUser, verifyPanitiaUser, deletePanitiaUser };
