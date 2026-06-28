@@ -1,14 +1,6 @@
 import ExternalUserModel from "../../../models/externaluser.model.js";
 import TicketExternal from "../../../models/ticketexternal.model.js";
-
-type ExternalTicketData = {
-  externalUserId: string;
-  name: string;
-  email: string;
-  whatsapp: string;
-  paidAt?: Date | null;
-  checkedInAt?: Date | null;
-};
+import type { CreationAttributes } from "sequelize";
 
 const findAllExternalTickets = async (): Promise<TicketExternal[]> => {
   return TicketExternal.findAll({
@@ -49,37 +41,19 @@ const findExternalTicketsByExternalUserId = async (
 };
 
 const createExternalTicket = async (
-  ticket: ExternalTicketData,
+  ticket: CreationAttributes<TicketExternal>,
 ): Promise<TicketExternal> => {
-  return TicketExternal.create({
-    externalUserId: ticket.externalUserId,
-    name: ticket.name,
-    email: ticket.email,
-    whatsapp: ticket.whatsapp,
-    paidAt: ticket.paidAt,
-    checkedInAt: ticket.checkedInAt,
-  });
+  return TicketExternal.create(ticket);
 };
 
 const updateExternalTicket = async (
   id: string,
-  data: Partial<ExternalTicketData>,
+  data: Partial<CreationAttributes<TicketExternal>>,
 ): Promise<TicketExternal | null> => {
   const ticket = await TicketExternal.findByPk(id);
   if (!ticket) return null;
 
-  await ticket.update({
-    ...(data.externalUserId !== undefined
-      ? { externalUserId: data.externalUserId }
-      : {}),
-    ...(data.name !== undefined ? { name: data.name } : {}),
-    ...(data.email !== undefined ? { email: data.email } : {}),
-    ...(data.whatsapp !== undefined ? { whatsapp: data.whatsapp } : {}),
-    ...(data.paidAt !== undefined ? { paidAt: data.paidAt } : {}),
-    ...(data.checkedInAt !== undefined
-      ? { checkedInAt: data.checkedInAt }
-      : {}),
-  });
+  await ticket.update(data);
 
   await ticket.reload({
     include: [

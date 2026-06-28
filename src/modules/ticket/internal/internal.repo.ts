@@ -1,10 +1,6 @@
 import MahasiswaUserModel from "../../../models/mahasiswauser.model.js";
 import TicketInternal from "../../../models/ticketinternal.model.js";
-
-type InternalTicketData = {
-  mahasiswaUserId: string;
-  checkedInAt?: Date | null;
-};
+import type { CreationAttributes } from "sequelize";
 
 const findAllInternalTickets = async (): Promise<TicketInternal[]> => {
   return TicketInternal.findAll({
@@ -45,29 +41,19 @@ const findInternalTicketsByMahasiswaId = async (
 };
 
 const createInternalTicket = async (
-  ticket: InternalTicketData,
+  ticket: CreationAttributes<TicketInternal>,
 ): Promise<TicketInternal> => {
-  return TicketInternal.create({
-    mahasiswaUserId: ticket.mahasiswaUserId,
-    checkedInAt: ticket.checkedInAt,
-  });
+  return TicketInternal.create(ticket);
 };
 
 const updateInternalTicket = async (
   id: string,
-  data: Partial<InternalTicketData>,
+  data: Partial<CreationAttributes<TicketInternal>>,
 ): Promise<TicketInternal | null> => {
   const ticket = await TicketInternal.findByPk(id);
   if (!ticket) return null;
 
-  await ticket.update({
-    ...(data.mahasiswaUserId !== undefined
-      ? { mahasiswaUserId: data.mahasiswaUserId }
-      : {}),
-    ...(data.checkedInAt !== undefined
-      ? { checkedInAt: data.checkedInAt }
-      : {}),
-  });
+  await ticket.update(data);
 
   await ticket.reload({
     include: [
