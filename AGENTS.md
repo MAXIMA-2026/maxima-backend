@@ -30,11 +30,11 @@ Use the Node version from `.nvmrc`, then run `npm install`.
 
 Keep modules feature-first and follow suffixes: `.router.ts`, `.handler.ts`, `.repo.ts`, and `.types.ts`. Use explicit TypeScript types for exported functions and Express handlers. Prefer `zod` for request validation. Keep collection routes plural, such as `/mahasiswausers` and `/externalusers`.
 
-Return API errors as JSON with `{ message: string }`, for example `res.status(404).json({ message: "Internal ticket not found." })`. Run Prettier before committing. This codebase uses ES modules and imports local TypeScript files with `.js` extensions for runtime compatibility.
+Return API errors as JSON with `{ message: string }`, for example `res.status(404).json({ message: "Internal ticket not found." })`. Avoid quote-only churn: do not swap `'` and `"` unless the edit or config requires it. This codebase uses ES modules and imports local TypeScript files with `.js` extensions for runtime compatibility.
 
 ## Testing Guidelines
 
-There is no committed automated test suite yet; `npm test` is a placeholder. For now, run `npm run type-check`, `npm run lint`, and manual API checks before a PR. When adding tests, place them near the module they cover or in `tests/`, and use a `.test.ts` suffix.
+Tests use Vitest and Supertest under `tests/`. Run `npm test`, `npm run type-check`, and manual API checks before a PR. Name new test files with a `.test.ts` suffix.
 
 ## Commit & Pull Request Guidelines
 
