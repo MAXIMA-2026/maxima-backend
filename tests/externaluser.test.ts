@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { sequelize } from '../src/models/index.js';
 import ExternalUserModel from '../src/models/externaluser.model.js';
+import TicketExternal from '../src/models/ticketexternal.model.js';
 
 const sampleInput = {
   googleId: '123456789012345',
@@ -11,7 +12,8 @@ const sampleInput = {
 
 describe('External User API', () => {
   beforeEach(async () => {
-    await ExternalUserModel.destroy({ truncate: true });
+    await TicketExternal.destroy({ truncate: true, cascade: true });
+    await ExternalUserModel.destroy({ truncate: true, cascade: true });
   });
 
   afterAll(async () => {
