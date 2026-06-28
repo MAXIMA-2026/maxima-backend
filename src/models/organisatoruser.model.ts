@@ -1,5 +1,8 @@
+import bcrypt from 'bcryptjs';
 import {
   AllowNull,
+  BeforeCreate,
+  BeforeUpdate,
   BelongsTo,
   Column,
   CreatedAt,
@@ -66,6 +69,10 @@ class OrganisatorUserModel extends Model<
   @Column(DataType.DATE)
   declare acceptedAt: Date | null;
 
+  @AllowNull(false)
+  @Column(DataType.STRING)
+  declare password: string;
+
   @CreatedAt
   @Column(DataType.DATE)
   declare createdAt: CreationOptional<Date>;
@@ -73,6 +80,14 @@ class OrganisatorUserModel extends Model<
   @UpdatedAt
   @Column(DataType.DATE)
   declare updatedAt: CreationOptional<Date>;
+
+  @BeforeCreate
+  @BeforeUpdate
+  static async hashPassword(instance: OrganisatorUserModel): Promise<void> {
+    if (instance.changed('password')) {
+      instance.password = await bcrypt.hash(instance.password, 10);
+    }
+  }
 }
 
 export default OrganisatorUserModel;

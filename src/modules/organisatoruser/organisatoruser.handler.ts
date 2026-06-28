@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { findOrganisasiByNama } from "../organisasi/organisasi.repo.js";
 import {
@@ -11,7 +10,6 @@ import {
   findOrganisatorUserById,
   findOrganisatorUserByNim,
 } from "./organisatoruser.repo.js";
-import type { OrganisatorUser } from "./organisatoruser.types.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -31,6 +29,7 @@ const createOrganisatorUserSchema = z.object({
   ),
   name: trimmedRequiredString("Name is required."),
   namaOrganisasi: trimmedRequiredString("Nama organisasi is required."),
+  password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
 const listOrganisatorUsers = async (
@@ -95,20 +94,14 @@ const postOrganisatorUser = async (
       throw new Error("Nama organisasi not found.");
     }
 
-    const now = new Date().toISOString();
-    const organisatorUser: OrganisatorUser = {
-      id: randomUUID(),
+    const organisatorUser = await createOrganisatorUserRecord({
       nim: input.nim,
       email: input.email,
       name: input.name,
-      namaOrganisasi: input.namaOrganisasi,
-      isVerified: false,
-      createdAt: now,
-      updatedAt: now,
-      acceptedAt: null,
-    };
+      organisasiId: organisasi.id,
+      password: input.password,
+    });
 
-    await createOrganisatorUserRecord(organisatorUser);
     res.status(201).json(organisatorUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -136,7 +129,7 @@ const patchOrganisatorUser = async (
       );
     }
 
-    const input = validationResult.data;
+    const { namaOrganisasi, ...input } = validationResult.data;
 
     const existing = await findOrganisatorUserById(req.params.id);
     if (!existing) {
@@ -154,15 +147,17 @@ const patchOrganisatorUser = async (
       if (conflict) throw new Error("Email is already registered.");
     }
 
-    if (
-      input.namaOrganisasi &&
-      input.namaOrganisasi !== existing.namaOrganisasi
-    ) {
-      const organisasi = await findOrganisasiByNama(input.namaOrganisasi);
+    let organisasiId: number | undefined;
+    if (namaOrganisasi && namaOrganisasi !== existing.namaOrganisasi) {
+      const organisasi = await findOrganisasiByNama(namaOrganisasi);
       if (!organisasi) throw new Error("Nama organisasi not found.");
+      organisasiId = organisasi.id;
     }
 
-    const updated = await updateOrganisatorUserRecord(req.params.id, input);
+    const updated = await updateOrganisatorUserRecord(req.params.id, {
+      ...input,
+      ...(organisasiId !== undefined ? { organisasiId } : {}),
+    });
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -174,14 +169,24 @@ const deleteOrganisatorUser = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const deleted = await deleteOrganisatorUserRecord(req.params.id);
+  try {
+    const existing = await findOrganisatorUserById(req.params.id);
 
-  if (!deleted) {
-    res.status(404).json({ message: "Organisator user not found." });
-    return;
+    if (!existing) {
+      res.status(404).json({ message: "Organisator user not found." });
+      return;
+    }
+
+    await deleteOrganisatorUserRecord(req.params.id);
+    res
+      .status(200)
+      .json({
+        message: `Organisator user ${existing.name} successfully deleted.`,
+      });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
   }
-
-  res.status(204).send();
 };
 
 export {
