@@ -28,9 +28,9 @@ Use the Node version from `.nvmrc`, then run `npm install`.
 
 ## Coding Style & Naming Conventions
 
-Keep modules feature-first and follow the existing suffixes: `.router.ts`, `.handler.ts`, `.repo.ts`, and `.types.ts`. Use explicit TypeScript types for exported functions and Express handlers. Prefer `zod` for request validation. Keep collection routes plural, such as `/mahasiswausers` and `/externalusers`.
+Keep modules feature-first and follow suffixes: `.router.ts`, `.handler.ts`, `.repo.ts`, and `.types.ts`. Use explicit TypeScript types for exported functions and Express handlers. Prefer `zod` for request validation. Keep collection routes plural, such as `/mahasiswausers` and `/externalusers`.
 
-Run Prettier before committing. This codebase uses ES modules and imports local TypeScript files with `.js` extensions for runtime compatibility.
+Return API errors as JSON with `{ message: string }`, for example `res.status(404).json({ message: "Internal ticket not found." })`. Run Prettier before committing. This codebase uses ES modules and imports local TypeScript files with `.js` extensions for runtime compatibility.
 
 ## Testing Guidelines
 
