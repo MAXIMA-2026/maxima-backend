@@ -20,21 +20,21 @@ const listExternalUsers = async (): Promise<ExternalUser[]> => {
 };
 
 const findExternalUserById = async (
-  id: string
+  id: string,
 ): Promise<ExternalUser | null> => {
   const externalUser = await ExternalUserModel.findByPk(id);
   return externalUser ? toExternalUser(externalUser) : null;
 };
 
 const findExternalUserByEmail = async (
-  email: string
+  email: string,
 ): Promise<ExternalUser | null> => {
   const externalUser = await ExternalUserModel.findOne({ where: { email } });
   return externalUser ? toExternalUser(externalUser) : null;
 };
 
 const findExternalUserByGoogleId = async (
-  googleId: string
+  googleId: string,
 ): Promise<ExternalUser | null> => {
   const externalUser = await ExternalUserModel.findOne({
     where: { googleId },
@@ -51,7 +51,7 @@ const createExternalUser = async (
 
 const updateExternalUser = async (
   id: string,
-  data: UpdateExternalUserInput
+  data: UpdateExternalUserInput,
 ): Promise<ExternalUser | null> => {
   const externalUser = await ExternalUserModel.findByPk(id);
   if (!externalUser) return null;
