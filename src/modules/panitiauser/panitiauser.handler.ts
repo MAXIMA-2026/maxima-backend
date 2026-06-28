@@ -29,6 +29,7 @@ const createPanitiaUserSchema = z.object({
       .min(1, "Email is required.")
       .email("Email must be a valid email address."),
   ),
+  password: z.string().min(8, "Password must be at least 8 characters."),
   divisi: trimmedRequiredString("Divisi is required."),
 });
 
@@ -84,6 +85,7 @@ const postPanitiaUser = async (req: Request, res: Response): Promise<void> => {
       nim: input.nim,
       name: input.name,
       email: input.email,
+      password: input.password,
       divisi: input.divisi,
       isVerified: false,
       acceptedAt: null,
@@ -91,8 +93,8 @@ const postPanitiaUser = async (req: Request, res: Response): Promise<void> => {
       updatedAt: now,
     };
 
-    await createPanitiaUserRecord(panitiaUser);
-    res.status(201).json(panitiaUser);
+    const newPanitiaUser = await createPanitiaUserRecord(panitiaUser);
+    res.status(201).json(newPanitiaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });

@@ -6,6 +6,7 @@ const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
   nim: model.nim,
   name: model.name,
   email: model.email,
+  password: model.password,
   divisi: model.divisi,
   isVerified: model.isVerified,
   acceptedAt: model.acceptedAt ? model.acceptedAt.toISOString() : null,

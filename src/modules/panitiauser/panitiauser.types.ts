@@ -3,6 +3,7 @@ export interface PanitiaUser {
   nim: string;
   name: string;
   email: string;
+  password: string;
   divisi: string;
   isVerified: boolean;
   acceptedAt: Date | null;
@@ -15,6 +16,7 @@ export interface CreatePanitiaUser {
   name: string;
   email: string;
   divisi: string;
+  password: string;
 }
 
 export interface UpdatePanitiaUser {
@@ -22,6 +24,7 @@ export interface UpdatePanitiaUser {
   name?: string;
   email?: string;
   divisi?: string;
+  password?: string;
   isVerified?: boolean;
   acceptedAt?: Date | null;
 }

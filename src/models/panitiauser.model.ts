@@ -1,6 +1,9 @@
+import bcrypt from "bcrypt";
 import {
   AllowNull,
   Column,
+  BeforeCreate,
+  BeforeUpdate,
   CreatedAt,
   DataType,
   Default,
@@ -48,6 +51,10 @@ class PanitiaUserModel extends Model<
 
   @AllowNull(false)
   @Column(DataType.STRING)
+  declare password: string;
+
+  @AllowNull(false)
+  @Column(DataType.STRING)
   declare divisi: string;
 
   @AllowNull(false)
@@ -66,6 +73,14 @@ class PanitiaUserModel extends Model<
   @UpdatedAt
   @Column(DataType.DATE)
   declare updatedAt: CreationOptional<Date>;
+
+  @BeforeCreate
+  @BeforeUpdate
+  static async hashPassword(instance: PanitiaUserModel): Promise<void> {
+    if (instance.changed("password")) {
+      instance.password = await bcrypt.hash(instance.password, 10);
+    }
+  }
 }
 
 export default PanitiaUserModel;
