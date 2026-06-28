@@ -1,81 +1,66 @@
+import OrganisasiModel from '../../models/organisasi.model.js';
 import type {
   CreateOrganisasiInput,
   Organisasi,
   UpdateOrganisasiInput,
-} from "./organisasi.types.js";
+} from './organisasi.types.js';
 
-let nextId = 2;
-
-const organisasis: Organisasi[] = [
-  {
-    id: 1,
-    namaOrganisasi: "MAXIMA",
-    createdAt: new Date("2026-05-06T00:00:00.000Z").toISOString(),
-    updatedAt: new Date("2026-05-06T00:00:00.000Z").toISOString(),
-  },
-];
+const toOrganisasi = (model: OrganisasiModel): Organisasi => ({
+  id: model.id,
+  namaOrganisasi: model.namaOrganisasi,
+  createdAt: model.createdAt.toISOString(),
+  updatedAt: model.updatedAt.toISOString(),
+});
 
 const listOrganisasi = async (): Promise<Organisasi[]> => {
-  return organisasis;
+  const organisasis = await OrganisasiModel.findAll();
+  return organisasis.map(toOrganisasi);
 };
 
 const findOrganisasiById = async (id: number): Promise<Organisasi | null> => {
-  return organisasis.find((organisasi) => organisasi.id === id) ?? null;
+  const organisasi = await OrganisasiModel.findByPk(id);
+  return organisasi ? toOrganisasi(organisasi) : null;
 };
 
 const findOrganisasiByNama = async (
   namaOrganisasi: string,
 ): Promise<Organisasi | null> => {
-  return (
-    organisasis.find(
-      (organisasi) => organisasi.namaOrganisasi === namaOrganisasi,
-    ) ?? null
-  );
+  const organisasi = await OrganisasiModel.findOne({
+    where: { namaOrganisasi },
+  });
+  return organisasi ? toOrganisasi(organisasi) : null;
 };
 
 const createOrganisasi = async (
   input: CreateOrganisasiInput,
 ): Promise<Organisasi> => {
-  const now = new Date().toISOString();
-  const organisasi: Organisasi = {
-    id: nextId++,
+  const created = await OrganisasiModel.create({
     namaOrganisasi: input.namaOrganisasi,
-    createdAt: now,
-    updatedAt: now,
-  };
-  organisasis.push(organisasi);
-  return organisasi;
+  });
+  return toOrganisasi(created);
 };
 
 const updateOrganisasi = async (
   id: number,
   data: UpdateOrganisasiInput,
 ): Promise<Organisasi | null> => {
-  const index = organisasis.findIndex((o) => o.id === id);
-  if (index === -1) return null;
+  const organisasi = await OrganisasiModel.findByPk(id);
+  if (!organisasi) return null;
 
-  organisasis[index] = {
-    ...organisasis[index],
-    ...data,
-    updatedAt: new Date().toISOString(),
-  };
-
-  return organisasis[index];
+  await organisasi.update(data);
+  return toOrganisasi(organisasi);
 };
 
 const deleteOrganisasi = async (id: number): Promise<boolean> => {
-  const index = organisasis.findIndex((o) => o.id === id);
-  if (index === -1) return false;
-
-  organisasis.splice(index, 1);
-  return true;
+  const deletedCount = await OrganisasiModel.destroy({ where: { id } });
+  return deletedCount > 0;
 };
 
 export {
-  findOrganisasiByNama,
-  listOrganisasi,
-  updateOrganisasi,
   createOrganisasi,
   deleteOrganisasi,
   findOrganisasiById,
+  findOrganisasiByNama,
+  listOrganisasi,
+  updateOrganisasi,
 };

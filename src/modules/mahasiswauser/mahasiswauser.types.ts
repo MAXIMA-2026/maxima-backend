@@ -19,6 +19,7 @@ export interface CreateMahasiswaUserInput {
   prodi: string;
   whatsapp: string;
   lineId: string;
+  password: string;
 }
 
 export interface UpdateMahasiswaUserInput {
@@ -29,4 +30,5 @@ export interface UpdateMahasiswaUserInput {
   prodi?: string;
   whatsapp?: string;
   lineId?: string;
+  password?: string;
 }
