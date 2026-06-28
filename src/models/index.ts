@@ -4,6 +4,7 @@ import ExternalUserModel from "./externaluser.model.js";
 import MahasiswaUserModel from "./mahasiswauser.model.js";
 import OrganisasiModel from "./organisasi.model.js";
 import OrganisatorUserModel from "./organisatoruser.model.js";
+import TicketExternal from "./ticketexternal.model.js";
 import TicketInternal from "./ticketinternal.model.js";
 
 dotenv.config();
@@ -28,6 +29,7 @@ const sequelize = new Sequelize({
     OrganisasiModel,
     OrganisatorUserModel,
     TicketInternal,
+    TicketExternal,
   ],
 });
 
@@ -45,6 +47,7 @@ export {
   MahasiswaUserModel,
   OrganisasiModel,
   OrganisatorUserModel,
+  TicketExternal,
   TicketInternal,
   sequelize,
   testConnection,
