@@ -1,0 +1,139 @@
+import request from 'supertest';
+import app from '../src/app.js';
+import { sequelize } from '../src/models/index.js';
+import MahasiswaUserModel from '../src/models/mahasiswauser.model.js';
+
+const sampleInput = {
+  nim: '00000113941',
+  email: 'naomi@student.umn.ac.id',
+  name: 'Naomi Leandru',
+  angkatan: 2024,
+  prodi: 'Manajemen',
+  whatsapp: '085334779428',
+  lineId: 'naos',
+  password: 'supersecret123',
+};
+
+describe('Mahasiswa User API', () => {
+  beforeEach(async () => {
+    await MahasiswaUserModel.destroy({ truncate: true });
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  it('creates a mahasiswa user', async () => {
+    const res = await request(app)
+      .post('/api/mahasiswausers')
+      .send(sampleInput);
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('Naomi Leandru');
+    expect(res.body.password).toBeUndefined();
+  });
+
+  it('hashes the password before storing it', async () => {
+    const created = await request(app)
+      .post('/api/mahasiswausers')
+      .send(sampleInput);
+
+    const stored = await MahasiswaUserModel.findByPk(created.body.id);
+    expect(stored?.password).not.toBe(sampleInput.password);
+  });
+
+  it('rejects missing nim', async () => {
+    const res = await request(app)
+      .post('/api/mahasiswausers')
+      .send({ email: 'x@x.com', name: 'X' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/NIM is required/);
+  });
+
+  it('rejects a short password', async () => {
+    const res = await request(app)
+      .post('/api/mahasiswausers')
+      .send({ ...sampleInput, password: 'short' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Password must be at least 8 characters/);
+  });
+
+  it('rejects duplicate nim', async () => {
+    await request(app).post('/api/mahasiswausers').send(sampleInput);
+
+    const res = await request(app)
+      .post('/api/mahasiswausers')
+      .send({ ...sampleInput, email: 'other@student.umn.ac.id' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/NIM is already registered/);
+  });
+
+  it('lists mahasiswa users', async () => {
+    await request(app).post('/api/mahasiswausers').send(sampleInput);
+
+    const res = await request(app).get('/api/mahasiswausers');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+  });
+
+  it('gets a mahasiswa user by id', async () => {
+    const created = await request(app)
+      .post('/api/mahasiswausers')
+      .send(sampleInput);
+
+    const res = await request(app).get(
+      `/api/mahasiswausers/${created.body.id}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.nim).toBe(sampleInput.nim);
+  });
+
+  it('returns 404 for a non-existent id', async () => {
+    const res = await request(app).get(
+      '/api/mahasiswausers/00000000-0000-0000-0000-000000000000'
+    );
+
+    expect(res.status).toBe(404);
+  });
+
+  it('updates a mahasiswa user', async () => {
+    const created = await request(app)
+      .post('/api/mahasiswausers')
+      .send(sampleInput);
+
+    const res = await request(app)
+      .patch(`/api/mahasiswausers/${created.body.id}`)
+      .send({ whatsapp: '089999999999' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.whatsapp).toBe('089999999999');
+  });
+
+  it('deletes a mahasiswa user', async () => {
+    const created = await request(app)
+      .post('/api/mahasiswausers')
+      .send(sampleInput);
+
+    const res = await request(app).delete(
+      `/api/mahasiswausers/${created.body.id}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe(
+      'Mahasiswa user Naomi Leandru successfully deleted.'
+    );
+  });
+
+  it('returns 404 when deleting a non-existent id', async () => {
+    const res = await request(app).delete(
+      '/api/mahasiswausers/00000000-0000-0000-0000-000000000000'
+    );
+
+    expect(res.status).toBe(404);
+  });
+});

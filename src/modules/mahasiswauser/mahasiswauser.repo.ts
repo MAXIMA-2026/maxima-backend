@@ -1,8 +1,9 @@
-import MahasiswaUserModel from "../../models/mahasiswauser.model.js";
+import MahasiswaUserModel from '../../models/mahasiswauser.model.js';
 import type {
+  CreateMahasiswaUserInput,
   MahasiswaUser,
   UpdateMahasiswaUserInput,
-} from "./mahasiswauser.types.js";
+} from './mahasiswauser.types.js';
 
 const toMahasiswaUser = (model: MahasiswaUserModel): MahasiswaUser => ({
   id: model.id,
@@ -44,18 +45,9 @@ const findMahasiswaUserByNim = async (
 };
 
 const createMahasiswaUser = async (
-  mahasiswaUser: MahasiswaUser,
+  input: CreateMahasiswaUserInput
 ): Promise<MahasiswaUser> => {
-  const { nim, email, name, angkatan, prodi, whatsapp, lineId } = mahasiswaUser;
-  const created = await MahasiswaUserModel.create({
-    nim,
-    email,
-    name,
-    angkatan,
-    prodi,
-    whatsapp,
-    lineId,
-  });
+  const created = await MahasiswaUserModel.create(input);
   return toMahasiswaUser(created);
 };
 

@@ -1,6 +1,5 @@
-import type { Request, Response } from "express";
-import { randomUUID } from "node:crypto";
-import { z } from "zod";
+import type { Request, Response } from 'express';
+import { z } from 'zod';
 import {
   createExternalUser as createExternalUserRecord,
   deleteExternalUser as deleteExternalUserRecord,
@@ -9,8 +8,8 @@ import {
   findExternalUserById,
   listExternalUsers as listExternalUserRecords,
   updateExternalUser as updateExternalUserRecord,
-} from "./externaluser.repo.js";
-import type { ExternalUser } from "./externaluser.types.js";
+} from './externaluser.repo.js';
+import type { CreateExternalUserInput } from './externaluser.types.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -81,17 +80,9 @@ const postExternalUser = async (req: Request, res: Response): Promise<void> => {
       throw new Error("Email is already registered.");
     }
 
-    const now = new Date().toISOString();
-    const externalUser: ExternalUser = {
-      id: randomUUID(),
-      googleId: input.googleId,
-      email: input.email,
-      name: input.name,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    await createExternalUserRecord(externalUser);
+    const externalUser = await createExternalUserRecord(
+      input as CreateExternalUserInput
+    );
     res.status(201).json(externalUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -144,14 +135,22 @@ const deleteExternalUser = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const deleted = await deleteExternalUserRecord(req.params.id);
+  try {
+    const existing = await findExternalUserById(req.params.id);
 
-  if (!deleted) {
-    res.status(404).json({ message: "External user not found." });
-    return;
+    if (!existing) {
+      res.status(404).json({ message: 'External user not found.' });
+      return;
+    }
+
+    await deleteExternalUserRecord(req.params.id);
+    res
+      .status(200)
+      .json({ message: `External user ${existing.name} successfully deleted.` });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error.';
+    res.status(400).json({ message });
   }
-
-  res.status(204).send();
 };
 
 export {

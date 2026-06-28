@@ -1,6 +1,5 @@
-import type { Request, Response } from "express";
-import { randomUUID } from "node:crypto";
-import { z } from "zod";
+import type { Request, Response } from 'express';
+import { z } from 'zod';
 import {
   createMahasiswaUser as createMahasiswaUserRecord,
   deleteMahasiswaUser as deleteMahasiswaUserRecord,
@@ -9,8 +8,8 @@ import {
   findMahasiswaUserByNim,
   listMahasiswaUsers as listMahasiswaUserRecords,
   updateMahasiswaUser as updateMahasiswaUserRecord,
-} from "./mahasiswauser.repo.js";
-import type { MahasiswaUser } from "./mahasiswauser.types.js";
+} from './mahasiswauser.repo.js';
+import type { CreateMahasiswaUserInput } from './mahasiswauser.types.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -33,9 +32,10 @@ const createMahasiswaUserSchema = z.object({
     (value) => (typeof value === "string" ? value.trim() : value),
     z.coerce.number().int("Angkatan must be an integer."),
   ),
-  prodi: trimmedRequiredString("Prodi is required."),
-  whatsapp: trimmedRequiredString("Whatsapp is required."),
-  lineId: trimmedRequiredString("Line ID is required."),
+  prodi: trimmedRequiredString('Prodi is required.'),
+  whatsapp: trimmedRequiredString('Whatsapp is required.'),
+  lineId: trimmedRequiredString('Line ID is required.'),
+  password: z.string().min(8, 'Password must be at least 8 characters.'),
 });
 
 const listMahasiswaUsers = async (
@@ -89,21 +89,11 @@ const postMahasiswaUser = async (
       throw new Error("Email is already registered.");
     }
 
-    const now = new Date().toISOString();
-    const mahasiswaUser: MahasiswaUser = {
-      id: randomUUID(),
-      nim: input.nim,
-      email: input.email,
-      name: input.name,
-      angkatan: input.angkatan,
-      prodi: input.prodi,
-      whatsapp: input.whatsapp,
-      lineId: input.lineId,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    await createMahasiswaUserRecord(mahasiswaUser);
+    // Zod's preprocess() infers optional fields even though safeParse already
+    // guarantees all of them are present here.
+    const mahasiswaUser = await createMahasiswaUserRecord(
+      input as CreateMahasiswaUserInput
+    );
     res.status(201).json(mahasiswaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

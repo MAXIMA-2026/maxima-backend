@@ -1,91 +1,96 @@
+import OrganisasiModel from '../../models/organisasi.model.js';
+import OrganisatorUserModel from '../../models/organisatoruser.model.js';
 import type {
+  CreateOrganisatorUserInput,
   OrganisatorUser,
   UpdateOrganisatorUserInput,
 } from "./organisatoruser.types.js";
 
-const organisatorUsers: OrganisatorUser[] = [
-  {
-    id: "9f8b93d4-3dd3-4e31-8f47-26c9ce8b7777",
-    nim: "00000123456",
-    name: "Demo Organisator",
-    namaOrganisasi: "Maxima",
-    email: "organisator1@maxima.local",
-    isVerified: false,
-    createdAt: new Date("2026-05-06T00:00:00.000Z").toISOString(),
-    updatedAt: new Date("2026-05-06T00:00:00.000Z").toISOString(),
-    acceptedAt: null,
-  },
-];
+const toOrganisatorUser = (model: OrganisatorUserModel): OrganisatorUser => ({
+  id: model.id,
+  nim: model.nim,
+  name: model.name,
+  namaOrganisasi: model.organisasi.namaOrganisasi,
+  email: model.email,
+  isVerified: model.isVerified,
+  createdAt: model.createdAt.toISOString(),
+  updatedAt: model.updatedAt.toISOString(),
+  acceptedAt: model.acceptedAt,
+});
 
 const listOrganisatorUsers = async (): Promise<OrganisatorUser[]> => {
-  return organisatorUsers;
+  const organisatorUsers = await OrganisatorUserModel.findAll({
+    include: [OrganisasiModel],
+  });
+  return organisatorUsers.map(toOrganisatorUser);
 };
 
 const findOrganisatorUserById = async (
   id: string,
 ): Promise<OrganisatorUser | null> => {
-  return (
-    organisatorUsers.find((organisatorUser) => organisatorUser.id === id) ??
-    null
-  );
+  const organisatorUser = await OrganisatorUserModel.findByPk(id, {
+    include: [OrganisasiModel],
+  });
+  return organisatorUser ? toOrganisatorUser(organisatorUser) : null;
 };
 
 const findOrganisatorUserByNim = async (
   nim: string,
 ): Promise<OrganisatorUser | null> => {
-  return (
-    organisatorUsers.find((organisatorUser) => organisatorUser.nim === nim) ??
-    null
-  );
+  const organisatorUser = await OrganisatorUserModel.findOne({
+    where: { nim },
+    include: [OrganisasiModel],
+  });
+  return organisatorUser ? toOrganisatorUser(organisatorUser) : null;
 };
 
 const findOrganisatorUserByEmail = async (
   email: string,
 ): Promise<OrganisatorUser | null> => {
-  return (
-    organisatorUsers.find(
-      (organisatorUser) => organisatorUser.email === email,
-    ) ?? null
-  );
+  const organisatorUser = await OrganisatorUserModel.findOne({
+    where: { email },
+    include: [OrganisasiModel],
+  });
+  return organisatorUser ? toOrganisatorUser(organisatorUser) : null;
 };
 
 const createOrganisatorUser = async (
-  organisatorUser: OrganisatorUser,
+  input: CreateOrganisatorUserInput
 ): Promise<OrganisatorUser> => {
-  organisatorUsers.push(organisatorUser);
-  return organisatorUser;
+  const created = await OrganisatorUserModel.create(input);
+  await created.reload({ include: [OrganisasiModel] });
+  return toOrganisatorUser(created);
 };
 
 const updateOrganisatorUser = async (
   id: string,
   data: UpdateOrganisatorUserInput,
 ): Promise<OrganisatorUser | null> => {
-  const index = organisatorUsers.findIndex((u) => u.id === id);
-  if (index === -1) return null;
+  const organisatorUser = await OrganisatorUserModel.findByPk(id);
+  if (!organisatorUser) return null;
 
-  organisatorUsers[index] = {
-    ...organisatorUsers[index],
-    ...data,
-    updatedAt: new Date().toISOString(),
-  } as OrganisatorUser;
-
-  return organisatorUsers[index];
+  const { acceptedAt, ...rest } = data;
+  await organisatorUser.update({
+    ...rest,
+    ...(acceptedAt !== undefined
+      ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
+      : {}),
+  });
+  await organisatorUser.reload({ include: [OrganisasiModel] });
+  return toOrganisatorUser(organisatorUser);
 };
 
 const deleteOrganisatorUser = async (id: string): Promise<boolean> => {
-  const index = organisatorUsers.findIndex((u) => u.id === id);
-  if (index === -1) return false;
-
-  organisatorUsers.splice(index, 1);
-  return true;
+  const deletedCount = await OrganisatorUserModel.destroy({ where: { id } });
+  return deletedCount > 0;
 };
 
 export {
-  listOrganisatorUsers,
-  updateOrganisatorUser,
   createOrganisatorUser,
   deleteOrganisatorUser,
   findOrganisatorUserByEmail,
   findOrganisatorUserById,
   findOrganisatorUserByNim,
+  listOrganisatorUsers,
+  updateOrganisatorUser,
 };
