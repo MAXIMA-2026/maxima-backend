@@ -1,10 +1,10 @@
 {
-    "liveshare.allowGuestDebugControl": true,
-    "liveshare.allowGuestTaskControl": true,
-    "liveshare.alwaysFollowHost": true,
-    "liveshare.diagnosticMode": true,
-    "liveshare.diagnosticLogging": true,
-    "liveshare.guestApprovalRequired": true,
-    "liveshare.publishWorkspaceInfo": true,
-    "postman.settings.dotenv-detection-notification-visibility": false
+  "liveshare.allowGuestDebugControl": true,
+  "liveshare.allowGuestTaskControl": true,
+  "liveshare.alwaysFollowHost": true,
+  "liveshare.diagnosticMode": true,
+  "liveshare.diagnosticLogging": true,
+  "liveshare.guestApprovalRequired": true,
+  "liveshare.publishWorkspaceInfo": true,
+  "postman.settings.dotenv-detection-notification-visibility": false
 }

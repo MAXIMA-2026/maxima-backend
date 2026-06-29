@@ -1,9 +1,11 @@
-import { DataTypes, type QueryInterface } from 'sequelize';
+import { DataTypes, type QueryInterface } from "sequelize";
 
-export async function up(
-  { context: queryInterface }: { context: QueryInterface }
-): Promise<void> {
-  await queryInterface.createTable('mahasiswa_users', {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.createTable("mahasiswa_users", {
     id: {
       type: DataTypes.UUID,
       allowNull: false,
@@ -56,5 +58,5 @@ export async function down({
 }: {
   context: QueryInterface;
 }): Promise<void> {
-  await queryInterface.dropTable('mahasiswa_users');
+  await queryInterface.dropTable("mahasiswa_users");
 }
