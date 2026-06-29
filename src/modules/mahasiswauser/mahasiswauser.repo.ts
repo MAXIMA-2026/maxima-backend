@@ -24,21 +24,21 @@ const listMahasiswaUsers = async (): Promise<MahasiswaUser[]> => {
 };
 
 const findMahasiswaUserById = async (
-  id: string
+  id: string,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findByPk(id);
   return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const findMahasiswaUserByEmail = async (
-  email: string
+  email: string,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findOne({ where: { email } });
   return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
 };
 
 const findMahasiswaUserByNim = async (
-  nim: string
+  nim: string,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findOne({ where: { nim } });
   return mahasiswaUser ? toMahasiswaUser(mahasiswaUser) : null;
@@ -53,7 +53,7 @@ const createMahasiswaUser = async (
 
 const updateMahasiswaUser = async (
   id: string,
-  data: UpdateMahasiswaUserInput
+  data: UpdateMahasiswaUserInput,
 ): Promise<MahasiswaUser | null> => {
   const mahasiswaUser = await MahasiswaUserModel.findByPk(id);
   if (!mahasiswaUser) return null;

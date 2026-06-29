@@ -6,17 +6,18 @@ import OrganisasiModel from './organisasi.model.js';
 import OrganisatorUserModel from './organisatoruser.model.js';
 import TicketExternal from './ticketexternal.model.js';
 import TicketInternal from './ticketinternal.model.js';
+import PanitiaUserModel from "./panitiauser.model.js";
 
 dotenv.config();
 
 const sequelize = new Sequelize({
-  database: process.env.DB_NAME || 'boilerplate_db',
-  username: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || '',
-  host: process.env.DB_HOST || 'localhost',
+  database: process.env.DB_NAME || "boilerplate_db",
+  username: process.env.DB_USER || "postgres",
+  password: process.env.DB_PASSWORD || "",
+  host: process.env.DB_HOST || "localhost",
   port: Number(process.env.DB_PORT || 5432),
-  dialect: 'postgres',
-  logging: process.env.NODE_ENV === 'development' ? console.log : false,
+  dialect: "postgres",
+  logging: process.env.NODE_ENV === "development" ? console.log : false,
   pool: {
     max: 5,
     min: 0,
@@ -30,15 +31,16 @@ const sequelize = new Sequelize({
     OrganisatorUserModel,
     TicketInternal,
     TicketExternal,
+    PanitiaUserModel,
   ],
 });
 
 const testConnection = async () => {
   try {
     await sequelize.authenticate();
-    console.log('Database connection established successfully.');
+    console.log("Database connection established successfully.");
   } catch (error) {
-    console.error('Unable to connect to the database:', error);
+    console.error("Unable to connect to the database:", error);
   }
 };
 
@@ -49,6 +51,7 @@ export {
   OrganisatorUserModel,
   TicketExternal,
   TicketInternal,
+  PanitiaUserModel,
   sequelize,
   testConnection,
 };

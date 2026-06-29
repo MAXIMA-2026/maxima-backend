@@ -13,24 +13,24 @@ import type { CreateMahasiswaUserInput } from './mahasiswauser.types.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
-    (value) => (typeof value === 'string' ? value.trim() : value ?? ''),
-    z.string().min(1, message)
+    (value) => (typeof value === "string" ? value.trim() : (value ?? "")),
+    z.string().min(1, message),
   );
 
 const createMahasiswaUserSchema = z.object({
-  nim: trimmedRequiredString('NIM is required.'),
+  nim: trimmedRequiredString("NIM is required."),
   email: z.preprocess(
     (value) =>
-      typeof value === 'string' ? value.trim().toLowerCase() : value ?? '',
+      typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
     z
       .string()
-      .min(1, 'Email is required.')
-      .email('Email must be a valid email address.')
+      .min(1, "Email is required.")
+      .email("Email must be a valid email address."),
   ),
-  name: trimmedRequiredString('Name is required.'),
+  name: trimmedRequiredString("Name is required."),
   angkatan: z.preprocess(
-    (value) => (typeof value === 'string' ? value.trim() : value),
-    z.coerce.number().int('Angkatan must be an integer.')
+    (value) => (typeof value === "string" ? value.trim() : value),
+    z.coerce.number().int("Angkatan must be an integer."),
   ),
   prodi: trimmedRequiredString('Prodi is required.'),
   whatsapp: trimmedRequiredString('Whatsapp is required.'),
@@ -40,7 +40,7 @@ const createMahasiswaUserSchema = z.object({
 
 const listMahasiswaUsers = async (
   _req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   const mahasiswaUsers = await listMahasiswaUserRecords();
   res.status(200).json(mahasiswaUsers);
@@ -51,26 +51,26 @@ const getMahasiswaUser = async (req: Request, res: Response): Promise<void> => {
     const mahasiswaUser = await findMahasiswaUserById(req.params.id);
 
     if (!mahasiswaUser) {
-      throw new Error('Mahasiswa user not found.');
+      throw new Error("Mahasiswa user not found.");
     }
 
     res.status(200).json(mahasiswaUser);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error.';
+    const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(404).json({ message });
   }
 };
 
 const postMahasiswaUser = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const validationResult = createMahasiswaUserSchema.safeParse(req.body);
 
     if (!validationResult.success) {
       throw new Error(
-        validationResult.error.issues[0]?.message ?? 'Invalid request body.'
+        validationResult.error.issues[0]?.message ?? "Invalid request body.",
       );
     }
 
@@ -78,15 +78,15 @@ const postMahasiswaUser = async (
     const existingMahasiswaUserByNim = await findMahasiswaUserByNim(input.nim);
 
     if (existingMahasiswaUserByNim) {
-      throw new Error('NIM is already registered.');
+      throw new Error("NIM is already registered.");
     }
 
     const existingMahasiswaUserByEmail = await findMahasiswaUserByEmail(
-      input.email
+      input.email,
     );
 
     if (existingMahasiswaUserByEmail) {
-      throw new Error('Email is already registered.');
+      throw new Error("Email is already registered.");
     }
 
     // Zod's preprocess() infers optional fields even though safeParse already
@@ -96,7 +96,7 @@ const postMahasiswaUser = async (
     );
     res.status(201).json(mahasiswaUser);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error.';
+    const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
   }
 };
@@ -105,14 +105,14 @@ const updateMahasiswaUserSchema = createMahasiswaUserSchema.partial();
 
 const patchMahasiswaUser = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const validationResult = updateMahasiswaUserSchema.safeParse(req.body);
 
     if (!validationResult.success) {
       throw new Error(
-        validationResult.error.issues[0]?.message ?? 'Invalid request body.'
+        validationResult.error.issues[0]?.message ?? "Invalid request body.",
       );
     }
 
@@ -120,46 +120,46 @@ const patchMahasiswaUser = async (
 
     const existing = await findMahasiswaUserById(req.params.id);
     if (!existing) {
-      res.status(404).json({ message: 'Mahasiswa user not found.' });
+      res.status(404).json({ message: "Mahasiswa user not found." });
       return;
     }
 
     if (input.nim && input.nim !== existing.nim) {
       const conflict = await findMahasiswaUserByNim(input.nim);
-      if (conflict) throw new Error('NIM is already registered.');
+      if (conflict) throw new Error("NIM is already registered.");
     }
 
     if (input.email && input.email !== existing.email) {
       const conflict = await findMahasiswaUserByEmail(input.email);
-      if (conflict) throw new Error('Email is already registered.');
+      if (conflict) throw new Error("Email is already registered.");
     }
 
     const updated = await updateMahasiswaUserRecord(req.params.id, input);
     res.status(200).json(updated);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error.';
+    const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
   }
 };
 
 const deleteMahasiswaUser = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const existing = await findMahasiswaUserById(req.params.id);
 
     if (!existing) {
-      res.status(404).json({ message: 'Mahasiswa user not found.' });
+      res.status(404).json({ message: "Mahasiswa user not found." });
       return;
     }
 
     await deleteMahasiswaUserRecord(req.params.id);
-    res
-      .status(200)
-      .json({ message: `Mahasiswa user ${existing.name} successfully deleted.` });
+    res.status(200).json({
+      message: `Mahasiswa user ${existing.name} successfully deleted.`,
+    });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error.';
+    const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
   }
 };

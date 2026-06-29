@@ -4,7 +4,7 @@ import type {
   CreateOrganisatorUserInput,
   OrganisatorUser,
   UpdateOrganisatorUserInput,
-} from './organisatoruser.types.js';
+} from "./organisatoruser.types.js";
 
 const toOrganisatorUser = (model: OrganisatorUserModel): OrganisatorUser => ({
   id: model.id,
@@ -26,7 +26,7 @@ const listOrganisatorUsers = async (): Promise<OrganisatorUser[]> => {
 };
 
 const findOrganisatorUserById = async (
-  id: string
+  id: string,
 ): Promise<OrganisatorUser | null> => {
   const organisatorUser = await OrganisatorUserModel.findByPk(id, {
     include: [OrganisasiModel],
@@ -35,7 +35,7 @@ const findOrganisatorUserById = async (
 };
 
 const findOrganisatorUserByNim = async (
-  nim: string
+  nim: string,
 ): Promise<OrganisatorUser | null> => {
   const organisatorUser = await OrganisatorUserModel.findOne({
     where: { nim },
@@ -45,7 +45,7 @@ const findOrganisatorUserByNim = async (
 };
 
 const findOrganisatorUserByEmail = async (
-  email: string
+  email: string,
 ): Promise<OrganisatorUser | null> => {
   const organisatorUser = await OrganisatorUserModel.findOne({
     where: { email },
@@ -64,7 +64,7 @@ const createOrganisatorUser = async (
 
 const updateOrganisatorUser = async (
   id: string,
-  data: UpdateOrganisatorUserInput
+  data: UpdateOrganisatorUserInput,
 ): Promise<OrganisatorUser | null> => {
   const organisatorUser = await OrganisatorUserModel.findByPk(id);
   if (!organisatorUser) return null;

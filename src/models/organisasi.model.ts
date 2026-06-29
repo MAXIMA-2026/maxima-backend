@@ -10,16 +10,16 @@ import {
   Table,
   Unique,
   UpdatedAt,
-} from 'sequelize-typescript';
+} from "sequelize-typescript";
 import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
-} from 'sequelize';
-import OrganisatorUserModel from './organisatoruser.model.js';
+} from "sequelize";
+import OrganisatorUserModel from "./organisatoruser.model.js";
 
 @Table({
-  tableName: 'organisasi',
+  tableName: "organisasi",
   underscored: false,
   timestamps: true,
 })
