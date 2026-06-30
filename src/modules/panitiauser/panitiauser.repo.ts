@@ -1,4 +1,8 @@
-import type { PanitiaUser } from "./panitiauser.types.js";
+import type {
+  CreatePanitiaUserInput,
+  PanitiaUser,
+  UpdatePanitiaUserInput,
+} from "./panitiauser.types.js";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 
 const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
@@ -6,7 +10,6 @@ const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
   nim: model.nim,
   name: model.name,
   email: model.email,
-  password: model.password,
   divisi: model.divisi,
   isVerified: model.isVerified,
   acceptedAt: model.acceptedAt ? model.acceptedAt.toISOString() : null,
@@ -39,21 +42,27 @@ const findPanitiaUserByEmail = async (
 };
 
 const createPanitiaUser = async (
-  panitiaUser: PanitiaUser,
+  input: CreatePanitiaUserInput,
 ): Promise<PanitiaUser> => {
-  const newPanitiaUser = await PanitiaUserModel.create(panitiaUser);
+  const newPanitiaUser = await PanitiaUserModel.create(input);
   return toPanitiaUser(newPanitiaUser);
 };
 
 const updatePanitiaUser = async (
   id: string,
-  panitiaUser: PanitiaUser,
+  data: UpdatePanitiaUserInput,
 ): Promise<PanitiaUser | null> => {
-  const updatedPanitiaUser = await PanitiaUserModel.findByPk(id);
-  if (!updatedPanitiaUser) return null;
+  const panitiaUser = await PanitiaUserModel.findByPk(id);
+  if (!panitiaUser) return null;
 
-  await updatedPanitiaUser.update(panitiaUser);
-  return toPanitiaUser(updatedPanitiaUser);
+  const { acceptedAt, ...rest } = data;
+  await panitiaUser.update({
+    ...rest,
+    ...(acceptedAt !== undefined
+      ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
+      : {}),
+  });
+  return toPanitiaUser(panitiaUser);
 };
 
 const deletePanitiaUser = async (id: string): Promise<boolean> => {

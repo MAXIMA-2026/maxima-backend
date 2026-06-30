@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
-import type { PanitiaUser } from "./panitiauser.types.js";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import type { CreatePanitiaUserInput } from "./panitiauser.types.js";
 import {
   listPanitiaUsers as listPanitiaUserRecords,
   findPanitiaUserById as findPanitiaUserRecordById,
@@ -37,7 +36,7 @@ const updatePanitiaUserSchema = createPanitiaUserSchema.partial();
 
 const listPanitiaUser = async (_req: Request, res: Response): Promise<void> => {
   const panitiaUsers = await listPanitiaUserRecords();
-  return res.status(200).json(panitiaUsers);
+  res.status(200).json(panitiaUsers);
 };
 
 const getPanitiaUser = async (req: Request, res: Response): Promise<void> => {
@@ -47,10 +46,10 @@ const getPanitiaUser = async (req: Request, res: Response): Promise<void> => {
       throw new Error("Panitia user not found.");
     }
 
-    return res.status(200).json(panitiaUser);
+    res.status(200).json(panitiaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
-    return res.status(404).json({ message });
+    res.status(404).json({ message });
   }
 };
 
@@ -79,21 +78,9 @@ const postPanitiaUser = async (req: Request, res: Response): Promise<void> => {
       throw new Error("Email is already registered.");
     }
 
-    const now = new Date().toISOString();
-    const panitiaUser: PanitiaUser = {
-      id: randomUUID(),
-      nim: input.nim,
-      name: input.name,
-      email: input.email,
-      password: input.password,
-      divisi: input.divisi,
-      isVerified: false,
-      acceptedAt: null,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const newPanitiaUser = await createPanitiaUserRecord(panitiaUser);
+    const newPanitiaUser = await createPanitiaUserRecord(
+      input as CreatePanitiaUserInput,
+    );
     res.status(201).json(newPanitiaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -146,16 +133,10 @@ const verifyPanitiaUser = async (
       throw new Error("Panitia user not found.");
     }
 
-    const verifiedPanitiaUser: PanitiaUser = {
-      ...panitiaUser,
+    const updated = await updatePanitiaUserRecord(req.params.id, {
       isVerified: true,
       acceptedAt: new Date().toISOString(),
-    };
-
-    const updated = await updatePanitiaUserRecord(
-      req.params.id,
-      verifiedPanitiaUser,
-    );
+    });
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
