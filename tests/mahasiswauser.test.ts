@@ -3,6 +3,7 @@ import app from '../src/app.js';
 import { sequelize } from '../src/models/index.js';
 import MahasiswaUserModel from '../src/models/mahasiswauser.model.js';
 import { signAccessToken } from '../src/utils/jwt.utils.js';
+import TicketInternal from '../src/models/ticketinternal.model.js';
 
 const sampleInput = {
   nim: '00000113941',
@@ -25,7 +26,8 @@ const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe('Mahasiswa User API', () => {
   beforeEach(async () => {
-    await MahasiswaUserModel.destroy({ truncate: true });
+    await TicketInternal.destroy({ truncate: true, cascade: true });
+    await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
   });
 
   afterAll(async () => {
