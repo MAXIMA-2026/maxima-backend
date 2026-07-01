@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { sequelize } from '../src/models/index.js';
 import MahasiswaUserModel from '../src/models/mahasiswauser.model.js';
+import { signAccessToken } from '../src/utils/jwt.utils.js';
 
 const sampleInput = {
   nim: '00000113941',
@@ -13,6 +14,14 @@ const sampleInput = {
   lineId: 'naos',
   password: 'supersecret123',
 };
+
+const token = signAccessToken({
+  sub: '00000000-0000-0000-0000-000000000001',
+  role: 'panitia',
+  email: 'admin@test.com',
+});
+
+const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe('Mahasiswa User API', () => {
   beforeEach(async () => {
@@ -71,10 +80,17 @@ describe('Mahasiswa User API', () => {
     expect(res.body.message).toMatch(/NIM is already registered/);
   });
 
+  it('returns 401 when listing without a token', async () => {
+    const res = await request(app).get('/api/mahasiswausers');
+    expect(res.status).toBe(401);
+  });
+
   it('lists mahasiswa users', async () => {
     await request(app).post('/api/mahasiswausers').send(sampleInput);
 
-    const res = await request(app).get('/api/mahasiswausers');
+    const res = await request(app)
+      .get('/api/mahasiswausers')
+      .set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -85,18 +101,18 @@ describe('Mahasiswa User API', () => {
       .post('/api/mahasiswausers')
       .send(sampleInput);
 
-    const res = await request(app).get(
-      `/api/mahasiswausers/${created.body.id}`
-    );
+    const res = await request(app)
+      .get(`/api/mahasiswausers/${created.body.id}`)
+      .set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body.nim).toBe(sampleInput.nim);
   });
 
   it('returns 404 for a non-existent id', async () => {
-    const res = await request(app).get(
-      '/api/mahasiswausers/00000000-0000-0000-0000-000000000000'
-    );
+    const res = await request(app)
+      .get('/api/mahasiswausers/00000000-0000-0000-0000-000000000000')
+      .set(auth());
 
     expect(res.status).toBe(404);
   });
@@ -108,6 +124,7 @@ describe('Mahasiswa User API', () => {
 
     const res = await request(app)
       .patch(`/api/mahasiswausers/${created.body.id}`)
+      .set(auth())
       .send({ whatsapp: '089999999999' });
 
     expect(res.status).toBe(200);
@@ -119,9 +136,9 @@ describe('Mahasiswa User API', () => {
       .post('/api/mahasiswausers')
       .send(sampleInput);
 
-    const res = await request(app).delete(
-      `/api/mahasiswausers/${created.body.id}`
-    );
+    const res = await request(app)
+      .delete(`/api/mahasiswausers/${created.body.id}`)
+      .set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -130,9 +147,9 @@ describe('Mahasiswa User API', () => {
   });
 
   it('returns 404 when deleting a non-existent id', async () => {
-    const res = await request(app).delete(
-      '/api/mahasiswausers/00000000-0000-0000-0000-000000000000'
-    );
+    const res = await request(app)
+      .delete('/api/mahasiswausers/00000000-0000-0000-0000-000000000000')
+      .set(auth());
 
     expect(res.status).toBe(404);
   });

@@ -5,6 +5,7 @@ import MahasiswaUserModel from "./mahasiswauser.model.js";
 import OrganisasiModel from "./organisasi.model.js";
 import OrganisatorUserModel from "./organisatoruser.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
+import RefreshTokenModel from "./refreshtoken.model.js";
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ const sequelize = new Sequelize({
     OrganisasiModel,
     OrganisatorUserModel,
     PanitiaUserModel,
+    RefreshTokenModel,
   ],
 });
 
@@ -46,6 +48,7 @@ export {
   OrganisasiModel,
   OrganisatorUserModel,
   PanitiaUserModel,
+  RefreshTokenModel,
   sequelize,
   testConnection,
 };

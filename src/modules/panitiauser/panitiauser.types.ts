@@ -3,10 +3,27 @@ export interface PanitiaUser {
   nim: string;
   name: string;
   email: string;
-  password: string;
   divisi: string;
   isVerified: boolean;
-  acceptedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+  acceptedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatePanitiaUserInput {
+  nim: string;
+  name: string;
+  email: string;
+  password: string;
+  divisi: string;
+}
+
+export interface UpdatePanitiaUserInput {
+  nim?: string;
+  name?: string;
+  email?: string;
+  password?: string;
+  divisi?: string;
+  isVerified?: boolean;
+  acceptedAt?: string | null;
 }

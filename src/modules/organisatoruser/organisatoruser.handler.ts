@@ -22,10 +22,7 @@ const createOrganisatorUserSchema = z.object({
   email: z.preprocess(
     (value) =>
       typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
-    z
-      .string()
-      .min(1, "Email is required.")
-      .email("Email must be a valid email address."),
+    z.email("Email must be a valid email address."),
   ),
   name: trimmedRequiredString("Name is required."),
   namaOrganisasi: trimmedRequiredString("Nama organisasi is required."),
