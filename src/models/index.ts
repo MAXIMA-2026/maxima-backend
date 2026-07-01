@@ -7,6 +7,7 @@ import OrganisatorUserModel from './organisatoruser.model.js';
 import TicketExternal from './ticketexternal.model.js';
 import TicketInternal from './ticketinternal.model.js';
 import PanitiaUserModel from "./panitiauser.model.js";
+import RefreshTokenModel from "./refreshtoken.model.js";
 
 dotenv.config();
 
@@ -32,6 +33,7 @@ const sequelize = new Sequelize({
     TicketInternal,
     TicketExternal,
     PanitiaUserModel,
+    RefreshTokenModel,
   ],
 });
 
@@ -52,6 +54,7 @@ export {
   TicketExternal,
   TicketInternal,
   PanitiaUserModel,
+  RefreshTokenModel,
   sequelize,
   testConnection,
 };

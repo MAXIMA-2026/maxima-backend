@@ -23,10 +23,7 @@ const createPanitiaUserSchema = z.object({
   email: z.preprocess(
     (value) =>
       typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
-    z
-      .string()
-      .min(1, "Email is required.")
-      .email("Email must be a valid email address."),
+    z.email("Email must be a valid email address."),
   ),
   password: z.string().min(8, "Password must be at least 8 characters."),
   divisi: trimmedRequiredString("Divisi is required."),

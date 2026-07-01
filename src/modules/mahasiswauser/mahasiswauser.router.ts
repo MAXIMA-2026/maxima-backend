@@ -6,13 +6,14 @@ import {
   patchMahasiswaUser,
   postMahasiswaUser,
 } from "./mahasiswauser.handler.js";
+import authenticate from "../../middlewares/authenticate.middleware.js";
 
 const mahasiswaUserRouter = express.Router();
 
-mahasiswaUserRouter.get("/", listMahasiswaUsers);
-mahasiswaUserRouter.get("/:id", getMahasiswaUser);
+mahasiswaUserRouter.get("/", authenticate, listMahasiswaUsers);
+mahasiswaUserRouter.get("/:id", authenticate, getMahasiswaUser);
 mahasiswaUserRouter.post("/", postMahasiswaUser);
-mahasiswaUserRouter.patch("/:id", patchMahasiswaUser);
-mahasiswaUserRouter.delete("/:id", deleteMahasiswaUser);
+mahasiswaUserRouter.patch("/:id", authenticate, patchMahasiswaUser);
+mahasiswaUserRouter.delete("/:id", authenticate, deleteMahasiswaUser);
 
 export default mahasiswaUserRouter;

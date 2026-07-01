@@ -6,13 +6,14 @@ import {
   deleteOrganisatorUser,
   patchOrganisatorUser,
 } from "./organisatoruser.handler.js";
+import authenticate from "../../middlewares/authenticate.middleware.js";
 
 const organisatorUserRouter = express.Router();
 
-organisatorUserRouter.get("/", listOrganisatorUsers);
-organisatorUserRouter.get("/:id", getOrganisatorUser);
+organisatorUserRouter.get("/", authenticate, listOrganisatorUsers);
+organisatorUserRouter.get("/:id", authenticate, getOrganisatorUser);
 organisatorUserRouter.post("/", postOrganisatorUser);
-organisatorUserRouter.patch("/:id", patchOrganisatorUser);
-organisatorUserRouter.delete("/:id", deleteOrganisatorUser);
+organisatorUserRouter.patch("/:id", authenticate, patchOrganisatorUser);
+organisatorUserRouter.delete("/:id", authenticate, deleteOrganisatorUser);
 
 export default organisatorUserRouter;
