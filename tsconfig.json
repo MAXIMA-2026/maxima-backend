@@ -7,12 +7,9 @@
     "noEmitOnError": false,
     "strict": false,
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "types": ["vitest/globals"]
   },
-  "include": [
-    "**/*.ts"
-  ],
-  "exclude": [
-    "../dist"
-  ]
+  "include": ["**/*.ts"],
+  "exclude": ["../dist"]
 }

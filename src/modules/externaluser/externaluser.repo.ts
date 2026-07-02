@@ -1,0 +1,76 @@
+import ExternalUserModel from '../../models/externaluser.model.js';
+import type {
+  CreateExternalUserInput,
+  ExternalUser,
+  UpdateExternalUserInput,
+} from './externaluser.types.js';
+
+const toExternalUser = (model: ExternalUserModel): ExternalUser => ({
+  id: model.id,
+  googleId: model.googleId,
+  email: model.email,
+  name: model.name,
+  createdAt: model.createdAt.toISOString(),
+  updatedAt: model.updatedAt.toISOString(),
+});
+
+const listExternalUsers = async (): Promise<ExternalUser[]> => {
+  const externalUsers = await ExternalUserModel.findAll();
+  return externalUsers.map(toExternalUser);
+};
+
+const findExternalUserById = async (
+  id: string,
+): Promise<ExternalUser | null> => {
+  const externalUser = await ExternalUserModel.findByPk(id);
+  return externalUser ? toExternalUser(externalUser) : null;
+};
+
+const findExternalUserByEmail = async (
+  email: string,
+): Promise<ExternalUser | null> => {
+  const externalUser = await ExternalUserModel.findOne({ where: { email } });
+  return externalUser ? toExternalUser(externalUser) : null;
+};
+
+const findExternalUserByGoogleId = async (
+  googleId: string,
+): Promise<ExternalUser | null> => {
+  const externalUser = await ExternalUserModel.findOne({
+    where: { googleId },
+  });
+  return externalUser ? toExternalUser(externalUser) : null;
+};
+
+const createExternalUser = async (
+  input: CreateExternalUserInput
+): Promise<ExternalUser> => {
+  const created = await ExternalUserModel.create(input);
+  return toExternalUser(created);
+};
+
+const updateExternalUser = async (
+  id: string,
+  data: UpdateExternalUserInput,
+): Promise<ExternalUser | null> => {
+  const externalUser = await ExternalUserModel.findByPk(id);
+  if (!externalUser) return null;
+
+  await externalUser.update(data);
+  return toExternalUser(externalUser);
+};
+
+const deleteExternalUser = async (id: string): Promise<boolean> => {
+  const deletedCount = await ExternalUserModel.destroy({ where: { id } });
+  return deletedCount > 0;
+};
+
+export {
+  createExternalUser,
+  deleteExternalUser,
+  findExternalUserByEmail,
+  findExternalUserByGoogleId,
+  findExternalUserById,
+  listExternalUsers,
+  updateExternalUser,
+};
