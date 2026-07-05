@@ -1,0 +1,304 @@
+import { randomUUID } from "crypto";
+import { Op, type Transaction } from "sequelize";
+import ExternalUserModel from "../../../models/externaluser.model.js";
+import {
+  sequelize,
+  TicketExternal,
+  TicketOrderModel,
+} from "../../../models/index.js";
+import type { TicketOrderStatus } from "../../../models/ticketorder.model.js";
+import type { PaymentResult } from "../../midtrans/midtrans.status.js";
+import {
+  getTransactionStatus,
+  type MidtransResponse,
+} from "../../midtrans/midtrans.client.js";
+import { mapTransactionStatus } from "../../midtrans/midtrans.status.js";
+import type { ResyncSummary, TicketOrderResponse } from "./order.types.js";
+
+interface CreatePendingOrderInput {
+  externalUserId: string;
+  quantity: number;
+  unitPriceIdr: number;
+  expiresAt: Date;
+}
+
+interface ApplyPaymentResultInput {
+  transactionStatus?: string | null;
+  paymentType?: string | null;
+  paidAt?: Date;
+}
+
+const OPEN_ORDER_STATUSES: TicketOrderStatus[] = [
+  "pending",
+  "awaiting_payment",
+];
+
+const toTicketOrderResponse = (
+  order: TicketOrderModel,
+): TicketOrderResponse => ({
+  id: order.id,
+  externalUserId: order.externalUserId,
+  quantity: order.quantity,
+  unitPriceIdr: order.unitPriceIdr,
+  grossAmountIdr: order.grossAmountIdr,
+  midtransOrderId: order.midtransOrderId,
+  status: order.status,
+  snapToken: order.snapToken ?? null,
+  snapRedirectUrl: order.snapRedirectUrl ?? null,
+  transactionStatus: order.transactionStatus ?? null,
+  paymentType: order.paymentType ?? null,
+  expiresAt: order.expiresAt.toISOString(),
+  paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+  createdAt: order.createdAt.toISOString(),
+  updatedAt: order.updatedAt.toISOString(),
+});
+
+const createPendingTicketOrder = async (
+  input: CreatePendingOrderInput,
+): Promise<TicketOrderModel> => {
+  const id = randomUUID();
+  return TicketOrderModel.create({
+    id,
+    externalUserId: input.externalUserId,
+    quantity: input.quantity,
+    unitPriceIdr: input.unitPriceIdr,
+    grossAmountIdr: input.unitPriceIdr * input.quantity,
+    midtransOrderId: `EXT-${id}`,
+    status: "pending",
+    expiresAt: input.expiresAt,
+  });
+};
+
+const findTicketOrderById = async (
+  id: string,
+): Promise<TicketOrderModel | null> => TicketOrderModel.findByPk(id);
+
+const findTicketOrderByMidtransOrderId = async (
+  midtransOrderId: string,
+): Promise<TicketOrderModel | null> =>
+  TicketOrderModel.findOne({ where: { midtransOrderId } });
+
+const findOpenTicketOrders = async (options?: {
+  olderThanMinutes?: number;
+  ticketOrderIds?: string[];
+}): Promise<TicketOrderModel[]> => {
+  const where: Record<string, unknown> = {
+    status: { [Op.in]: OPEN_ORDER_STATUSES },
+  };
+
+  if (options?.olderThanMinutes !== undefined) {
+    where.createdAt = {
+      [Op.lt]: new Date(Date.now() - options.olderThanMinutes * 60 * 1000),
+    };
+  }
+
+  if (options?.ticketOrderIds?.length) {
+    where.id = { [Op.in]: options.ticketOrderIds };
+  }
+
+  return TicketOrderModel.findAll({ where, order: [["createdAt", "ASC"]] });
+};
+
+const markOrderAwaitingPayment = async (
+  order: TicketOrderModel,
+  snapToken: string,
+  snapRedirectUrl: string,
+): Promise<TicketOrderModel> =>
+  order.update({
+    snapToken,
+    snapRedirectUrl,
+    status: "awaiting_payment",
+  });
+
+const markOrderFailed = async (
+  order: TicketOrderModel,
+  transactionStatus?: string | null,
+): Promise<TicketOrderModel> =>
+  order.update({
+    status: "failed",
+    transactionStatus: transactionStatus ?? order.transactionStatus,
+  });
+
+const applyTerminalOrderStatus = async (
+  order: TicketOrderModel,
+  status: Exclude<PaymentResult, "paid" | "pending" | "ignored">,
+  input: ApplyPaymentResultInput,
+  transaction: Transaction,
+): Promise<TicketOrderModel> =>
+  order.update(
+    {
+      status,
+      transactionStatus: input.transactionStatus ?? order.transactionStatus,
+      paymentType: input.paymentType ?? order.paymentType,
+    },
+    { transaction },
+  );
+
+const materializePaidTickets = async (
+  order: TicketOrderModel,
+  paidAt: Date,
+  transaction: Transaction,
+): Promise<void> => {
+  const buyer = await ExternalUserModel.findByPk(order.externalUserId, {
+    transaction,
+  });
+
+  if (!buyer) {
+    throw new Error("External user for ticket order was not found.");
+  }
+
+  const existingCount = await TicketExternal.count({
+    where: { ticketOrderId: order.id },
+    transaction,
+  });
+
+  if (existingCount > 0) {
+    return;
+  }
+
+  await TicketExternal.bulkCreate(
+    Array.from({ length: order.quantity }, () => ({
+      externalUserId: order.externalUserId,
+      ticketOrderId: order.id,
+      name: buyer.name,
+      email: buyer.email,
+      whatsapp: buyer.whatsapp,
+      paidAt,
+    })),
+    { transaction },
+  );
+};
+
+const applyPaymentResult = async (
+  order: TicketOrderModel,
+  result: PaymentResult,
+  input: ApplyPaymentResultInput = {},
+): Promise<TicketOrderModel> =>
+  sequelize.transaction(async (transaction) => {
+    const lockedOrder = await TicketOrderModel.findByPk(order.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!lockedOrder) {
+      throw new Error("Ticket order not found.");
+    }
+
+    if (lockedOrder.status === "paid") {
+      return lockedOrder;
+    }
+
+    if (result === "pending" || result === "ignored") {
+      return lockedOrder;
+    }
+
+    if (result === "paid") {
+      const paidAt = input.paidAt ?? new Date();
+      await lockedOrder.update(
+        {
+          status: "paid",
+          paidAt,
+          transactionStatus:
+            input.transactionStatus ?? lockedOrder.transactionStatus,
+          paymentType: input.paymentType ?? lockedOrder.paymentType,
+        },
+        { transaction },
+      );
+      await materializePaidTickets(lockedOrder, paidAt, transaction);
+      return lockedOrder;
+    }
+
+    return applyTerminalOrderStatus(lockedOrder, result, input, transaction);
+  });
+
+const applyLazyLocalExpiry = async (
+  order: TicketOrderModel,
+  now = new Date(),
+): Promise<TicketOrderModel> => {
+  if (
+    OPEN_ORDER_STATUSES.includes(order.status) &&
+    order.expiresAt.getTime() < now.getTime()
+  ) {
+    await order.update({ status: "expired" });
+  }
+
+  return order;
+};
+
+const mapMidtransResponseToPaymentResult = (
+  response: MidtransResponse,
+): {
+  result: PaymentResult;
+  transactionStatus: string | null;
+  paymentType: string | null;
+} => {
+  const transactionStatus =
+    typeof response.transaction_status === "string"
+      ? response.transaction_status
+      : null;
+  const fraudStatus =
+    typeof response.fraud_status === "string" ? response.fraud_status : null;
+  const paymentType =
+    typeof response.payment_type === "string" ? response.payment_type : null;
+
+  if (!transactionStatus) {
+    throw new Error(
+      "Midtrans status response did not include transaction_status.",
+    );
+  }
+
+  return {
+    result: mapTransactionStatus(transactionStatus, fraudStatus),
+    transactionStatus,
+    paymentType,
+  };
+};
+
+const resyncTicketOrder = async (
+  order: TicketOrderModel,
+): Promise<TicketOrderModel> => {
+  const response = await getTransactionStatus(order.midtransOrderId);
+  const mapped = mapMidtransResponseToPaymentResult(response);
+  return applyPaymentResult(order, mapped.result, {
+    transactionStatus: mapped.transactionStatus,
+    paymentType: mapped.paymentType,
+  });
+};
+
+const resyncTicketOrderSummary = async (
+  order: TicketOrderModel,
+): Promise<ResyncSummary> => {
+  const previousStatus = order.status;
+
+  try {
+    const updated = await resyncTicketOrder(order);
+    return {
+      id: order.id,
+      midtransOrderId: order.midtransOrderId,
+      previousStatus,
+      newStatus: updated.status,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    return {
+      id: order.id,
+      midtransOrderId: order.midtransOrderId,
+      previousStatus,
+      error: message,
+    };
+  }
+};
+
+export {
+  applyLazyLocalExpiry,
+  applyPaymentResult,
+  createPendingTicketOrder,
+  findOpenTicketOrders,
+  findTicketOrderById,
+  findTicketOrderByMidtransOrderId,
+  markOrderAwaitingPayment,
+  markOrderFailed,
+  resyncTicketOrder,
+  resyncTicketOrderSummary,
+  toTicketOrderResponse,
+};

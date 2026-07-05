@@ -2,6 +2,7 @@ import express from "express";
 import authRouter from "../modules/auth/auth.router.js";
 import mahasiswaUserRouter from "../modules/mahasiswauser/mahasiswauser.router.js";
 import externalUserRouter from "../modules/externaluser/externaluser.router.js";
+import midtransRouter from "../modules/midtrans/midtrans.router.js";
 import organisasiRouter from "../modules/organisasi/organisasi.router.js";
 import organisatorUserRouter from "../modules/organisatoruser/organisatoruser.router.js";
 import externalTicketRouter from "../modules/ticket/external/external.router.js";
@@ -11,6 +12,7 @@ import panitiaUserRouter from "../modules/panitiauser/panitiauser.router.js";
 const router = express.Router();
 
 router.use("/auth", authRouter);
+router.use("/maxima-midtrans", midtransRouter);
 router.use("/mahasiswausers", mahasiswaUserRouter);
 router.use("/externalusers", externalUserRouter);
 router.use("/organisasi", organisasiRouter);

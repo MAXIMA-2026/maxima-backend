@@ -1,15 +1,16 @@
-export type Role = "panitia" | "organisator" | "mahasiswa";
+export type Role = "panitia" | "organisator" | "mahasiswa" | "external";
+export type PasswordLoginRole = Exclude<Role, "external">;
 
 export interface TokenPayload {
-    sub: string;
-    role: Role;
-    email: string;
+  sub: string;
+  role: Role;
+  email: string;
 }
 
 export interface LoginRequest {
-    email: string;
-    password: string;
-    role: Role;
+  email: string;
+  password: string;
+  role: PasswordLoginRole;
 }
 
 export interface AuthenticatedUser {
