@@ -4,6 +4,7 @@ export interface PanitiaUser {
   name: string;
   email: string;
   divisi: string;
+  referralCode: string;
   isVerified: boolean;
   acceptedAt: string | null;
   createdAt: string;

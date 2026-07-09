@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomStringGenerator } from "../utils/generator.utils.js";
 import {
   AllowNull,
   Column,
@@ -57,6 +58,11 @@ class PanitiaUserModel extends Model<
   @Column(DataType.STRING)
   declare divisi: string;
 
+  @Unique
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  declare referralCode: string;
+
   @AllowNull(false)
   @Default(false)
   @Column(DataType.BOOLEAN)
@@ -80,6 +86,17 @@ class PanitiaUserModel extends Model<
     if (instance.changed("password")) {
       instance.password = await bcrypt.hash(instance.password, 10);
     }
+  }
+
+  @BeforeCreate
+  static async generateReferralCode(instance: PanitiaUserModel): Promise<void> {
+      let code: string = '';
+
+      do {
+        code = randomStringGenerator(6);
+      } while (await PanitiaUserModel.findOne({ where: { referralCode: code } }));
+
+      instance.referralCode = code;
   }
 }
 
