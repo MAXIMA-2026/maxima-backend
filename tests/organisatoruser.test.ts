@@ -3,6 +3,7 @@ import app from '../src/app.js';
 import { sequelize } from '../src/models/index.js';
 import OrganisasiModel from '../src/models/organisasi.model.js';
 import OrganisatorUserModel from '../src/models/organisatoruser.model.js';
+import { signAccessToken } from '../src/utils/jwt.utils.js';
 
 const sampleOrganisasi = { namaOrganisasi: 'BEM FE' };
 
@@ -13,6 +14,14 @@ const sampleInput = {
   namaOrganisasi: sampleOrganisasi.namaOrganisasi,
   password: 'supersecret123',
 };
+
+const token = signAccessToken({
+  sub: '00000000-0000-0000-0000-000000000001',
+  role: 'panitia',
+  email: 'admin@test.com',
+});
+
+const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe('Organisator User API', () => {
   beforeEach(async () => {
@@ -84,10 +93,17 @@ describe('Organisator User API', () => {
     expect(res.body.message).toMatch(/NIM is already registered/);
   });
 
+  it('returns 401 when listing without a token', async () => {
+    const res = await request(app).get('/api/organisatorusers');
+    expect(res.status).toBe(401);
+  });
+
   it('lists organisator users', async () => {
     await request(app).post('/api/organisatorusers').send(sampleInput);
 
-    const res = await request(app).get('/api/organisatorusers');
+    const res = await request(app)
+      .get('/api/organisatorusers')
+      .set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -98,18 +114,18 @@ describe('Organisator User API', () => {
       .post('/api/organisatorusers')
       .send(sampleInput);
 
-    const res = await request(app).get(
-      `/api/organisatorusers/${created.body.id}`
-    );
+    const res = await request(app)
+      .get(`/api/organisatorusers/${created.body.id}`)
+      .set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body.nim).toBe(sampleInput.nim);
   });
 
   it('returns 404 for a non-existent id', async () => {
-    const res = await request(app).get(
-      '/api/organisatorusers/00000000-0000-0000-0000-000000000000'
-    );
+    const res = await request(app)
+      .get('/api/organisatorusers/00000000-0000-0000-0000-000000000000')
+      .set(auth());
 
     expect(res.status).toBe(404);
   });
@@ -121,6 +137,7 @@ describe('Organisator User API', () => {
 
     const res = await request(app)
       .patch(`/api/organisatorusers/${created.body.id}`)
+      .set(auth())
       .send({ isVerified: true });
 
     expect(res.status).toBe(200);
@@ -139,6 +156,7 @@ describe('Organisator User API', () => {
 
     const res = await request(app)
       .patch(`/api/organisatorusers/${created.body.id}`)
+      .set(auth())
       .send({ namaOrganisasi: 'BEM FT' });
 
     expect(res.status).toBe(200);
@@ -150,9 +168,9 @@ describe('Organisator User API', () => {
       .post('/api/organisatorusers')
       .send(sampleInput);
 
-    const res = await request(app).delete(
-      `/api/organisatorusers/${created.body.id}`
-    );
+    const res = await request(app)
+      .delete(`/api/organisatorusers/${created.body.id}`)
+      .set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -161,9 +179,9 @@ describe('Organisator User API', () => {
   });
 
   it('returns 404 when deleting a non-existent id', async () => {
-    const res = await request(app).delete(
-      '/api/organisatorusers/00000000-0000-0000-0000-000000000000'
-    );
+    const res = await request(app)
+      .delete('/api/organisatorusers/00000000-0000-0000-0000-000000000000')
+      .set(auth());
 
     expect(res.status).toBe(404);
   });

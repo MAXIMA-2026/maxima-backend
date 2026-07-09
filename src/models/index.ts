@@ -1,10 +1,13 @@
-import dotenv from "dotenv";
-import { Sequelize } from "sequelize-typescript";
-import ExternalUserModel from "./externaluser.model.js";
-import MahasiswaUserModel from "./mahasiswauser.model.js";
-import OrganisasiModel from "./organisasi.model.js";
-import OrganisatorUserModel from "./organisatoruser.model.js";
+import dotenv from 'dotenv';
+import { Sequelize } from 'sequelize-typescript';
+import ExternalUserModel from './externaluser.model.js';
+import MahasiswaUserModel from './mahasiswauser.model.js';
+import OrganisasiModel from './organisasi.model.js';
+import OrganisatorUserModel from './organisatoruser.model.js';
+import TicketExternal from './ticketexternal.model.js';
+import TicketInternal from './ticketinternal.model.js';
 import PanitiaUserModel from "./panitiauser.model.js";
+import RefreshTokenModel from "./refreshtoken.model.js";
 
 dotenv.config();
 
@@ -27,7 +30,10 @@ const sequelize = new Sequelize({
     ExternalUserModel,
     OrganisasiModel,
     OrganisatorUserModel,
+    TicketInternal,
+    TicketExternal,
     PanitiaUserModel,
+    RefreshTokenModel,
   ],
 });
 
@@ -45,7 +51,10 @@ export {
   MahasiswaUserModel,
   OrganisasiModel,
   OrganisatorUserModel,
+  TicketExternal,
+  TicketInternal,
   PanitiaUserModel,
+  RefreshTokenModel,
   sequelize,
   testConnection,
 };

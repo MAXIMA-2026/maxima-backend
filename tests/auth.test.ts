@@ -1,0 +1,265 @@
+import request from 'supertest';
+import app from '../src/app.js';
+import { sequelize } from '../src/models/index.js';
+import MahasiswaUserModel from '../src/models/mahasiswauser.model.js';
+import PanitiaUserModel from '../src/models/panitiauser.model.js';
+import RefreshTokenModel from '../src/models/refreshtoken.model.js';
+
+const verifiedPanitia = {
+  nim: '11111',
+  name: 'Budi Panitia',
+  email: 'budi@panitia.com',
+  password: 'Password123!',
+  divisi: 'IT',
+  isVerified: true,
+};
+
+const unverifiedPanitia = {
+  nim: '22222',
+  name: 'Citra Pending',
+  email: 'citra@panitia.com',
+  password: 'Password123!',
+  divisi: 'Acara',
+  isVerified: false,
+};
+
+const mahasiswaUser = {
+  nim: '33333',
+  email: 'dedi@student.com',
+  name: 'Dedi Mahasiswa',
+  angkatan: 2023,
+  prodi: 'Informatika',
+  whatsapp: '08111111111',
+  lineId: 'dedi123',
+  password: 'Password123!',
+};
+
+const loginAs = (email: string, password: string, role: string) =>
+  request(app).post('/api/auth/login').send({ email, password, role });
+
+const getCookie = (res: request.Response): string => {
+  const raw = res.headers['set-cookie'];
+  const cookies = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return cookies.find((c) => c.startsWith('refreshToken=')) ?? '';
+};
+
+describe('Auth API', () => {
+  beforeEach(async () => {
+    await RefreshTokenModel.destroy({ truncate: true });
+    await PanitiaUserModel.destroy({ truncate: true });
+    await MahasiswaUserModel.destroy({ truncate: true });
+    await PanitiaUserModel.create(verifiedPanitia);
+    await PanitiaUserModel.create(unverifiedPanitia);
+    await MahasiswaUserModel.create(mahasiswaUser);
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  // ── Login ──────────────────────────────────────────────────────────────────
+
+  describe('POST /api/auth/login', () => {
+    it('returns access token + httpOnly cookie for verified panitia', async () => {
+      const res = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+
+      expect(res.status).toBe(200);
+      expect(res.body.accessToken).toBeTruthy();
+      expect(res.body.user.role).toBe('panitia');
+      expect(res.body.user.email).toBe(verifiedPanitia.email);
+      expect(res.body.user.password).toBeUndefined();
+
+      const cookie = getCookie(res);
+      expect(cookie).toBeTruthy();
+      expect(cookie).toMatch(/HttpOnly/i);
+      expect(cookie).toMatch(/Path=\/api\/auth/i);
+    });
+
+    it('rejects wrong password with generic message', async () => {
+      const res = await loginAs(verifiedPanitia.email, 'wrongpassword', 'panitia');
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Invalid email or password.');
+    });
+
+    it('rejects unknown email with generic message', async () => {
+      const res = await loginAs('nobody@example.com', 'Password123!', 'panitia');
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Invalid email or password.');
+    });
+
+    it('returns 403 for unverified panitia', async () => {
+      const res = await loginAs(unverifiedPanitia.email, 'Password123!', 'panitia');
+      expect(res.status).toBe(403);
+      expect(res.body.message).toBe('Account pending verification.');
+    });
+
+    it('allows mahasiswa to login without a verification gate', async () => {
+      const res = await loginAs(mahasiswaUser.email, 'Password123!', 'mahasiswa');
+      expect(res.status).toBe(200);
+      expect(res.body.user.role).toBe('mahasiswa');
+    });
+
+    it('rejects an invalid role value', async () => {
+      const res = await loginAs(verifiedPanitia.email, 'Password123!', 'admin');
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects missing fields', async () => {
+      const res = await request(app).post('/api/auth/login').send({ role: 'panitia' });
+      expect(res.status).toBe(400);
+    });
+  });
+
+  // ── Refresh ────────────────────────────────────────────────────────────────
+
+  describe('POST /api/auth/refresh', () => {
+    it('returns a new access token and rotates the DB row', async () => {
+      const loginRes = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+      const cookie = getCookie(loginRes);
+      const oldToken = loginRes.body.accessToken;
+
+      const refreshRes = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', cookie);
+
+      expect(refreshRes.status).toBe(200);
+      expect(refreshRes.body.accessToken).toBeTruthy();
+      expect(refreshRes.body.accessToken).not.toBe(oldToken);
+
+      const rows = await RefreshTokenModel.findAll();
+      expect(rows).toHaveLength(2);
+      const revoked = rows.find((r) => r.revokedAt !== null);
+      expect(revoked).toBeDefined();
+    });
+
+    it('sets a new refreshToken cookie after refresh', async () => {
+      const loginRes = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+      const refreshRes = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', getCookie(loginRes));
+
+      const newCookie = getCookie(refreshRes);
+      expect(newCookie).toBeTruthy();
+      expect(newCookie).not.toBe(getCookie(loginRes));
+    });
+
+    it('rejects a replayed (already rotated) refresh token', async () => {
+      const loginRes = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+      const cookie = getCookie(loginRes);
+
+      await request(app).post('/api/auth/refresh').set('Cookie', cookie);
+      const replayRes = await request(app).post('/api/auth/refresh').set('Cookie', cookie);
+
+      expect(replayRes.status).toBe(401);
+    });
+
+    it('returns 401 with no cookie', async () => {
+      const res = await request(app).post('/api/auth/refresh');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns 401 with a tampered token', async () => {
+      const res = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', 'refreshToken=thisisgarbage');
+      expect(res.status).toBe(401);
+    });
+  });
+
+  // ── Logout ─────────────────────────────────────────────────────────────────
+
+  describe('POST /api/auth/logout', () => {
+    it('revokes the DB row and clears the cookie', async () => {
+      const loginRes = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+      const cookie = getCookie(loginRes);
+
+      const logoutRes = await request(app)
+        .post('/api/auth/logout')
+        .set('Cookie', cookie);
+
+      expect(logoutRes.status).toBe(200);
+
+      const row = await RefreshTokenModel.findOne({ where: {} });
+      expect(row?.revokedAt).not.toBeNull();
+
+      const clearedCookie = getCookie(logoutRes);
+      expect(clearedCookie).toMatch(/refreshToken=;|refreshToken=$/);
+    });
+
+    it('is idempotent — returns 200 with no cookie', async () => {
+      const res = await request(app).post('/api/auth/logout');
+      expect(res.status).toBe(200);
+    });
+
+    it('is idempotent — returns 200 on double logout', async () => {
+      const loginRes = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+      const cookie = getCookie(loginRes);
+
+      await request(app).post('/api/auth/logout').set('Cookie', cookie);
+      const res2 = await request(app).post('/api/auth/logout').set('Cookie', cookie);
+
+      expect(res2.status).toBe(200);
+    });
+  });
+
+  // ── authenticate middleware ────────────────────────────────────────────────
+
+  describe('authenticate middleware (via PATCH /api/panitiausers/verify/:id)', () => {
+    let panitiaId: string;
+
+    beforeEach(async () => {
+      const user = await PanitiaUserModel.findOne({ where: { email: verifiedPanitia.email } });
+      panitiaId = user!.id;
+    });
+
+    it('returns 401 with no Authorization header', async () => {
+      const res = await request(app).patch(`/api/panitiausers/verify/${panitiaId}`);
+      expect(res.status).toBe(401);
+    });
+
+    it('returns 401 with a malformed Authorization header', async () => {
+      const res = await request(app)
+        .patch(`/api/panitiausers/verify/${panitiaId}`)
+        .set('Authorization', 'NotBearer abc123');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns 401 with a garbage token', async () => {
+      const res = await request(app)
+        .patch(`/api/panitiausers/verify/${panitiaId}`)
+        .set('Authorization', 'Bearer thisisnotatoken');
+      expect(res.status).toBe(401);
+    });
+
+    it('passes through with a valid panitia access token', async () => {
+      const loginRes = await loginAs(verifiedPanitia.email, 'Password123!', 'panitia');
+
+      const res = await request(app)
+        .patch(`/api/panitiausers/verify/${panitiaId}`)
+        .set('Authorization', `Bearer ${loginRes.body.accessToken}`);
+
+      expect(res.status).toBe(200);
+    });
+  });
+
+  // ── authorize middleware ───────────────────────────────────────────────────
+
+  describe('authorize middleware (via PATCH /api/panitiausers/verify/:id)', () => {
+    let panitiaId: string;
+
+    beforeEach(async () => {
+      const user = await PanitiaUserModel.findOne({ where: { email: verifiedPanitia.email } });
+      panitiaId = user!.id;
+    });
+
+    it('returns 403 when mahasiswa tries a panitia-only route', async () => {
+      const loginRes = await loginAs(mahasiswaUser.email, 'Password123!', 'mahasiswa');
+
+      const res = await request(app)
+        .patch(`/api/panitiausers/verify/${panitiaId}`)
+        .set('Authorization', `Bearer ${loginRes.body.accessToken}`);
+
+      expect(res.status).toBe(403);
+    });
+  });
+});
