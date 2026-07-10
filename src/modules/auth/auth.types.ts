@@ -1,4 +1,5 @@
-export type Role = "panitia" | "organisator" | "mahasiswa";
+export type Role = "panitia" | "organisator" | "mahasiswa" | "userexternal";
+export type PasswordLoginRole = Exclude<Role, "userexternal">;
 
 export interface TokenPayload {
     sub: string;
@@ -9,7 +10,7 @@ export interface TokenPayload {
 export interface LoginRequest {
     email: string;
     password: string;
-    role: Role;
+    role: PasswordLoginRole;
 }
 
 export interface AuthenticatedUser {

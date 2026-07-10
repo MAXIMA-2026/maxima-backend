@@ -7,5 +7,6 @@ export default defineConfig({
     testTimeout: 10000,
     setupFiles: ['./tests/setup.ts'],
     fileParallelism: false,
+    exclude: ['**/node_modules/**', '**/dist/**'],
   },
 });

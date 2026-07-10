@@ -6,6 +6,7 @@ import OrganisasiModel from './organisasi.model.js';
 import OrganisatorUserModel from './organisatoruser.model.js';
 import TicketExternal from './ticketexternal.model.js';
 import TicketInternal from './ticketinternal.model.js';
+import TicketQrToken from "./ticketqrtoken.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
 
@@ -32,6 +33,7 @@ const sequelize = new Sequelize({
     OrganisatorUserModel,
     TicketInternal,
     TicketExternal,
+    TicketQrToken,
     PanitiaUserModel,
     RefreshTokenModel,
   ],
@@ -53,6 +55,7 @@ export {
   OrganisatorUserModel,
   TicketExternal,
   TicketInternal,
+  TicketQrToken,
   PanitiaUserModel,
   RefreshTokenModel,
   sequelize,

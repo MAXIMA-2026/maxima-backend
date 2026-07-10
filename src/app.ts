@@ -5,9 +5,20 @@ import router from './routers/index.js';
 
 const app = express();
 
-const allowedOrigins = process.env.FRONTEND_URL
-  ? [process.env.FRONTEND_URL]
-  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const configuredOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.ADMIN_FRONTEND_URL,
+].filter((origin): origin is string => Boolean(origin));
+
+const allowedOrigins =
+  configuredOrigins.length > 0
+    ? configuredOrigins
+    : [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://localhost:5174',
+        'http://127.0.0.1:5174',
+      ];
 
 app.use(
   cors({

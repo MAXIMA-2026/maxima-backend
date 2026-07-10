@@ -14,7 +14,7 @@ import type {
     InferAttributes,
     InferCreationAttributes, 
 } from "sequelize";
-import { Col } from "sequelize/lib/utils";
+import type { Role } from "../modules/auth/auth.types.js";
 
 @Table({
     tableName: "refresh_tokens",
@@ -36,7 +36,7 @@ class RefreshTokenModel extends Model<
 
     @AllowNull(false)
     @Column(DataType.STRING)
-    declare userType: "panitia" | "mahasiswa" | "organisator";
+    declare userType: Role;
 
     @AllowNull(false)
     @Column(DataType.STRING)

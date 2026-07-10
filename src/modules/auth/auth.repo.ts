@@ -3,7 +3,7 @@ import MahasiswaUserModel from "../../models/mahasiswauser.model.js";
 import OrganisatorUserModel from "../../models/organisatoruser.model.js";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 import RefreshTokenModel from "../../models/refreshtoken.model.js";
-import type { Role } from "./auth.types.js";
+import type { PasswordLoginRole, Role } from "./auth.types.js";
 
 interface AuthUserRecord {
     id: string;
@@ -18,7 +18,7 @@ interface RoleLookupEntry {
     findByEmail: (email: string) => Promise<AuthUserRecord | null>;
 }
 
-const roleLookup: Record<Role, RoleLookupEntry> = {
+const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
     panitia: {
         requiresVerification: true,
         findByEmail: async (email) => {
@@ -64,11 +64,11 @@ const roleLookup: Record<Role, RoleLookupEntry> = {
 };
 
 const findUserByRoleAndEmail = (
-    role: Role,
+    role: PasswordLoginRole,
     email: string,
 ): Promise<AuthUserRecord | null> => roleLookup[role].findByEmail(email);
 
-const roleRequiresVerification = (role: Role): boolean => 
+const roleRequiresVerification = (role: PasswordLoginRole): boolean =>
     roleLookup[role].requiresVerification;
 
 const createRefreshTokenRecord = async (

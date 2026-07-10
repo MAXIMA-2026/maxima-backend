@@ -4,6 +4,7 @@ import { sequelize } from '../src/models/index.js';
 import MahasiswaUserModel from '../src/models/mahasiswauser.model.js';
 import PanitiaUserModel from '../src/models/panitiauser.model.js';
 import RefreshTokenModel from '../src/models/refreshtoken.model.js';
+import TicketInternal from '../src/models/ticketinternal.model.js';
 
 const verifiedPanitia = {
   nim: '11111',
@@ -47,7 +48,8 @@ describe('Auth API', () => {
   beforeEach(async () => {
     await RefreshTokenModel.destroy({ truncate: true });
     await PanitiaUserModel.destroy({ truncate: true });
-    await MahasiswaUserModel.destroy({ truncate: true });
+    await TicketInternal.destroy({ truncate: true, cascade: true });
+    await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
     await PanitiaUserModel.create(verifiedPanitia);
     await PanitiaUserModel.create(unverifiedPanitia);
     await MahasiswaUserModel.create(mahasiswaUser);
