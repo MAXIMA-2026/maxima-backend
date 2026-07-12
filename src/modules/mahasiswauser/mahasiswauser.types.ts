@@ -32,3 +32,8 @@ export interface UpdateMahasiswaUserInput {
   lineId?: string;
   password?: string;
 }
+
+// If typesafe checking is mandatory this could be used but atm im just using userId: string directly for the payload this is optional if the payload that want to be sent to the mailer becomes larger
+export interface RegistrationMailPayload {
+  userId: string;
+}

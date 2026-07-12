@@ -10,6 +10,8 @@ import {
   updateExternalUser as updateExternalUserRecord,
 } from './externaluser.repo.js';
 import type { CreateExternalUserInput } from './externaluser.types.js';
+import { MailType } from '../../mail/mailer.types.js';
+import { enqueueMail } from '../../mail/mailer.queue.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -80,6 +82,14 @@ const postExternalUser = async (req: Request, res: Response): Promise<void> => {
     const externalUser = await createExternalUserRecord(
       input as CreateExternalUserInput
     );
+
+    await enqueueMail({
+      type: MailType.EXTERNAL_REGISTRATION,
+      payload: {
+        userId: externalUser.id,
+      }
+    })
+
     res.status(201).json(externalUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

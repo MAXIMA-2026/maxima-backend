@@ -7,6 +7,8 @@ import {
   findInternalTicketByPk,
   updateInternalTicket as updateInternalTicketRecord,
 } from "./internal.repo.js";
+import { enqueueMail } from "../../../mail/mailer.queue.js";
+import { MailType } from "../../../mail/mailer.types.js";
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -63,6 +65,14 @@ const postInternalTicket = async (
     }
 
     const ticket = await createInternalTicketRecord(validationResult.data);
+
+    await enqueueMail({
+      type: MailType.INTERNAL_TICKET,
+      payload: {
+        userId: ticket.id,
+      }
+    })
+
     res.status(201).json(ticket);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

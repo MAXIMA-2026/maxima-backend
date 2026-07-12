@@ -10,6 +10,8 @@ import {
   updatePanitiaUser as updatePanitiaUserRecord,
   deletePanitiaUser as deletePanitiaUserRecord,
 } from "./panitiauser.repo.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -78,6 +80,14 @@ const postPanitiaUser = async (req: Request, res: Response): Promise<void> => {
     const newPanitiaUser = await createPanitiaUserRecord(
       input as CreatePanitiaUserInput,
     );
+
+    await enqueueMail({
+      type: MailType.PANITIA_REGISTRATION,
+      payload: {
+        userId: newPanitiaUser.id,
+      }
+    })
+
     res.status(201).json(newPanitiaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

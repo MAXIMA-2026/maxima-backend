@@ -27,3 +27,14 @@ export interface UpdateOrganisatorUserInput {
   acceptedAt?: string | null;
   password?: string;
 }
+
+export interface OrganisatorRegistrationMailPayload {
+  userId: string;
+}
+
+// Buat email dia keterima apa tidak
+export type OrganisatorAcceptancePayload = {
+  userId: string;
+  userType: "ORGANISATOR" | "PANITIA";
+  status: "ACCEPTED" | "REJECTED";  
+};

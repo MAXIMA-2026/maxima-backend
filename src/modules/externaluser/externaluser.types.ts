@@ -18,3 +18,7 @@ export interface UpdateExternalUserInput {
   email?: string;
   name?: string;
 }
+
+export interface ExternalRegistrationMailPayload {
+  userId: string;
+}

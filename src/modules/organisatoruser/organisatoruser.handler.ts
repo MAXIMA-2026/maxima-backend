@@ -10,6 +10,8 @@ import {
   findOrganisatorUserById,
   findOrganisatorUserByNim,
 } from "./organisatoruser.repo.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -98,6 +100,13 @@ const postOrganisatorUser = async (
       organisasiId: organisasi.id,
       password: input.password,
     });
+
+    await enqueueMail({
+        type: MailType.ORGANISATOR_REGISTRATION,
+        payload: {
+          userId: organisatorUser.id,
+        }
+    })
 
     res.status(201).json(organisatorUser);
   } catch (error) {

@@ -10,6 +10,8 @@ import {
   updateMahasiswaUser as updateMahasiswaUserRecord,
 } from './mahasiswauser.repo.js';
 import type { CreateMahasiswaUserInput } from './mahasiswauser.types.js';
+import { enqueueMail } from '../../mail/mailer.queue.js';
+import { MailType } from '../../mail/mailer.types.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -91,6 +93,14 @@ const postMahasiswaUser = async (
     const mahasiswaUser = await createMahasiswaUserRecord(
       input as CreateMahasiswaUserInput
     );
+
+    await enqueueMail({
+      type: MailType.INTERNAL_REGISTRATION,
+      payload: {
+        userId: mahasiswaUser.id,
+      }
+    })
+
     res.status(201).json(mahasiswaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
