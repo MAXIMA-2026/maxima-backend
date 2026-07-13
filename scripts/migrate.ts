@@ -14,8 +14,13 @@ const sequelize = new Sequelize({
   logging: false,
 });
 
+const isCompiledRuntime = process.argv[1]?.endsWith("dist/scripts/migrate.js");
+const migrationGlob = isCompiledRuntime
+  ? "dist/migrations/*.js"
+  : "migrations/*.ts";
+
 const umzug = new Umzug({
-  migrations: { glob: "migrations/*.ts" },
+  migrations: { glob: migrationGlob },
   context: sequelize.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize }),
   logger: console,

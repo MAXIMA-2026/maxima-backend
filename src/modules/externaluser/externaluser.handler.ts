@@ -9,7 +9,6 @@ import {
   listExternalUsers as listExternalUserRecords,
   updateExternalUser as updateExternalUserRecord,
 } from "./externaluser.repo.js";
-import type { CreateExternalUserInput } from "./externaluser.types.js";
 import { verifyGoogleCredential } from "../../utils/googleAuth.utils.js";
 
 const trimmedRequiredString = (message: string) =>
