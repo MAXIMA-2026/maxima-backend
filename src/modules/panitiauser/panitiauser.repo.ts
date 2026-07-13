@@ -11,6 +11,7 @@ const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
   name: model.name,
   email: model.email,
   divisi: model.divisi,
+  referralCode: model.referralCode,
   isVerified: model.isVerified,
   acceptedAt: model.acceptedAt ? model.acceptedAt.toISOString() : null,
   createdAt: model.createdAt.toISOString(),
