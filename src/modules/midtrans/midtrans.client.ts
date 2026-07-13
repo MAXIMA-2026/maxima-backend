@@ -1,4 +1,6 @@
 import midtransClient from "midtrans-client";
+import { TZDate } from "@date-fns/tz";
+import { format } from "date-fns";
 
 interface MidtransConfig {
   isProduction: boolean;
@@ -52,19 +54,8 @@ const getCoreClient = (): MidtransCoreClient => {
   return coreClient;
 };
 
-const pad2 = (value: number): string => String(value).padStart(2, "0");
-
-const formatMidtransTimestamp = (date: Date): string => {
-  const wibDate = new Date(date.getTime() + 7 * 60 * 60 * 1000);
-  const year = wibDate.getUTCFullYear();
-  const month = pad2(wibDate.getUTCMonth() + 1);
-  const day = pad2(wibDate.getUTCDate());
-  const hours = pad2(wibDate.getUTCHours());
-  const minutes = pad2(wibDate.getUTCMinutes());
-  const seconds = pad2(wibDate.getUTCSeconds());
-
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds} +0700`;
-};
+const formatMidtransTimestamp = (date: Date): string =>
+  format(new TZDate(date, "Asia/Jakarta"), "yyyy-MM-dd HH:mm:ss xx");
 
 const createSnapTransaction = (
   payload: MidtransSnapPayload,

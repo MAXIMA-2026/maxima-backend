@@ -3,12 +3,20 @@ import authenticate from "../../../middlewares/authenticate.middleware.js";
 import authorize from "../../../middlewares/authorize.middleware.js";
 import {
   getTicketOrder,
+  getTicketOrders,
   postTicketOrder,
   postTicketOrderResync,
   postTicketOrdersBulkResync,
 } from "./order.handler.js";
 
 const ticketOrderRouter = express.Router();
+
+ticketOrderRouter.get(
+  "/",
+  authenticate,
+  authorize("external"),
+  getTicketOrders,
+);
 
 ticketOrderRouter.post(
   "/",

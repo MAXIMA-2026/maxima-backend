@@ -10,12 +10,14 @@ import {
   createPendingTicketOrder,
   findOpenTicketOrders,
   findTicketOrderById,
+  findTicketOrdersByExternalUserId,
   markOrderAwaitingPayment,
   markOrderFailed,
   resyncTicketOrder,
   resyncTicketOrderSummary,
   toTicketOrderResponse,
 } from "./order.repo.js";
+import type { TicketOrderListResponse } from "./order.types.js";
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket order ID must be a valid UUID."),
@@ -23,6 +25,11 @@ const idParamSchema = z.object({
 
 const createOrderSchema = z.object({
   quantity: z.number().int("Quantity must be an integer."),
+});
+
+const listOrdersQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
 });
 
 const bulkResyncQuerySchema = z.object({
@@ -202,6 +209,39 @@ const getTicketOrder = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+const getTicketOrders = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = assertAuthenticatedUser(req);
+    const { page, limit } = listOrdersQuerySchema.parse(req.query);
+    const { count, rows } = await findTicketOrdersByExternalUserId(user.id, {
+      limit,
+      offset: (page - 1) * limit,
+    });
+    const currentOrders = await Promise.all(
+      rows.map((order) => applyLazyLocalExpiry(order)),
+    );
+    const response: TicketOrderListResponse = {
+      data: currentOrders.map(toTicketOrderResponse),
+      pagination: {
+        page,
+        limit,
+        total: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
+
+    res.status(200).json(response);
+  } catch (error) {
+    const message =
+      error instanceof z.ZodError
+        ? getValidationMessage(error)
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
 const postTicketOrderResync = async (
   req: Request,
   res: Response,
@@ -267,6 +307,7 @@ const postTicketOrdersBulkResync = async (
 
 export {
   getTicketOrder,
+  getTicketOrders,
   postTicketOrder,
   postTicketOrderResync,
   postTicketOrdersBulkResync,
