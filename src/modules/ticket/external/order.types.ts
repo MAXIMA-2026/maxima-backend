@@ -22,6 +22,16 @@ export interface TicketOrderResponse {
   updatedAt: string;
 }
 
+export interface TicketOrderListResponse {
+  data: TicketOrderResponse[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 export interface ResyncSummary {
   id: string;
   midtransOrderId: string;

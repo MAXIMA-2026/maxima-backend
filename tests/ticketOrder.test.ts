@@ -78,6 +78,7 @@ const panitiaToken = async (): Promise<string> => {
 const createSeedOrder = async (
   externalUserId: string,
   status: TicketOrderModel["status"] = "awaiting_payment",
+  createdAt = new Date(),
 ) => {
   const id = randomUUID();
   return TicketOrderModel.create({
@@ -91,6 +92,7 @@ const createSeedOrder = async (
     expiresAt: new Date(Date.now() + 15 * 60 * 1000),
     snapToken: "snap-token",
     snapRedirectUrl: "https://snap.example/redirect",
+    createdAt,
   });
 };
 
@@ -212,6 +214,72 @@ describe("Ticket Order API", () => {
       .get(`/api/tickets/external/orders/${order.id}`)
       .set("Authorization", `Bearer ${await panitiaToken()}`);
     expect(panitiaRes.status).toBe(200);
+  });
+
+  it("lists only the authenticated external user's orders with pagination", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const otherBuyer = await ExternalUserModel.findOne({
+      where: { email: otherExternalUser.email },
+    });
+    const oldest = await createSeedOrder(
+      buyer!.id,
+      "awaiting_payment",
+      new Date("2026-01-01T00:00:00Z"),
+    );
+    const middle = await createSeedOrder(
+      buyer!.id,
+      "awaiting_payment",
+      new Date("2026-01-02T00:00:00Z"),
+    );
+    const newest = await createSeedOrder(
+      buyer!.id,
+      "awaiting_payment",
+      new Date("2026-01-03T00:00:00Z"),
+    );
+    await createSeedOrder(
+      otherBuyer!.id,
+      "awaiting_payment",
+      new Date("2026-01-04T00:00:00Z"),
+    );
+    const token = await externalToken();
+
+    const firstPage = await request(app)
+      .get("/api/tickets/external/orders?page=1&limit=2")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(firstPage.status).toBe(200);
+    expect(
+      firstPage.body.data.map((order: { id: string }) => order.id),
+    ).toEqual([newest.id, middle.id]);
+    expect(firstPage.body.pagination).toEqual({
+      page: 1,
+      limit: 2,
+      total: 3,
+      totalPages: 2,
+    });
+
+    const secondPage = await request(app)
+      .get("/api/tickets/external/orders?page=2&limit=2")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(secondPage.status).toBe(200);
+    expect(
+      secondPage.body.data.map((order: { id: string }) => order.id),
+    ).toEqual([oldest.id]);
+  });
+
+  it("requires external-user authentication when listing orders", async () => {
+    const unauthenticated = await request(app).get(
+      "/api/tickets/external/orders",
+    );
+    expect(unauthenticated.status).toBe(401);
+
+    const panitia = await request(app)
+      .get("/api/tickets/external/orders")
+      .set("Authorization", `Bearer ${await panitiaToken()}`);
+    expect(panitia.status).toBe(403);
   });
 
   it("applies lazy local expiry when reading an expired open order", async () => {

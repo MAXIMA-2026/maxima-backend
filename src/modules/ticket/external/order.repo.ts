@@ -78,6 +78,20 @@ const findTicketOrderByMidtransOrderId = async (
 ): Promise<TicketOrderModel | null> =>
   TicketOrderModel.findOne({ where: { midtransOrderId } });
 
+const findTicketOrdersByExternalUserId = async (
+  externalUserId: string,
+  options: { limit: number; offset: number },
+): Promise<{ count: number; rows: TicketOrderModel[] }> =>
+  TicketOrderModel.findAndCountAll({
+    where: { externalUserId },
+    limit: options.limit,
+    offset: options.offset,
+    order: [
+      ["createdAt", "DESC"],
+      ["id", "DESC"],
+    ],
+  });
+
 const findOpenTicketOrders = async (options?: {
   olderThanMinutes?: number;
   ticketOrderIds?: string[];
@@ -296,6 +310,7 @@ export {
   findOpenTicketOrders,
   findTicketOrderById,
   findTicketOrderByMidtransOrderId,
+  findTicketOrdersByExternalUserId,
   markOrderAwaitingPayment,
   markOrderFailed,
   resyncTicketOrder,
