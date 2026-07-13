@@ -1,5 +1,5 @@
-import type { Request, Response } from 'express';
-import { z } from 'zod';
+import type { Request, Response } from "express";
+import { z } from "zod";
 import {
   createExternalUser as createExternalUserRecord,
   deleteExternalUser as deleteExternalUserRecord,
@@ -8,8 +8,8 @@ import {
   findExternalUserById,
   listExternalUsers as listExternalUserRecords,
   updateExternalUser as updateExternalUserRecord,
-} from './externaluser.repo.js';
-import type { CreateExternalUserInput } from './externaluser.types.js';
+} from "./externaluser.repo.js";
+import type { CreateExternalUserInput } from "./externaluser.types.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -25,6 +25,7 @@ const createExternalUserSchema = z.object({
     z.email("Email must be a valid email address."),
   ),
   name: trimmedRequiredString("Name is required."),
+  whatsapp: trimmedRequiredString("Whatsapp is required."),
 });
 
 const listExternalUsers = async (
@@ -78,7 +79,7 @@ const postExternalUser = async (req: Request, res: Response): Promise<void> => {
     }
 
     const externalUser = await createExternalUserRecord(
-      input as CreateExternalUserInput
+      input as CreateExternalUserInput,
     );
     res.status(201).json(externalUser);
   } catch (error) {
@@ -136,16 +137,18 @@ const deleteExternalUser = async (
     const existing = await findExternalUserById(req.params.id);
 
     if (!existing) {
-      res.status(404).json({ message: 'External user not found.' });
+      res.status(404).json({ message: "External user not found." });
       return;
     }
 
     await deleteExternalUserRecord(req.params.id);
     res
       .status(200)
-      .json({ message: `External user ${existing.name} successfully deleted.` });
+      .json({
+        message: `External user ${existing.name} successfully deleted.`,
+      });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error.';
+    const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
   }
 };

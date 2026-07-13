@@ -46,6 +46,10 @@ class ExternalUserModel extends Model<
   @Column(DataType.STRING)
   declare email: string;
 
+  @AllowNull(false)
+  @Column(DataType.STRING)
+  declare whatsapp: string;
+
   @CreatedAt
   @Column(DataType.DATE)
   declare createdAt: CreationOptional<Date>;

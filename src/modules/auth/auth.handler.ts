@@ -11,9 +11,11 @@ import {
 } from "./auth.repo.js";
 import type {
   LoginResponse,
+  PasswordLoginRole,
   RefreshResponse,
   TokenPayload,
 } from "./auth.types.js";
+import { findExternalUserByGoogleId } from "../externaluser/externaluser.repo.js";
 import {
   getTokenExpiry,
   hashRefreshToken,
@@ -35,13 +37,14 @@ const loginSchema = z.object({
   email: z.preprocess(
     (value) =>
       typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
-    z
-      .string()
-      .min(1, "Email is required.")
-      .email("Email must be a valid email address."),
+    z.email("Email must be a valid email address."),
   ),
   password: trimmedRequiredString("Password is required."),
   role: z.enum(["panitia", "mahasiswa", "organisator"]),
+});
+
+const externalLoginSchema = z.object({
+  googleId: trimmedRequiredString("Google ID is required."),
 });
 
 const buildRefreshCookieOptions = (expires: Date): CookieOptions => ({
@@ -77,7 +80,8 @@ const login = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const { email, password, role } = validationResult.data;
+    const { email, password } = validationResult.data;
+    const role: PasswordLoginRole = validationResult.data.role;
 
     const user = await findUserByRoleAndEmail(role, email);
     if (!user) {
@@ -107,6 +111,54 @@ const login = async (req: Request, res: Response): Promise<void> => {
     const response: LoginResponse = {
       accessToken,
       user: { id: user.id, role, email: user.email, name: user.name },
+    };
+    res.status(200).json(response);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
+const externalLogin = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const validationResult = externalLoginSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      throw new Error(
+        validationResult.error.issues[0]?.message ?? "Invalid request body.",
+      );
+    }
+
+    const { googleId } = validationResult.data;
+    const user = await findExternalUserByGoogleId(googleId);
+    if (!user) {
+      res
+        .status(404)
+        .json({ message: "External user not found. Register first." });
+      return;
+    }
+
+    const payload: TokenPayload = {
+      sub: user.id,
+      role: "external",
+      email: user.email,
+    };
+    const { accessToken, refreshToken, expiresAt } =
+      await issueTokenPair(payload);
+
+    res.cookie(
+      REFRESH_TOKEN_COOKIE,
+      refreshToken,
+      buildRefreshCookieOptions(expiresAt),
+    );
+
+    const response: LoginResponse = {
+      accessToken,
+      user: {
+        id: user.id,
+        role: "external",
+        email: user.email,
+        name: user.name,
+      },
     };
     res.status(200).json(response);
   } catch (error) {
@@ -176,4 +228,4 @@ const logout = async (req: Request, res: Response): Promise<void> => {
   res.status(200).json({ message: "Logged out successfully." });
 };
 
-export { login, refresh, logout };
+export { externalLogin, login, refresh, logout };

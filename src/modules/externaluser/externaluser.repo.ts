@@ -1,15 +1,16 @@
-import ExternalUserModel from '../../models/externaluser.model.js';
+import ExternalUserModel from "../../models/externaluser.model.js";
 import type {
   CreateExternalUserInput,
   ExternalUser,
   UpdateExternalUserInput,
-} from './externaluser.types.js';
+} from "./externaluser.types.js";
 
 const toExternalUser = (model: ExternalUserModel): ExternalUser => ({
   id: model.id,
   googleId: model.googleId,
   email: model.email,
   name: model.name,
+  whatsapp: model.whatsapp,
   createdAt: model.createdAt.toISOString(),
   updatedAt: model.updatedAt.toISOString(),
 });
@@ -43,7 +44,7 @@ const findExternalUserByGoogleId = async (
 };
 
 const createExternalUser = async (
-  input: CreateExternalUserInput
+  input: CreateExternalUserInput,
 ): Promise<ExternalUser> => {
   const created = await ExternalUserModel.create(input);
   return toExternalUser(created);
