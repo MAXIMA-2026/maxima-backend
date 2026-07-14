@@ -68,6 +68,7 @@ jobs:
       MIDTRANS_SERVER_KEY: ci-midtrans-server-key
       MIDTRANS_CLIENT_KEY: ci-midtrans-client-key
       MIDTRANS_IS_PRODUCTION: "false"
+      GOOGLE_CLIENT_ID: ci-google-client-id.apps.googleusercontent.com
       TICKET_EXTERNAL_PRICE_IDR: 60000
       TICKET_EXTERNAL_MAX_QUANTITY: 5
       PAYMENT_EXPIRY_MINUTES: 15
