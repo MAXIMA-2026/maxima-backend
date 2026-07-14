@@ -61,9 +61,11 @@ const panitiaAuthHeader = async (): Promise<{ Authorization: string }> => {
 
 const externalAuthHeader = async (): Promise<{ Authorization: string }> => {
   await ExternalUserModel.create(sampleOtherExternalUser);
-  const res = await request(app).post("/api/auth/external-login").send({
-    googleId: sampleOtherExternalUser.googleId,
-  });
+  const res = await request(app)
+    .post("/api/auth/external-login")
+    .send({
+      credential: JSON.stringify(sampleOtherExternalUser),
+    });
 
   return { Authorization: `Bearer ${res.body.accessToken}` };
 };

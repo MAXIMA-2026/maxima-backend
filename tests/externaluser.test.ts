@@ -24,35 +24,56 @@ describe("External User API", () => {
   });
 
   it("creates an external user", async () => {
-    const res = await request(app).post("/api/externalusers").send(sampleInput);
+    const res = await request(app)
+      .post("/api/externalusers")
+      .send({
+        credential: JSON.stringify(sampleInput),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     expect(res.status).toBe(201);
     expect(res.body.name).toBe("Naomi Leandru");
     expect(res.body.whatsapp).toBe(sampleInput.whatsapp);
   });
 
-  it("rejects missing googleId", async () => {
+  it("rejects missing Google credential", async () => {
     const res = await request(app)
       .post("/api/externalusers")
       .send({ email: "x@x.com", name: "X", whatsapp: "081234567890" });
 
     expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/Google ID is required/);
+    expect(res.body.message).toMatch(/Google credential is required/);
   });
 
   it("rejects duplicate googleId", async () => {
-    await request(app).post("/api/externalusers").send(sampleInput);
+    await request(app)
+      .post("/api/externalusers")
+      .send({
+        credential: JSON.stringify(sampleInput),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     const res = await request(app)
       .post("/api/externalusers")
-      .send({ ...sampleInput, email: "other@external.local" });
+      .send({
+        credential: JSON.stringify({
+          ...sampleInput,
+          email: "other@external.local",
+        }),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/Google ID is already registered/);
   });
 
   it("lists external users", async () => {
-    await request(app).post("/api/externalusers").send(sampleInput);
+    await request(app)
+      .post("/api/externalusers")
+      .send({
+        credential: JSON.stringify(sampleInput),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     const res = await request(app).get("/api/externalusers");
 
@@ -63,7 +84,10 @@ describe("External User API", () => {
   it("gets an external user by id", async () => {
     const created = await request(app)
       .post("/api/externalusers")
-      .send(sampleInput);
+      .send({
+        credential: JSON.stringify(sampleInput),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     const res = await request(app).get(`/api/externalusers/${created.body.id}`);
 
@@ -82,20 +106,26 @@ describe("External User API", () => {
   it("updates an external user", async () => {
     const created = await request(app)
       .post("/api/externalusers")
-      .send(sampleInput);
+      .send({
+        credential: JSON.stringify(sampleInput),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     const res = await request(app)
       .patch(`/api/externalusers/${created.body.id}`)
-      .send({ name: "Naomi Updated" });
+      .send({ whatsapp: "089876543210" });
 
     expect(res.status).toBe(200);
-    expect(res.body.name).toBe("Naomi Updated");
+    expect(res.body.whatsapp).toBe("089876543210");
   });
 
   it("deletes an external user", async () => {
     const created = await request(app)
       .post("/api/externalusers")
-      .send(sampleInput);
+      .send({
+        credential: JSON.stringify(sampleInput),
+        whatsapp: sampleInput.whatsapp,
+      });
 
     const res = await request(app).delete(
       `/api/externalusers/${created.body.id}`,

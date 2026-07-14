@@ -12,6 +12,7 @@
     "lint:fix": "eslint --fix .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "pretest": "NODE_ENV=test tsx scripts/migrate.ts up",
     "test": "vitest run",
     "migrate:generate": "tsx scripts/generate-migrations.ts",
     "migrate:up": "tsx scripts/migrate.ts up",
