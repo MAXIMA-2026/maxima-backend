@@ -9,7 +9,7 @@ import {
   listExternalUsers as listExternalUserRecords,
   updateExternalUser as updateExternalUserRecord,
 } from "./externaluser.repo.js";
-import type { CreateExternalUserInput } from "./externaluser.types.js";
+import { verifyGoogleCredential } from "../../utils/googleAuth.utils.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -18,13 +18,7 @@ const trimmedRequiredString = (message: string) =>
   );
 
 const createExternalUserSchema = z.object({
-  googleId: trimmedRequiredString("Google ID is required."),
-  email: z.preprocess(
-    (value) =>
-      typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
-    z.email("Email must be a valid email address."),
-  ),
-  name: trimmedRequiredString("Name is required."),
+  credential: trimmedRequiredString("Google credential is required."),
   whatsapp: trimmedRequiredString("Whatsapp is required."),
 });
 
@@ -61,26 +55,31 @@ const postExternalUser = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const input = validationResult.data;
-    const existingExternalUserByGoogleId = await findExternalUserByGoogleId(
-      input.googleId,
-    );
+  const { credential, whatsapp } = validationResult.data;
+  const googleUser = await verifyGoogleCredential(credential);
 
-    if (existingExternalUserByGoogleId) {
-      throw new Error("Google ID is already registered.");
-    }
+  const existingExternalUserByGoogleId = await findExternalUserByGoogleId(
+    googleUser.googleId,
+  );
 
-    const existingExternalUserByEmail = await findExternalUserByEmail(
-      input.email,
-    );
+  if (existingExternalUserByGoogleId) {
+    throw new Error("Google ID is already registered.");
+  }
 
-    if (existingExternalUserByEmail) {
-      throw new Error("Email is already registered.");
-    }
+  const existingExternalUserByEmail = await findExternalUserByEmail(
+    googleUser.email,
+  );
 
-    const externalUser = await createExternalUserRecord(
-      input as CreateExternalUserInput,
-    );
+  if (existingExternalUserByEmail) {
+    throw new Error("Email is already registered.");
+  }
+
+  const externalUser = await createExternalUserRecord({
+    googleId: googleUser.googleId,
+    email: googleUser.email,
+    name: googleUser.name,
+    whatsapp,
+  });
     res.status(201).json(externalUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -88,7 +87,9 @@ const postExternalUser = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-const updateExternalUserSchema = createExternalUserSchema.partial();
+const updateExternalUserSchema = z.object({
+  whatsapp: trimmedRequiredString("Whatsapp is required.").optional(),
+});
 
 const patchExternalUser = async (
   req: Request,
@@ -109,16 +110,6 @@ const patchExternalUser = async (
     if (!existing) {
       res.status(404).json({ message: "External user not found." });
       return;
-    }
-
-    if (input.googleId && input.googleId !== existing.googleId) {
-      const conflict = await findExternalUserByGoogleId(input.googleId);
-      if (conflict) throw new Error("Google ID is already registered.");
-    }
-
-    if (input.email && input.email !== existing.email) {
-      const conflict = await findExternalUserByEmail(input.email);
-      if (conflict) throw new Error("Email is already registered.");
     }
 
     const updated = await updateExternalUserRecord(req.params.id, input);

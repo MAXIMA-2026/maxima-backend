@@ -39,13 +39,25 @@ const sequelize = new Sequelize({
   ],
 });
 
-const testConnection = async () => {
+const checkDatabaseConnection = async (): Promise<boolean> => {
   try {
     await sequelize.authenticate();
-    console.log("Database connection established successfully.");
-  } catch (error) {
-    console.error("Unable to connect to the database:", error);
+    return true;
+  } catch {
+    return false;
   }
+};
+
+const testConnection = async (): Promise<boolean> => {
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    console.log("Database connection established successfully.");
+  } else {
+    console.error("Unable to connect to the database.");
+  }
+
+  return connected;
 };
 
 export {
@@ -59,6 +71,7 @@ export {
   PanitiaUserModel,
   RefreshTokenModel,
   sequelize,
+  checkDatabaseConnection,
   testConnection,
 };
 export default sequelize;

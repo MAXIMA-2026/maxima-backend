@@ -23,6 +23,7 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from "../../utils/jwt.utils.js";
+import { verifyGoogleCredential } from "../../utils/googleAuth.utils.js";
 
 const REFRESH_TOKEN_COOKIE = "refreshToken";
 const REFRESH_TOKEN_COOKIE_PATH = "/api/auth";
@@ -44,7 +45,7 @@ const loginSchema = z.object({
 });
 
 const externalLoginSchema = z.object({
-  googleId: trimmedRequiredString("Google ID is required."),
+  credential: trimmedRequiredString("Google credential is required."),
 });
 
 const buildRefreshCookieOptions = (expires: Date): CookieOptions => ({
@@ -128,8 +129,10 @@ const externalLogin = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const { googleId } = validationResult.data;
-    const user = await findExternalUserByGoogleId(googleId);
+  const { credential } = validationResult.data;
+  const googleUser = await verifyGoogleCredential(credential);
+
+  const user = await findExternalUserByGoogleId(googleUser.googleId);
     if (!user) {
       res
         .status(404)
