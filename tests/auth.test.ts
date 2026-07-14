@@ -152,7 +152,7 @@ describe("Auth API", () => {
     it("returns access token + httpOnly cookie for a registered external user", async () => {
       const res = await request(app)
         .post("/api/auth/external-login")
-        .send({ googleId: externalUser.googleId });
+        .send({ credential: JSON.stringify(externalUser) });
 
       expect(res.status).toBe(200);
       expect(res.body.accessToken).toBeTruthy();
@@ -169,7 +169,13 @@ describe("Auth API", () => {
     it("returns 404 when the external user has not registered first", async () => {
       const res = await request(app)
         .post("/api/auth/external-login")
-        .send({ googleId: "missing-google-id" });
+        .send({
+          credential: JSON.stringify({
+            googleId: "missing-google-id",
+            email: "missing@example.com",
+            name: "Missing User",
+          }),
+        });
 
       expect(res.status).toBe(404);
       expect(res.body.message).toBe("External user not found. Register first.");
