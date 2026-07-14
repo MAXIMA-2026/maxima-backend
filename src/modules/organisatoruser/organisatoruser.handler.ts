@@ -175,11 +175,9 @@ const deleteOrganisatorUser = async (
     }
 
     await deleteOrganisatorUserRecord(req.params.id);
-    res
-      .status(200)
-      .json({
-        message: `Organisator user ${existing.name} successfully deleted.`,
-      });
+    res.status(200).json({
+      message: `Organisator user ${existing.name} successfully deleted.`,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });

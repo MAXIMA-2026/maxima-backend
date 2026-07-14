@@ -16,7 +16,17 @@ panitiaUserRouter.get("/", authenticate, listPanitiaUser);
 panitiaUserRouter.get("/:id", authenticate, getPanitiaUser);
 panitiaUserRouter.post("/", postPanitiaUser);
 panitiaUserRouter.patch("/:id", authenticate, patchPanitiaUser);
-panitiaUserRouter.patch("/verify/:id", authenticate, authorize("panitia"), verifyPanitiaUser);
-panitiaUserRouter.delete("/:id", authenticate, authorize("panitia"), deletePanitiaUser);
+panitiaUserRouter.patch(
+  "/verify/:id",
+  authenticate,
+  authorize("panitia"),
+  verifyPanitiaUser,
+);
+panitiaUserRouter.delete(
+  "/:id",
+  authenticate,
+  authorize("panitia"),
+  deletePanitiaUser,
+);
 
 export default panitiaUserRouter;

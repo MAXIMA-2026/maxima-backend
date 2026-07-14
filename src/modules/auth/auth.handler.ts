@@ -129,10 +129,10 @@ const externalLogin = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-  const { credential } = validationResult.data;
-  const googleUser = await verifyGoogleCredential(credential);
+    const { credential } = validationResult.data;
+    const googleUser = await verifyGoogleCredential(credential);
 
-  const user = await findExternalUserByGoogleId(googleUser.googleId);
+    const user = await findExternalUserByGoogleId(googleUser.googleId);
     if (!user) {
       res
         .status(404)

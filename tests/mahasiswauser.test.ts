@@ -1,30 +1,30 @@
-import request from 'supertest';
-import app from '../src/app.js';
-import { sequelize } from '../src/models/index.js';
-import MahasiswaUserModel from '../src/models/mahasiswauser.model.js';
-import { signAccessToken } from '../src/utils/jwt.utils.js';
-import TicketInternal from '../src/models/ticketinternal.model.js';
+import request from "supertest";
+import app from "../src/app.js";
+import { sequelize } from "../src/models/index.js";
+import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
+import { signAccessToken } from "../src/utils/jwt.utils.js";
+import TicketInternal from "../src/models/ticketinternal.model.js";
 
 const sampleInput = {
-  nim: '00000113941',
-  email: 'naomi@student.umn.ac.id',
-  name: 'Naomi Leandru',
+  nim: "00000113941",
+  email: "naomi@student.umn.ac.id",
+  name: "Naomi Leandru",
   angkatan: 2024,
-  prodi: 'Manajemen',
-  whatsapp: '085334779428',
-  lineId: 'naos',
-  password: 'supersecret123',
+  prodi: "Manajemen",
+  whatsapp: "085334779428",
+  lineId: "naos",
+  password: "supersecret123",
 };
 
 const token = signAccessToken({
-  sub: '00000000-0000-0000-0000-000000000001',
-  role: 'panitia',
-  email: 'admin@test.com',
+  sub: "00000000-0000-0000-0000-000000000001",
+  role: "panitia",
+  email: "admin@test.com",
 });
 
 const auth = () => ({ Authorization: `Bearer ${token}` });
 
-describe('Mahasiswa User API', () => {
+describe("Mahasiswa User API", () => {
   beforeEach(async () => {
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
@@ -34,73 +34,71 @@ describe('Mahasiswa User API', () => {
     await sequelize.close();
   });
 
-  it('creates a mahasiswa user', async () => {
+  it("creates a mahasiswa user", async () => {
     const res = await request(app)
-      .post('/api/mahasiswausers')
+      .post("/api/mahasiswausers")
       .send(sampleInput);
 
     expect(res.status).toBe(201);
-    expect(res.body.name).toBe('Naomi Leandru');
+    expect(res.body.name).toBe("Naomi Leandru");
     expect(res.body.password).toBeUndefined();
   });
 
-  it('hashes the password before storing it', async () => {
+  it("hashes the password before storing it", async () => {
     const created = await request(app)
-      .post('/api/mahasiswausers')
+      .post("/api/mahasiswausers")
       .send(sampleInput);
 
     const stored = await MahasiswaUserModel.findByPk(created.body.id);
     expect(stored?.password).not.toBe(sampleInput.password);
   });
 
-  it('rejects missing nim', async () => {
+  it("rejects missing nim", async () => {
     const res = await request(app)
-      .post('/api/mahasiswausers')
-      .send({ email: 'x@x.com', name: 'X' });
+      .post("/api/mahasiswausers")
+      .send({ email: "x@x.com", name: "X" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is required/);
   });
 
-  it('rejects a short password', async () => {
+  it("rejects a short password", async () => {
     const res = await request(app)
-      .post('/api/mahasiswausers')
-      .send({ ...sampleInput, password: 'short' });
+      .post("/api/mahasiswausers")
+      .send({ ...sampleInput, password: "short" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/Password must be at least 8 characters/);
   });
 
-  it('rejects duplicate nim', async () => {
-    await request(app).post('/api/mahasiswausers').send(sampleInput);
+  it("rejects duplicate nim", async () => {
+    await request(app).post("/api/mahasiswausers").send(sampleInput);
 
     const res = await request(app)
-      .post('/api/mahasiswausers')
-      .send({ ...sampleInput, email: 'other@student.umn.ac.id' });
+      .post("/api/mahasiswausers")
+      .send({ ...sampleInput, email: "other@student.umn.ac.id" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is already registered/);
   });
 
-  it('returns 401 when listing without a token', async () => {
-    const res = await request(app).get('/api/mahasiswausers');
+  it("returns 401 when listing without a token", async () => {
+    const res = await request(app).get("/api/mahasiswausers");
     expect(res.status).toBe(401);
   });
 
-  it('lists mahasiswa users', async () => {
-    await request(app).post('/api/mahasiswausers').send(sampleInput);
+  it("lists mahasiswa users", async () => {
+    await request(app).post("/api/mahasiswausers").send(sampleInput);
 
-    const res = await request(app)
-      .get('/api/mahasiswausers')
-      .set(auth());
+    const res = await request(app).get("/api/mahasiswausers").set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
   });
 
-  it('gets a mahasiswa user by id', async () => {
+  it("gets a mahasiswa user by id", async () => {
     const created = await request(app)
-      .post('/api/mahasiswausers')
+      .post("/api/mahasiswausers")
       .send(sampleInput);
 
     const res = await request(app)
@@ -111,31 +109,31 @@ describe('Mahasiswa User API', () => {
     expect(res.body.nim).toBe(sampleInput.nim);
   });
 
-  it('returns 404 for a non-existent id', async () => {
+  it("returns 404 for a non-existent id", async () => {
     const res = await request(app)
-      .get('/api/mahasiswausers/00000000-0000-0000-0000-000000000000')
+      .get("/api/mahasiswausers/00000000-0000-0000-0000-000000000000")
       .set(auth());
 
     expect(res.status).toBe(404);
   });
 
-  it('updates a mahasiswa user', async () => {
+  it("updates a mahasiswa user", async () => {
     const created = await request(app)
-      .post('/api/mahasiswausers')
+      .post("/api/mahasiswausers")
       .send(sampleInput);
 
     const res = await request(app)
       .patch(`/api/mahasiswausers/${created.body.id}`)
       .set(auth())
-      .send({ whatsapp: '089999999999' });
+      .send({ whatsapp: "089999999999" });
 
     expect(res.status).toBe(200);
-    expect(res.body.whatsapp).toBe('089999999999');
+    expect(res.body.whatsapp).toBe("089999999999");
   });
 
-  it('deletes a mahasiswa user', async () => {
+  it("deletes a mahasiswa user", async () => {
     const created = await request(app)
-      .post('/api/mahasiswausers')
+      .post("/api/mahasiswausers")
       .send(sampleInput);
 
     const res = await request(app)
@@ -144,13 +142,13 @@ describe('Mahasiswa User API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
-      'Mahasiswa user Naomi Leandru successfully deleted.'
+      "Mahasiswa user Naomi Leandru successfully deleted.",
     );
   });
 
-  it('returns 404 when deleting a non-existent id', async () => {
+  it("returns 404 when deleting a non-existent id", async () => {
     const res = await request(app)
-      .delete('/api/mahasiswausers/00000000-0000-0000-0000-000000000000')
+      .delete("/api/mahasiswausers/00000000-0000-0000-0000-000000000000")
       .set(auth());
 
     expect(res.status).toBe(404);

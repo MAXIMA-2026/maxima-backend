@@ -55,31 +55,31 @@ const postExternalUser = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-  const { credential, whatsapp } = validationResult.data;
-  const googleUser = await verifyGoogleCredential(credential);
+    const { credential, whatsapp } = validationResult.data;
+    const googleUser = await verifyGoogleCredential(credential);
 
-  const existingExternalUserByGoogleId = await findExternalUserByGoogleId(
-    googleUser.googleId,
-  );
+    const existingExternalUserByGoogleId = await findExternalUserByGoogleId(
+      googleUser.googleId,
+    );
 
-  if (existingExternalUserByGoogleId) {
-    throw new Error("Google ID is already registered.");
-  }
+    if (existingExternalUserByGoogleId) {
+      throw new Error("Google ID is already registered.");
+    }
 
-  const existingExternalUserByEmail = await findExternalUserByEmail(
-    googleUser.email,
-  );
+    const existingExternalUserByEmail = await findExternalUserByEmail(
+      googleUser.email,
+    );
 
-  if (existingExternalUserByEmail) {
-    throw new Error("Email is already registered.");
-  }
+    if (existingExternalUserByEmail) {
+      throw new Error("Email is already registered.");
+    }
 
-  const externalUser = await createExternalUserRecord({
-    googleId: googleUser.googleId,
-    email: googleUser.email,
-    name: googleUser.name,
-    whatsapp,
-  });
+    const externalUser = await createExternalUserRecord({
+      googleId: googleUser.googleId,
+      email: googleUser.email,
+      name: googleUser.name,
+      whatsapp,
+    });
     res.status(201).json(externalUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -133,11 +133,9 @@ const deleteExternalUser = async (
     }
 
     await deleteExternalUserRecord(req.params.id);
-    res
-      .status(200)
-      .json({
-        message: `External user ${existing.name} successfully deleted.`,
-      });
+    res.status(200).json({
+      message: `External user ${existing.name} successfully deleted.`,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
