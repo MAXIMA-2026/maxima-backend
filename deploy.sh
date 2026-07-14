@@ -8,7 +8,7 @@ readonly DEPLOYMENT_ENV="${DEPLOY_DIR}/deployment.env"
 readonly CANDIDATE_ENV="${DEPLOY_DIR}/candidate.env"
 readonly PREVIOUS_IMAGE_FILE="${DEPLOY_DIR}/previous-image"
 readonly LOCK_FILE="${DEPLOY_DIR}/deploy.lock"
-readonly IMAGE_REPOSITORY="ghcr.io/jesselynevy/mxm-backend"
+readonly IMAGE_REPOSITORY="ghcr.io/maxima-2026/mxm-backend"
 
 if [[ $# -ne 1 ]]; then
   echo "Usage: $0 ${IMAGE_REPOSITORY}:sha-<commit>" >&2
