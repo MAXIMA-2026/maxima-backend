@@ -90,13 +90,13 @@ class PanitiaUserModel extends Model<
 
   @BeforeCreate
   static async generateReferralCode(instance: PanitiaUserModel): Promise<void> {
-      let code: string = '';
+    let code: string = "";
 
-      do {
-        code = randomStringGenerator(6);
-      } while (await PanitiaUserModel.findOne({ where: { referralCode: code } }));
+    do {
+      code = randomStringGenerator(6);
+    } while (await PanitiaUserModel.findOne({ where: { referralCode: code } }));
 
-      instance.referralCode = code;
+    instance.referralCode = code;
   }
 }
 

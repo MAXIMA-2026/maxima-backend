@@ -1,5 +1,5 @@
-import app from './app.js';
-import { testConnection } from './models/index.js';
+import app from "./app.js";
+import { testConnection } from "./models/index.js";
 
 const PORT = process.env.PORT || 3000;
 const MAX_DATABASE_ATTEMPTS = 5;
