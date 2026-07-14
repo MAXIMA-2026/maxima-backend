@@ -11,15 +11,24 @@ export async function up({
 }: {
   context: QueryInterface;
 }): Promise<void> {
-  await queryInterface.addColumn("mahasiswa_users", "password", {
-    type: DataTypes.STRING,
-    allowNull: true,
-  });
+  const mahasiswaColumns =
+    await queryInterface.describeTable("mahasiswa_users");
+  const organisatorColumns =
+    await queryInterface.describeTable("organisator_users");
 
-  await queryInterface.addColumn("organisator_users", "password", {
-    type: DataTypes.STRING,
-    allowNull: true,
-  });
+  if (!mahasiswaColumns.password) {
+    await queryInterface.addColumn("mahasiswa_users", "password", {
+      type: DataTypes.STRING,
+      allowNull: true,
+    });
+  }
+
+  if (!organisatorColumns.password) {
+    await queryInterface.addColumn("organisator_users", "password", {
+      type: DataTypes.STRING,
+      allowNull: true,
+    });
+  }
 
   const placeholderHash = await bcrypt.hash(PLACEHOLDER_PASSWORD, 10);
 
