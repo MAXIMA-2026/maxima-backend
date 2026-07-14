@@ -28,7 +28,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/jesselynevy/mxm-backend
+  IMAGE_NAME: ghcr.io/maxima-2026/mxm-backend
   NODE_VERSION: "22"
 
 jobs:
@@ -108,6 +108,9 @@ jobs:
     name: Build and publish image
     needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Check out commit
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.0
