@@ -1,5 +1,30 @@
 # Maxima Backend
 
+## Midtrans Snap sandbox smoke test
+
+1. Copy the sandbox **Server Key** and **Client Key** from the Midtrans
+   dashboard into `.env`. Keep `MIDTRANS_IS_PRODUCTION=false`.
+2. Create a sandbox transaction (no real money is charged):
+
+   ```bash
+   npm run midtrans:sandbox -- create 10000
+   ```
+
+3. Open the printed `Checkout URL`. For a successful card test, use card
+   `4811 1111 1111 1114`, any future expiry, CVV `123`, and OTP `112233`.
+4. Inspect the transaction after completing or closing Snap:
+
+   ```bash
+   npm run midtrans:sandbox -- status SANDBOX-REPLACE_WITH_ORDER_ID
+   ```
+
+The application creates Snap transactions at
+`POST /api/tickets/external/orders` and receives signed notifications at
+`POST /api/maxima-midtrans/status`. To test webhooks, expose the backend using
+an HTTPS tunnel and configure its public status URL as the sandbox Payment
+Notification URL. Treat the signed webhook or server-side status lookup as
+the source of truth; browser callbacks are only UI feedback.
+
 This backend is a small TypeScript + Express service with Sequelize for database access and Umzug for migrations. The structure below shows where each concern lives and where to extend the project as it grows.
 
 ## Project Structure
