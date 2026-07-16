@@ -1,0 +1,187 @@
+name: Development CI/CD
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "migrations/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - "deploy.sh"
+      - ".github/workflows/deploy-development.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: development-deployment
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/maxima-2026/mxm-backend
+  NODE_VERSION: "22"
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mxm26_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d mxm26_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      PORT: 5001
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: mxm26_test
+      DB_NAME_TEST: mxm26_test
+      DB_USER: ci_user
+      DB_PASSWORD: ci_password
+      ACCESS_TOKEN_SECRET: ci-access-token-secret
+      REFRESH_TOKEN_SECRET: ci-refresh-token-secret
+      ACCESS_TOKEN_EXPIRES_IN: 15m
+      REFRESH_TOKEN_EXPIRES_IN: 7d
+      COOKIE_SECURE: "false"
+      FRONTEND_URL: http://localhost:5173
+      MIDTRANS_SERVER_KEY: ci-midtrans-server-key
+      MIDTRANS_CLIENT_KEY: ci-midtrans-client-key
+      MIDTRANS_IS_PRODUCTION: "false"
+      GOOGLE_CLIENT_ID: ci-google-client-id.apps.googleusercontent.com
+      TICKET_EXTERNAL_PRICE_IDR: 60000
+      TICKET_EXTERNAL_MAX_QUANTITY: 5
+      PAYMENT_EXPIRY_MINUTES: 15
+
+    steps:
+      - name: Check out commit
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npx prettier --check "src/**/*.ts" "scripts/**/*.ts" "migrations/**/*.ts" "tests/**/*.ts" "*.json"
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Run migrations
+        run: npm run migrate:up
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  build-and-publish:
+    name: Build and publish image
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out commit
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2 # v4.0.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.0.0
+
+      - name: Build and push multi-platform image
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:development
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.run_started_at }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to M1
+    needs: build-and-publish
+    runs-on: ubuntu-latest
+    environment: development
+    timeout-minutes: 10
+    steps:
+      - name: Install SSH key and verified host keys
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          umask 077
+          # GitHub secrets can preserve CRLF line endings, which OpenSSH rejects.
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" | tr -d '\r' > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/deploy_key" > /dev/null
+
+      - name: Deploy immutable image to M1
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh \
+            -i "$HOME/.ssh/deploy_key" \
+            -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "/opt/dev-mxm-be/deploy.sh '${IMAGE_NAME}:sha-${GITHUB_SHA}'"
+
+      - name: Write deployment summary
+        run: |
+          {
+            echo "### Development deployment"
+            echo
+            echo "- Image: \`${IMAGE_NAME}:sha-${GITHUB_SHA}\`"
+            echo "- Target: M1 development VPS"
+          } >> "$GITHUB_STEP_SUMMARY"

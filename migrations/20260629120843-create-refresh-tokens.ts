@@ -1,12 +1,16 @@
-import { DataTypes, type QueryInterface } from 'sequelize';
+import { DataTypes, type QueryInterface } from "sequelize";
 
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
   await queryInterface.createTable("refresh_tokens", {
     id: {
       type: DataTypes.UUID,
       allowNull: false,
       primaryKey: true,
-      defaultValue: DataTypes.UUIDV4
+      defaultValue: DataTypes.UUIDV4,
     },
     userId: {
       type: DataTypes.UUID,
@@ -47,6 +51,10 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
   });
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
   await queryInterface.dropTable("refresh_tokens");
 }

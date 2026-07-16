@@ -60,9 +60,20 @@ const createPanitia = () => PanitiaUserModel.create(panitiaUser);
 const externalToken = async (
   googleId = externalUser.googleId,
 ): Promise<string> => {
+  const user = await ExternalUserModel.findOne({ where: { googleId } });
+  if (!user) {
+    throw new Error(`External user ${googleId} was not found.`);
+  }
+
   const res = await request(app)
     .post("/api/auth/external-login")
-    .send({ googleId });
+    .send({
+      credential: JSON.stringify({
+        googleId: user.googleId,
+        email: user.email,
+        name: user.name,
+      }),
+    });
   return res.body.accessToken;
 };
 
