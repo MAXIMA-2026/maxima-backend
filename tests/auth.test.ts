@@ -148,16 +148,26 @@ describe("Auth API", () => {
     });
   });
 
-  describe("POST /api/auth/external-login", () => {
+  describe("POST /api/auth/google", () => {
+    it("returns 401 for an invalid Google credential", async () => {
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ credential: "not-json" });
+
+      expect(res.status).toBe(401);
+      expect(res.body.message).toBe("Invalid or expired Google credential.");
+    });
+
     it("returns access token + httpOnly cookie for a registered external user", async () => {
       const res = await request(app)
-        .post("/api/auth/external-login")
+        .post("/api/auth/google")
         .send({ credential: JSON.stringify(externalUser) });
 
       expect(res.status).toBe(200);
       expect(res.body.accessToken).toBeTruthy();
       expect(res.body.user.role).toBe("external");
       expect(res.body.user.email).toBe(externalUser.email);
+      expect(res.body.user.whatsapp).toBe(externalUser.whatsapp);
       expect(res.body.user.password).toBeUndefined();
 
       const cookie = getCookie(res);
@@ -166,9 +176,9 @@ describe("Auth API", () => {
       expect(cookie).toMatch(/Path=\/api\/auth/i);
     });
 
-    it("returns 404 when the external user has not registered first", async () => {
+    it("creates and authenticates a first-time external user", async () => {
       const res = await request(app)
-        .post("/api/auth/external-login")
+        .post("/api/auth/google")
         .send({
           credential: JSON.stringify({
             googleId: "missing-google-id",
@@ -177,14 +187,134 @@ describe("Auth API", () => {
           }),
         });
 
-      expect(res.status).toBe(404);
-      expect(res.body.message).toBe("External user not found. Register first.");
+      expect(res.status).toBe(200);
+      expect(res.body.accessToken).toBeTruthy();
+      expect(res.body.user.role).toBe("external");
+      expect(res.body.user.whatsapp).toBeNull();
+      expect(getCookie(res)).toBeTruthy();
+
+      const created = await ExternalUserModel.findOne({
+        where: { googleId: "missing-google-id" },
+      });
+      expect(created).not.toBeNull();
+      expect(created?.whatsapp).toBeNull();
+    });
+
+    it("does not create a duplicate account on a later Google sign-in", async () => {
+      const credential = JSON.stringify({
+        googleId: "returning-google-id",
+        email: "returning@example.com",
+        name: "Returning User",
+      });
+
+      await request(app).post("/api/auth/google").send({ credential });
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ credential });
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.whatsapp).toBeNull();
+      expect(
+        await ExternalUserModel.count({
+          where: { googleId: "returning-google-id" },
+        }),
+      ).toBe(1);
+    });
+  });
+
+  describe("external profile", () => {
+    const authenticateExternal = async (user = externalUser) => {
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ credential: JSON.stringify(user) });
+      return {
+        Authorization: `Bearer ${res.body.accessToken as string}`,
+      };
+    };
+
+    it("returns the current external user", async () => {
+      const authHeader = await authenticateExternal();
+      const res = await request(app).get("/api/auth/me").set(authHeader);
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.email).toBe(externalUser.email);
+      expect(res.body.user.whatsapp).toBe(externalUser.whatsapp);
+    });
+
+    it("normalizes and updates the current user's WhatsApp number", async () => {
+      const authHeader = await authenticateExternal({
+        googleId: "new-profile-google-id",
+        email: "new-profile@example.com",
+        name: "New Profile",
+        whatsapp: "",
+      });
+      const res = await request(app)
+        .patch("/api/auth/me/whatsapp")
+        .set(authHeader)
+        .send({ whatsapp: "0812 3456-7890" });
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.whatsapp).toBe("+6281234567890");
+
+      const updated = await ExternalUserModel.findOne({
+        where: { googleId: "new-profile-google-id" },
+      });
+      expect(updated?.whatsapp).toBe("+6281234567890");
+    });
+
+    it("rejects an invalid WhatsApp number", async () => {
+      const authHeader = await authenticateExternal();
+      const res = await request(app)
+        .patch("/api/auth/me/whatsapp")
+        .set(authHeader)
+        .send({ whatsapp: "not-a-number" });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("requires authentication to read or update the profile", async () => {
+      const getRes = await request(app).get("/api/auth/me");
+      const patchRes = await request(app)
+        .patch("/api/auth/me/whatsapp")
+        .send({ whatsapp: "081234567890" });
+
+      expect(getRes.status).toBe(401);
+      expect(patchRes.status).toBe(401);
+    });
+
+    it("rejects a non-external role", async () => {
+      const loginRes = await loginAs(
+        mahasiswaUser.email,
+        "Password123!",
+        "mahasiswa",
+      );
+      const res = await request(app)
+        .patch("/api/auth/me/whatsapp")
+        .set("Authorization", `Bearer ${loginRes.body.accessToken as string}`)
+        .send({ whatsapp: "081234567890" });
+
+      expect(res.status).toBe(403);
     });
   });
 
   // ── Refresh ────────────────────────────────────────────────────────────────
 
   describe("POST /api/auth/refresh", () => {
+    it("rejects a refresh request from an untrusted origin", async () => {
+      const loginRes = await loginAs(
+        verifiedPanitia.email,
+        "Password123!",
+        "panitia",
+      );
+      const res = await request(app)
+        .post("/api/auth/refresh")
+        .set("Cookie", getCookie(loginRes))
+        .set("Origin", "https://malicious.example");
+
+      expect(res.status).toBe(403);
+      expect(res.body.message).toBe("Untrusted request origin.");
+    });
+
     it("returns a new access token and rotates the DB row", async () => {
       const loginRes = await loginAs(
         verifiedPanitia.email,
@@ -255,6 +385,14 @@ describe("Auth API", () => {
   // ── Logout ─────────────────────────────────────────────────────────────────
 
   describe("POST /api/auth/logout", () => {
+    it("rejects logout from an untrusted origin", async () => {
+      const res = await request(app)
+        .post("/api/auth/logout")
+        .set("Origin", "https://malicious.example");
+
+      expect(res.status).toBe(403);
+    });
+
     it("revokes the DB row and clears the cookie", async () => {
       const loginRes = await loginAs(
         verifiedPanitia.email,

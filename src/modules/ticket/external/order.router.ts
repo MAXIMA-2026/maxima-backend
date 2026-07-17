@@ -1,6 +1,7 @@
 import express from "express";
 import authenticate from "../../../middlewares/authenticate.middleware.js";
 import authorize from "../../../middlewares/authorize.middleware.js";
+import requireExternalProfile from "../../../middlewares/requireExternalProfile.middleware.js";
 import {
   getTicketOrder,
   getTicketOrders,
@@ -15,6 +16,7 @@ ticketOrderRouter.get(
   "/",
   authenticate,
   authorize("external"),
+  requireExternalProfile,
   getTicketOrders,
 );
 
@@ -22,6 +24,7 @@ ticketOrderRouter.post(
   "/",
   authenticate,
   authorize("external"),
+  requireExternalProfile,
   postTicketOrder,
 );
 ticketOrderRouter.post(
@@ -34,6 +37,7 @@ ticketOrderRouter.get(
   "/:id",
   authenticate,
   authorize("external", "panitia"),
+  requireExternalProfile,
   getTicketOrder,
 );
 ticketOrderRouter.post(

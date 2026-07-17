@@ -43,6 +43,16 @@ const findExternalUserByGoogleId = async (
   return externalUser ? toExternalUser(externalUser) : null;
 };
 
+const findOrCreateExternalUser = async (
+  input: CreateExternalUserInput,
+): Promise<ExternalUser> => {
+  const [externalUser] = await ExternalUserModel.findOrCreate({
+    where: { googleId: input.googleId },
+    defaults: input,
+  });
+  return toExternalUser(externalUser);
+};
+
 const createExternalUser = async (
   input: CreateExternalUserInput,
 ): Promise<ExternalUser> => {
@@ -61,6 +71,17 @@ const updateExternalUser = async (
   return toExternalUser(externalUser);
 };
 
+const updateExternalUserWhatsapp = async (
+  id: string,
+  whatsapp: string,
+): Promise<ExternalUser | null> => {
+  const externalUser = await ExternalUserModel.findByPk(id);
+  if (!externalUser) return null;
+
+  await externalUser.update({ whatsapp });
+  return toExternalUser(externalUser);
+};
+
 const deleteExternalUser = async (id: string): Promise<boolean> => {
   const deletedCount = await ExternalUserModel.destroy({ where: { id } });
   return deletedCount > 0;
@@ -71,7 +92,9 @@ export {
   deleteExternalUser,
   findExternalUserByEmail,
   findExternalUserByGoogleId,
+  findOrCreateExternalUser,
   findExternalUserById,
   listExternalUsers,
   updateExternalUser,
+  updateExternalUserWhatsapp,
 };

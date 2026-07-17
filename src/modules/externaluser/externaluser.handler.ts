@@ -1,26 +1,17 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import {
-  createExternalUser as createExternalUserRecord,
   deleteExternalUser as deleteExternalUserRecord,
-  findExternalUserByEmail,
-  findExternalUserByGoogleId,
   findExternalUserById,
   listExternalUsers as listExternalUserRecords,
   updateExternalUser as updateExternalUserRecord,
 } from "./externaluser.repo.js";
-import { verifyGoogleCredential } from "../../utils/googleAuth.utils.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
     (value) => (typeof value === "string" ? value.trim() : (value ?? "")),
     z.string().min(1, message),
   );
-
-const createExternalUserSchema = z.object({
-  credential: trimmedRequiredString("Google credential is required."),
-  whatsapp: trimmedRequiredString("Whatsapp is required."),
-});
 
 const listExternalUsers = async (
   _req: Request,
@@ -42,48 +33,6 @@ const getExternalUser = async (req: Request, res: Response): Promise<void> => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(404).json({ message });
-  }
-};
-
-const postExternalUser = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const validationResult = createExternalUserSchema.safeParse(req.body);
-
-    if (!validationResult.success) {
-      throw new Error(
-        validationResult.error.issues[0]?.message ?? "Invalid request body.",
-      );
-    }
-
-    const { credential, whatsapp } = validationResult.data;
-    const googleUser = await verifyGoogleCredential(credential);
-
-    const existingExternalUserByGoogleId = await findExternalUserByGoogleId(
-      googleUser.googleId,
-    );
-
-    if (existingExternalUserByGoogleId) {
-      throw new Error("Google ID is already registered.");
-    }
-
-    const existingExternalUserByEmail = await findExternalUserByEmail(
-      googleUser.email,
-    );
-
-    if (existingExternalUserByEmail) {
-      throw new Error("Email is already registered.");
-    }
-
-    const externalUser = await createExternalUserRecord({
-      googleId: googleUser.googleId,
-      email: googleUser.email,
-      name: googleUser.name,
-      whatsapp,
-    });
-    res.status(201).json(externalUser);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error.";
-    res.status(400).json({ message });
   }
 };
 
@@ -147,5 +96,4 @@ export {
   getExternalUser,
   listExternalUsers,
   patchExternalUser,
-  postExternalUser,
 };
