@@ -24,6 +24,20 @@ export interface LoginResponse {
   user: AuthenticatedUser;
 }
 
+export interface ExternalAuthenticatedUser extends AuthenticatedUser {
+  role: Extract<Role, "external">;
+  whatsapp: string | null;
+}
+
+export interface GoogleAuthResponse {
+  accessToken: string;
+  user: ExternalAuthenticatedUser;
+}
+
+export interface CurrentExternalUserResponse {
+  user: ExternalAuthenticatedUser;
+}
+
 export interface RefreshResponse {
   accessToken: string;
 }

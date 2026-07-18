@@ -62,7 +62,7 @@ const panitiaAuthHeader = async (): Promise<{ Authorization: string }> => {
 const externalAuthHeader = async (): Promise<{ Authorization: string }> => {
   await ExternalUserModel.create(sampleOtherExternalUser);
   const res = await request(app)
-    .post("/api/auth/external-login")
+    .post("/api/auth/google")
     .send({
       credential: JSON.stringify(sampleOtherExternalUser),
     });

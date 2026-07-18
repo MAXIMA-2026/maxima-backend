@@ -1,5 +1,6 @@
 import type { CookieOptions, Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import { UniqueConstraintError } from "sequelize";
 import { z } from "zod";
 import {
   createRefreshTokenRecord,
@@ -10,12 +11,18 @@ import {
   roleRequiresVerification,
 } from "./auth.repo.js";
 import type {
+  CurrentExternalUserResponse,
+  GoogleAuthResponse,
   LoginResponse,
   PasswordLoginRole,
   RefreshResponse,
   TokenPayload,
 } from "./auth.types.js";
-import { findExternalUserByGoogleId } from "../externaluser/externaluser.repo.js";
+import { findOrCreateExternalUser } from "../externaluser/externaluser.repo.js";
+import {
+  findExternalUserById,
+  updateExternalUserWhatsapp,
+} from "../externaluser/externaluser.repo.js";
 import {
   getTokenExpiry,
   hashRefreshToken,
@@ -43,16 +50,56 @@ const loginSchema = z.object({
   password: trimmedRequiredString("Password is required."),
 });
 
-const externalLoginSchema = z.object({
+const googleAuthSchema = z.object({
   credential: trimmedRequiredString("Google credential is required."),
 });
 
+const whatsappSchema = z.object({
+  whatsapp: z
+    .string()
+    .trim()
+    .min(1, "WhatsApp number is required.")
+    .regex(/^[+\d\s()-]+$/, "WhatsApp number contains invalid characters."),
+});
+
+const normalizeWhatsapp = (value: string): string => {
+  const digits = value.replace(/\D/g, "");
+  const normalized = `+${digits}`;
+
+  if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
+    throw new Error("WhatsApp number must include a valid country code.");
+  }
+
+  return normalized;
+};
+
+const toCurrentExternalUserResponse = (
+  user: NonNullable<Awaited<ReturnType<typeof findExternalUserById>>>,
+): CurrentExternalUserResponse => ({
+  user: {
+    id: user.id,
+    role: "external",
+    email: user.email,
+    name: user.name,
+    whatsapp: user.whatsapp,
+  },
+});
+
+const cookieSecure = process.env.COOKIE_SECURE === "true";
+
 const buildRefreshCookieOptions = (expires: Date): CookieOptions => ({
   httpOnly: true,
-  secure: process.env.COOKIE_SECURE === "true",
+  secure: cookieSecure,
   sameSite: "lax",
   path: REFRESH_TOKEN_COOKIE_PATH,
   expires,
+});
+
+const buildRefreshCookieClearOptions = (): CookieOptions => ({
+  httpOnly: true,
+  secure: cookieSecure,
+  sameSite: "lax",
+  path: REFRESH_TOKEN_COOKIE_PATH,
 });
 
 const issueTokenPair = async (payload: TokenPayload) => {
@@ -126,25 +173,31 @@ const login = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-const externalLogin = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const validationResult = externalLoginSchema.safeParse(req.body);
-    if (!validationResult.success) {
-      throw new Error(
+const googleAuth = async (req: Request, res: Response): Promise<void> => {
+  const validationResult = googleAuthSchema.safeParse(req.body);
+  if (!validationResult.success) {
+    res.status(400).json({
+      message:
         validationResult.error.issues[0]?.message ?? "Invalid request body.",
-      );
-    }
+    });
+    return;
+  }
 
-    const { credential } = validationResult.data;
-    const googleUser = await verifyGoogleCredential(credential);
+  let googleUser;
+  try {
+    googleUser = await verifyGoogleCredential(validationResult.data.credential);
+  } catch {
+    res.status(401).json({ message: "Invalid or expired Google credential." });
+    return;
+  }
 
-    const user = await findExternalUserByGoogleId(googleUser.googleId);
-    if (!user) {
-      res
-        .status(404)
-        .json({ message: "External user not found. Register first." });
-      return;
-    }
+  try {
+    const user = await findOrCreateExternalUser({
+      googleId: googleUser.googleId,
+      email: googleUser.email,
+      name: googleUser.name,
+      whatsapp: null,
+    });
 
     const payload: TokenPayload = {
       sub: user.id,
@@ -160,16 +213,66 @@ const externalLogin = async (req: Request, res: Response): Promise<void> => {
       buildRefreshCookieOptions(expiresAt),
     );
 
-    const response: LoginResponse = {
+    const response: GoogleAuthResponse = {
       accessToken,
       user: {
         id: user.id,
         role: "external",
         email: user.email,
         name: user.name,
+        whatsapp: user.whatsapp,
       },
     };
     res.status(200).json(response);
+  } catch (error) {
+    if (error instanceof UniqueConstraintError) {
+      res.status(409).json({
+        message: "Google account conflicts with an existing account.",
+      });
+      return;
+    }
+
+    res.status(500).json({ message: "Unable to authenticate with Google." });
+  }
+};
+
+const getMe = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user || req.user.role !== "external") {
+    res.status(403).json({ message: "Forbidden." });
+    return;
+  }
+
+  const user = await findExternalUserById(req.user.id);
+  if (!user) {
+    res.status(404).json({ message: "External user not found." });
+    return;
+  }
+
+  res.status(200).json(toCurrentExternalUserResponse(user));
+};
+
+const updateMyWhatsapp = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user || req.user.role !== "external") {
+    res.status(403).json({ message: "Forbidden." });
+    return;
+  }
+
+  try {
+    const validationResult = whatsappSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      throw new Error(
+        validationResult.error.issues[0]?.message ?? "Invalid request body.",
+      );
+    }
+
+    const whatsapp = normalizeWhatsapp(validationResult.data.whatsapp);
+    const user = await updateExternalUserWhatsapp(req.user.id, whatsapp);
+    if (!user) {
+      res.status(404).json({ message: "External user not found." });
+      return;
+    }
+
+    res.status(200).json(toCurrentExternalUserResponse(user));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
@@ -233,8 +336,8 @@ const logout = async (req: Request, res: Response): Promise<void> => {
     }
   }
 
-  res.clearCookie(REFRESH_TOKEN_COOKIE, { path: REFRESH_TOKEN_COOKIE_PATH });
+  res.clearCookie(REFRESH_TOKEN_COOKIE, buildRefreshCookieClearOptions());
   res.status(200).json({ message: "Logged out successfully." });
 };
 
-export { externalLogin, login, refresh, logout };
+export { getMe, googleAuth, login, logout, refresh, updateMyWhatsapp };
