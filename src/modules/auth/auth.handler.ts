@@ -14,7 +14,6 @@ import type {
   CurrentExternalUserResponse,
   GoogleAuthResponse,
   LoginResponse,
-  PasswordLoginRole,
   RefreshResponse,
   TokenPayload,
 } from "./auth.types.js";

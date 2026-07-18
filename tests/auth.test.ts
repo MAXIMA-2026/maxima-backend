@@ -45,8 +45,11 @@ const externalUser = {
   whatsapp: "081222333444",
 };
 
-const loginAs = (email: string, password: string, _role?: string) =>
-  request(app).post("/api/auth/login").send({ email, password });
+const loginAs = (email: string, password: string, _role?: string) => {
+  // Login resolves the account role from the email address; do not submit it.
+  void _role;
+  return request(app).post("/api/auth/login").send({ email, password });
+};
 
 const getCookie = (res: request.Response): string => {
   const raw = res.headers["set-cookie"];
