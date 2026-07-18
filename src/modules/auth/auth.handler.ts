@@ -6,15 +6,16 @@ import {
   createRefreshTokenRecord,
   findActiveRefreshTokenByHash,
   findRefreshTokenByHash,
+  findUserByRoleAndId,
   findUsersByEmail,
   revokeRefreshTokenById,
   roleRequiresVerification,
 } from "./auth.repo.js";
 import type {
+  CurrentAuthenticatedUserResponse,
   CurrentExternalUserResponse,
   GoogleAuthResponse,
   LoginResponse,
-  PasswordLoginRole,
   RefreshResponse,
   TokenPayload,
 } from "./auth.types.js";
@@ -237,18 +238,37 @@ const googleAuth = async (req: Request, res: Response): Promise<void> => {
 };
 
 const getMe = async (req: Request, res: Response): Promise<void> => {
-  if (!req.user || req.user.role !== "external") {
-    res.status(403).json({ message: "Forbidden." });
+  if (!req.user) {
+    res.status(401).json({ message: "Unauthenticated." });
     return;
   }
 
-  const user = await findExternalUserById(req.user.id);
+  if (req.user.role === "external") {
+    const user = await findExternalUserById(req.user.id);
+    if (!user) {
+      res.status(404).json({ message: "External user not found." });
+      return;
+    }
+
+    res.status(200).json(toCurrentExternalUserResponse(user));
+    return;
+  }
+
+  const user = await findUserByRoleAndId(req.user.role, req.user.id);
   if (!user) {
-    res.status(404).json({ message: "External user not found." });
+    res.status(404).json({ message: "User not found." });
     return;
   }
 
-  res.status(200).json(toCurrentExternalUserResponse(user));
+  const response: CurrentAuthenticatedUserResponse = {
+    user: {
+      id: user.id,
+      role: req.user.role,
+      email: user.email,
+      name: user.name,
+    },
+  };
+  res.status(200).json(response);
 };
 
 const updateMyWhatsapp = async (req: Request, res: Response): Promise<void> => {

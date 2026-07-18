@@ -22,7 +22,7 @@ authRouter.post("/login", passwordLoginRateLimit, login);
 authRouter.post("/google", googleAuthRateLimit, googleAuth);
 authRouter.post("/refresh", refreshRateLimit, requireTrustedOrigin, refresh);
 authRouter.post("/logout", requireTrustedOrigin, logout);
-authRouter.get("/me", authenticate, authorize("external"), getMe);
+authRouter.get("/me", authenticate, getMe);
 authRouter.patch(
   "/me/whatsapp",
   authenticate,
