@@ -5,7 +5,7 @@ import {
   createRefreshTokenRecord,
   findActiveRefreshTokenByHash,
   findRefreshTokenByHash,
-  findUserByRoleAndEmail,
+  findUsersByEmail,
   revokeRefreshTokenById,
   roleRequiresVerification,
 } from "./auth.repo.js";
@@ -41,7 +41,6 @@ const loginSchema = z.object({
     z.email("Email must be a valid email address."),
   ),
   password: trimmedRequiredString("Password is required."),
-  role: z.enum(["panitia", "mahasiswa", "organisator"]),
 });
 
 const externalLoginSchema = z.object({
@@ -82,12 +81,19 @@ const login = async (req: Request, res: Response): Promise<void> => {
     }
 
     const { email, password } = validationResult.data;
-    const role: PasswordLoginRole = validationResult.data.role;
 
-    const user = await findUserByRoleAndEmail(role, email);
-    if (!user) {
+    const matches = await findUsersByEmail(email);
+    if (matches.length === 0) {
       throw new Error("Invalid email or password.");
     }
+
+    if (matches.length > 1) {
+      throw new Error(
+        "Multiple accounts use this email address. Please contact an administrator.",
+      );
+    }
+
+    const [{ role, user }] = matches;
 
     const passwordMatches = await bcrypt.compare(password, user.password);
     if (!passwordMatches) {

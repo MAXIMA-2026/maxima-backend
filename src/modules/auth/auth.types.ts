@@ -10,7 +10,6 @@ export interface TokenPayload {
 export interface LoginRequest {
   email: string;
   password: string;
-  role: PasswordLoginRole;
 }
 
 export interface AuthenticatedUser {

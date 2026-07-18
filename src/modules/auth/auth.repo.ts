@@ -68,6 +68,23 @@ const findUserByRoleAndEmail = (
   email: string,
 ): Promise<AuthUserRecord | null> => roleLookup[role].findByEmail(email);
 
+const findUsersByEmail = async (
+  email: string,
+): Promise<Array<{ role: PasswordLoginRole; user: AuthUserRecord }>> => {
+  const roles = Object.keys(roleLookup) as PasswordLoginRole[];
+  const matches = await Promise.all(
+    roles.map(async (role) => {
+      const user = await findUserByRoleAndEmail(role, email);
+      return user ? { role, user } : null;
+    }),
+  );
+
+  return matches.filter(
+    (match): match is { role: PasswordLoginRole; user: AuthUserRecord } =>
+      match !== null,
+  );
+};
+
 const roleRequiresVerification = (role: PasswordLoginRole): boolean =>
   roleLookup[role].requiresVerification;
 
@@ -107,6 +124,7 @@ const revokeRefreshTokenById = async (id: string): Promise<void> => {
 
 export {
   findUserByRoleAndEmail,
+  findUsersByEmail,
   roleRequiresVerification,
   createRefreshTokenRecord,
   findActiveRefreshTokenByHash,
