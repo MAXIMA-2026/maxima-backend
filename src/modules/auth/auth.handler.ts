@@ -63,17 +63,15 @@ const whatsappSchema = z.object({
     .regex(/^[+\d\s()-]+$/, "WhatsApp number contains invalid characters."),
 });
 
-const normalizeIndonesianWhatsapp = (value: string): string => {
+const normalizeWhatsapp = (value: string): string => {
   const digits = value.replace(/\D/g, "");
-  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  const normalized = `+${digits}`;
 
-  if (!/^628\d{7,11}$/.test(normalized)) {
-    throw new Error(
-      "WhatsApp number must be a valid Indonesian mobile number.",
-    );
+  if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
+    throw new Error("WhatsApp number must include a valid country code.");
   }
 
-  return `+${normalized}`;
+  return normalized;
 };
 
 const toCurrentExternalUserResponse = (
@@ -88,9 +86,11 @@ const toCurrentExternalUserResponse = (
   },
 });
 
+const cookieSecure = process.env.COOKIE_SECURE === "true";
+
 const buildRefreshCookieOptions = (expires: Date): CookieOptions => ({
   httpOnly: true,
-  secure: process.env.COOKIE_SECURE === "true",
+  secure: cookieSecure,
   sameSite: "lax",
   path: REFRESH_TOKEN_COOKIE_PATH,
   expires,
@@ -98,7 +98,7 @@ const buildRefreshCookieOptions = (expires: Date): CookieOptions => ({
 
 const buildRefreshCookieClearOptions = (): CookieOptions => ({
   httpOnly: true,
-  secure: process.env.COOKIE_SECURE === "true",
+  secure: cookieSecure,
   sameSite: "lax",
   path: REFRESH_TOKEN_COOKIE_PATH,
 });
@@ -259,9 +259,7 @@ const updateMyWhatsapp = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const whatsapp = normalizeIndonesianWhatsapp(
-      validationResult.data.whatsapp,
-    );
+    const whatsapp = normalizeWhatsapp(validationResult.data.whatsapp);
     const user = await updateExternalUserWhatsapp(req.user.id, whatsapp);
     if (!user) {
       res.status(404).json({ message: "External user not found." });

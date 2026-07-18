@@ -251,7 +251,7 @@ describe("Auth API", () => {
       const res = await request(app)
         .patch("/api/auth/me/whatsapp")
         .set(authHeader)
-        .send({ whatsapp: "0812 3456-7890" });
+        .send({ whatsapp: "+62 812-3456-7890" });
 
       expect(res.status).toBe(200);
       expect(res.body.user.whatsapp).toBe("+6281234567890");
@@ -261,6 +261,34 @@ describe("Auth API", () => {
       });
       expect(updated?.whatsapp).toBe("+6281234567890");
     });
+
+    it("requires a country code for a local-format number", async () => {
+      const authHeader = await authenticateExternal();
+      const res = await request(app)
+        .patch("/api/auth/me/whatsapp")
+        .set(authHeader)
+        .send({ whatsapp: "0812 3456 7890" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/country code/i);
+    });
+
+    it.each([
+      ["Malaysian", "+60 12-345 6789", "+60123456789"],
+      ["Singaporean", "+65 8123 4567", "+6581234567"],
+    ])(
+      "accepts and normalizes an international %s WhatsApp number",
+      async (_country, input, expected) => {
+        const authHeader = await authenticateExternal();
+        const res = await request(app)
+          .patch("/api/auth/me/whatsapp")
+          .set(authHeader)
+          .send({ whatsapp: input });
+
+        expect(res.status).toBe(200);
+        expect(res.body.user.whatsapp).toBe(expected);
+      },
+    );
 
     it("rejects an invalid WhatsApp number", async () => {
       const authHeader = await authenticateExternal();

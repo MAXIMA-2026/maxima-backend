@@ -26,7 +26,7 @@ export interface LoginResponse {
 }
 
 export interface ExternalAuthenticatedUser extends AuthenticatedUser {
-  role: "external";
+  role: Extract<Role, "external">;
   whatsapp: string | null;
 }
 
