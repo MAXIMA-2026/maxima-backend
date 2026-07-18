@@ -45,8 +45,8 @@ const externalUser = {
   whatsapp: "081222333444",
 };
 
-const loginAs = (email: string, password: string, role: string) =>
-  request(app).post("/api/auth/login").send({ email, password, role });
+const loginAs = (email: string, password: string, _role?: string) =>
+  request(app).post("/api/auth/login").send({ email, password });
 
 const getCookie = (res: request.Response): string => {
   const raw = res.headers["set-cookie"];
@@ -133,11 +133,6 @@ describe("Auth API", () => {
       );
       expect(res.status).toBe(200);
       expect(res.body.user.role).toBe("mahasiswa");
-    });
-
-    it("rejects an invalid role value", async () => {
-      const res = await loginAs(verifiedPanitia.email, "Password123!", "admin");
-      expect(res.status).toBe(400);
     });
 
     it("rejects missing fields", async () => {
