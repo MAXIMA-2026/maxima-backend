@@ -19,7 +19,7 @@ const panitia = {
   name: "External Admin",
   email: "external-admin@example.com",
   password: "Password123!",
-  divisi: "IT",
+  divisi: "Admiral" as const,
   isVerified: true,
 };
 

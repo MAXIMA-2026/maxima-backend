@@ -48,7 +48,7 @@ const panitiaUser = {
   name: "Order Admin",
   email: "order-admin@example.com",
   password: "Password123!",
-  divisi: "Ticketing",
+  divisi: "Coffer" as const,
   isVerified: true,
 };
 

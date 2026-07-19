@@ -20,6 +20,7 @@ import type {
   InferAttributes,
   InferCreationAttributes,
 } from "sequelize";
+import type { Division } from "../constants/division.constants.js";
 
 @Table({
   tableName: "panitia_users",
@@ -56,7 +57,7 @@ class PanitiaUserModel extends Model<
 
   @AllowNull(false)
   @Column(DataType.STRING)
-  declare divisi: string;
+  declare divisi: Division;
 
   @Unique
   @AllowNull(true)
