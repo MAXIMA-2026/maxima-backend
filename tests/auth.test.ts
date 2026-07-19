@@ -14,7 +14,7 @@ const verifiedPanitia = {
   name: "Budi Panitia",
   email: "budi@panitia.com",
   password: "Password123!",
-  divisi: "IT",
+  divisi: "Admiral" as const,
   isVerified: true,
 };
 
@@ -23,7 +23,7 @@ const unverifiedPanitia = {
   name: "Citra Pending",
   email: "citra@panitia.com",
   password: "Password123!",
-  divisi: "Acara",
+  divisi: "Navigator" as const,
   isVerified: false,
 };
 

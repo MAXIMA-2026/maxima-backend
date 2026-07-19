@@ -25,7 +25,7 @@ const samplePanitiaUser = {
   name: "Ticket External Panitia",
   email: "ticket-external-panitia@maxima.local",
   password: "Password123!",
-  divisi: "Ticketing",
+  divisi: "Coffer" as const,
   isVerified: true,
 };
 

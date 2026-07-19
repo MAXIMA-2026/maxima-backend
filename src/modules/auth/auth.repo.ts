@@ -16,6 +16,7 @@ interface AuthUserRecord {
 interface RoleLookupEntry {
   requiresVerification: boolean;
   findByEmail: (email: string) => Promise<AuthUserRecord | null>;
+  findById: (id: string) => Promise<AuthUserRecord | null>;
 }
 
 const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
@@ -23,6 +24,17 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
     requiresVerification: true,
     findByEmail: async (email) => {
       const user = await PanitiaUserModel.findOne({ where: { email } });
+      if (!user) return null;
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        password: user.password,
+        isVerified: user.isVerified,
+      };
+    },
+    findById: async (id) => {
+      const user = await PanitiaUserModel.findByPk(id);
       if (!user) return null;
       return {
         id: user.id,
@@ -46,11 +58,33 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
         isVerified: null,
       };
     },
+    findById: async (id) => {
+      const user = await MahasiswaUserModel.findByPk(id);
+      if (!user) return null;
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        password: user.password,
+        isVerified: null,
+      };
+    },
   },
   organisator: {
     requiresVerification: true,
     findByEmail: async (email) => {
       const user = await OrganisatorUserModel.findOne({ where: { email } });
+      if (!user) return null;
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        password: user.password,
+        isVerified: user.isVerified,
+      };
+    },
+    findById: async (id) => {
+      const user = await OrganisatorUserModel.findByPk(id);
       if (!user) return null;
       return {
         id: user.id,
@@ -67,6 +101,11 @@ const findUserByRoleAndEmail = (
   role: PasswordLoginRole,
   email: string,
 ): Promise<AuthUserRecord | null> => roleLookup[role].findByEmail(email);
+
+const findUserByRoleAndId = (
+  role: PasswordLoginRole,
+  id: string,
+): Promise<AuthUserRecord | null> => roleLookup[role].findById(id);
 
 const findUsersByEmail = async (
   email: string,
@@ -124,6 +163,7 @@ const revokeRefreshTokenById = async (id: string): Promise<void> => {
 
 export {
   findUserByRoleAndEmail,
+  findUserByRoleAndId,
   findUsersByEmail,
   roleRequiresVerification,
   createRefreshTokenRecord,

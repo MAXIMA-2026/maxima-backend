@@ -38,6 +38,10 @@ export interface CurrentExternalUserResponse {
   user: ExternalAuthenticatedUser;
 }
 
+export interface CurrentAuthenticatedUserResponse {
+  user: AuthenticatedUser | ExternalAuthenticatedUser;
+}
+
 export interface RefreshResponse {
   accessToken: string;
 }
