@@ -45,7 +45,7 @@ const externalUser = {
   whatsapp: "081222333444",
 };
 
-const loginAs = (email: string, password: string, _role?: string) =>
+const loginAs = (email: string, password: string) =>
   request(app).post("/api/auth/login").send({ email, password });
 
 const getCookie = (res: request.Response): string => {
