@@ -162,6 +162,27 @@ const patchOrganisatorUser = async (
   }
 };
 
+const verifyOrganisatorUser = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const organisatorUser = await findOrganisatorUserById(req.params.id);
+    if (!organisatorUser) {
+      throw new Error("Organisator user not found.");
+    }
+
+    const updated = await updateOrganisatorUserRecord(req.params.id, {
+      isVerified: true,
+      acceptedAt: new Date().toISOString(),
+    });
+    res.status(200).json(updated);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
 const deleteOrganisatorUser = async (
   req: Request,
   res: Response,
@@ -190,4 +211,5 @@ export {
   deleteOrganisatorUser,
   getOrganisatorUser,
   listOrganisatorUsers,
+  verifyOrganisatorUser,
 };

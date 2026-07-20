@@ -143,6 +143,20 @@ describe("Organisator User API", () => {
     expect(res.body.namaOrganisasi).toBe(sampleOrganisasi.namaOrganisasi);
   });
 
+  it("allows panitia to verify an organisator user", async () => {
+    const created = await request(app)
+      .post("/api/organisatorusers")
+      .send(sampleInput);
+
+    const res = await request(app)
+      .patch(`/api/organisatorusers/verify/${created.body.id}`)
+      .set(auth());
+
+    expect(res.status).toBe(200);
+    expect(res.body.isVerified).toBe(true);
+    expect(res.body.acceptedAt).toBeTruthy();
+  });
+
   it("moves an organisator user to a different organisasi", async () => {
     await request(app)
       .post("/api/organisasi")
