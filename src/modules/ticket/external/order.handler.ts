@@ -6,7 +6,9 @@ import {
   formatMidtransTimestamp,
 } from "../../midtrans/midtrans.client.js";
 import {
+  ActiveTicketOrderError,
   applyLazyLocalExpiry,
+  cancelTicketOrderAtProvider,
   createPendingTicketOrder,
   findOpenTicketOrders,
   findTicketOrderById,
@@ -71,6 +73,8 @@ const getTicketOrderConfig = () => ({
   expiryMinutes: readPositiveIntegerEnv("PAYMENT_EXPIRY_MINUTES"),
 });
 
+type TicketOrderConfig = ReturnType<typeof getTicketOrderConfig>;
+
 const assertAuthenticatedUser = (
   req: Request,
 ): NonNullable<Request["user"]> => {
@@ -80,34 +84,18 @@ const assertAuthenticatedUser = (
   return req.user;
 };
 
-const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
+const createSnapBackedTicketOrder = async (
+  externalUserId: string,
+  buyer: ExternalUserModel,
+  quantity: number,
+  config: TicketOrderConfig,
+) => {
   let orderIdForFailure: string | null = null;
 
   try {
-    const user = assertAuthenticatedUser(req);
-    const validationResult = createOrderSchema.safeParse(req.body);
-    if (!validationResult.success) {
-      throw new Error(getValidationMessage(validationResult.error));
-    }
-
-    const config = getTicketOrderConfig();
-    const { quantity } = validationResult.data;
-    if (quantity < 1 || quantity > config.maxQuantity) {
-      res.status(400).json({
-        message: `Quantity must be between 1 and ${config.maxQuantity}.`,
-      });
-      return;
-    }
-
-    const buyer = await ExternalUserModel.findByPk(user.id);
-    if (!buyer) {
-      res.status(404).json({ message: "External user not found." });
-      return;
-    }
-
     const expiresAt = new Date(Date.now() + config.expiryMinutes * 60 * 1000);
     const order = await createPendingTicketOrder({
-      externalUserId: user.id,
+      externalUserId,
       quantity,
       unitPriceIdr: config.unitPriceIdr,
       expiresAt,
@@ -132,9 +120,7 @@ const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
           name: "Maxima External Ticket",
         },
       ],
-      credit_card: {
-        secure: true,
-      },
+      credit_card: { secure: true },
       expiry: {
         start_time: formatMidtransTimestamp(order.createdAt),
         duration: config.expiryMinutes,
@@ -155,28 +141,148 @@ const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const updated = await markOrderAwaitingPayment(
-      order,
-      snapToken,
-      snapRedirectUrl,
+    return markOrderAwaitingPayment(order, snapToken, snapRedirectUrl);
+  } catch (error) {
+    if (orderIdForFailure) {
+      const order = await findTicketOrderById(orderIdForFailure);
+      if (order) await markOrderFailed(order);
+    }
+    throw error;
+  }
+};
+
+const sendCreateOrderError = (error: unknown, res: Response): void => {
+  if (error instanceof ActiveTicketOrderError) {
+    res.status(409).json({
+      message: error.message,
+      order: toTicketOrderResponse(error.order),
+    });
+    return;
+  }
+
+  const message = error instanceof Error ? error.message : "Unknown error.";
+  const isConfigOrProviderError =
+    message.startsWith("MIDTRANS_") ||
+    message.includes("Midtrans") ||
+    message.includes("TICKET_EXTERNAL") ||
+    message.includes("PAYMENT_EXPIRY");
+  res.status(isConfigOrProviderError ? 502 : 400).json({ message });
+};
+
+const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = assertAuthenticatedUser(req);
+    const validationResult = createOrderSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      throw new Error(getValidationMessage(validationResult.error));
+    }
+
+    const config = getTicketOrderConfig();
+    const { quantity } = validationResult.data;
+    if (quantity < 1 || quantity > config.maxQuantity) {
+      res.status(400).json({
+        message: `Quantity must be between 1 and ${config.maxQuantity}.`,
+      });
+      return;
+    }
+
+    const buyer = await ExternalUserModel.findByPk(user.id);
+    if (!buyer) {
+      res.status(404).json({ message: "External user not found." });
+      return;
+    }
+
+    const updated = await createSnapBackedTicketOrder(
+      user.id,
+      buyer,
+      quantity,
+      config,
     );
 
     res.status(201).json(toTicketOrderResponse(updated));
   } catch (error) {
-    if (orderIdForFailure) {
-      const order = await findTicketOrderById(orderIdForFailure);
-      if (order) {
-        await markOrderFailed(order);
-      }
+    sendCreateOrderError(error, res);
+  }
+};
+
+const postTicketOrderCancelAndReplace = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const user = assertAuthenticatedUser(req);
+    const { id } = idParamSchema.parse(req.params);
+    const validationResult = createOrderSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      throw new Error(getValidationMessage(validationResult.error));
+    }
+
+    const config = getTicketOrderConfig();
+    const { quantity } = validationResult.data;
+    if (quantity < 1 || quantity > config.maxQuantity) {
+      res.status(400).json({
+        message: `Quantity must be between 1 and ${config.maxQuantity}.`,
+      });
+      return;
+    }
+
+    const order = await findTicketOrderById(id);
+    if (!order) {
+      res.status(404).json({ message: "Ticket order not found." });
+      return;
+    }
+    if (order.externalUserId !== user.id) {
+      res.status(403).json({ message: "Forbidden." });
+      return;
+    }
+
+    let current = await applyLazyLocalExpiry(order);
+    if (current.status === "pending" || current.status === "awaiting_payment") {
+      current = await cancelTicketOrderAtProvider(current);
+    }
+
+    if (current.status === "paid") {
+      res.status(409).json({
+        message: "This order was already paid. Your tickets are being prepared.",
+        order: toTicketOrderResponse(current),
+      });
+      return;
+    }
+    if (current.status === "pending" || current.status === "awaiting_payment") {
+      res.status(409).json({
+        message: "The previous payment could not be cancelled. Continue it or try again later.",
+        order: toTicketOrderResponse(current),
+      });
+      return;
+    }
+
+    const buyer = await ExternalUserModel.findByPk(user.id);
+    if (!buyer) {
+      res.status(404).json({ message: "External user not found." });
+      return;
+    }
+
+    const replacement = await createSnapBackedTicketOrder(
+      user.id,
+      buyer,
+      quantity,
+      config,
+    );
+    res.status(201).json(toTicketOrderResponse(replacement));
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ message: getValidationMessage(error) });
+      return;
+    }
+    if (error instanceof ActiveTicketOrderError) {
+      sendCreateOrderError(error, res);
+      return;
     }
 
     const message = error instanceof Error ? error.message : "Unknown error.";
-    const isConfigOrProviderError =
-      message.startsWith("MIDTRANS_") ||
-      message.includes("Midtrans") ||
-      message.includes("TICKET_EXTERNAL") ||
-      message.includes("PAYMENT_EXPIRY");
-    res.status(isConfigOrProviderError ? 502 : 400).json({ message });
+    res.status(502).json({
+      message: `The previous payment could not be safely cancelled. ${message}`,
+    });
   }
 };
 
@@ -309,6 +415,7 @@ export {
   getTicketOrder,
   getTicketOrders,
   postTicketOrder,
+  postTicketOrderCancelAndReplace,
   postTicketOrderResync,
   postTicketOrdersBulkResync,
 };
