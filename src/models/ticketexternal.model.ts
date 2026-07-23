@@ -19,6 +19,7 @@ import type {
   NonAttribute,
 } from "sequelize";
 import ExternalUserModel from "./externaluser.model.js";
+import TicketOrderModel from "./ticketorder.model.js";
 
 @Table({
   tableName: "ticket_external",
@@ -41,6 +42,14 @@ class TicketExternal extends Model<
 
   @BelongsTo(() => ExternalUserModel)
   declare externalUser: NonAttribute<ExternalUserModel>;
+
+  @ForeignKey(() => TicketOrderModel)
+  @AllowNull(true)
+  @Column(DataType.UUID)
+  declare ticketOrderId: CreationOptional<string | null>;
+
+  @BelongsTo(() => TicketOrderModel)
+  declare ticketOrder: NonAttribute<TicketOrderModel | null>;
 
   @AllowNull(false)
   @Column(DataType.STRING)

@@ -1,15 +1,16 @@
-import ExternalUserModel from '../../models/externaluser.model.js';
+import ExternalUserModel from "../../models/externaluser.model.js";
 import type {
   CreateExternalUserInput,
   ExternalUser,
   UpdateExternalUserInput,
-} from './externaluser.types.js';
+} from "./externaluser.types.js";
 
 const toExternalUser = (model: ExternalUserModel): ExternalUser => ({
   id: model.id,
   googleId: model.googleId,
   email: model.email,
   name: model.name,
+  whatsapp: model.whatsapp,
   createdAt: model.createdAt.toISOString(),
   updatedAt: model.updatedAt.toISOString(),
 });
@@ -42,8 +43,18 @@ const findExternalUserByGoogleId = async (
   return externalUser ? toExternalUser(externalUser) : null;
 };
 
+const findOrCreateExternalUser = async (
+  input: CreateExternalUserInput,
+): Promise<ExternalUser> => {
+  const [externalUser] = await ExternalUserModel.findOrCreate({
+    where: { googleId: input.googleId },
+    defaults: input,
+  });
+  return toExternalUser(externalUser);
+};
+
 const createExternalUser = async (
-  input: CreateExternalUserInput
+  input: CreateExternalUserInput,
 ): Promise<ExternalUser> => {
   const created = await ExternalUserModel.create(input);
   return toExternalUser(created);
@@ -60,6 +71,17 @@ const updateExternalUser = async (
   return toExternalUser(externalUser);
 };
 
+const updateExternalUserWhatsapp = async (
+  id: string,
+  whatsapp: string,
+): Promise<ExternalUser | null> => {
+  const externalUser = await ExternalUserModel.findByPk(id);
+  if (!externalUser) return null;
+
+  await externalUser.update({ whatsapp });
+  return toExternalUser(externalUser);
+};
+
 const deleteExternalUser = async (id: string): Promise<boolean> => {
   const deletedCount = await ExternalUserModel.destroy({ where: { id } });
   return deletedCount > 0;
@@ -70,7 +92,9 @@ export {
   deleteExternalUser,
   findExternalUserByEmail,
   findExternalUserByGoogleId,
+  findOrCreateExternalUser,
   findExternalUserById,
   listExternalUsers,
   updateExternalUser,
+  updateExternalUserWhatsapp,
 };

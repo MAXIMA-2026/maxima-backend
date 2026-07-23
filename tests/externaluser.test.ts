@@ -1,113 +1,118 @@
-import request from 'supertest';
-import app from '../src/app.js';
-import { sequelize } from '../src/models/index.js';
-import ExternalUserModel from '../src/models/externaluser.model.js';
-import TicketExternal from '../src/models/ticketexternal.model.js';
+import request from "supertest";
+import app from "../src/app.js";
+import { sequelize } from "../src/models/index.js";
+import ExternalUserModel from "../src/models/externaluser.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
+import RefreshTokenModel from "../src/models/refreshtoken.model.js";
+import TicketExternal from "../src/models/ticketexternal.model.js";
+import TicketOrderModel from "../src/models/ticketorder.model.js";
 
-const sampleInput = {
-  googleId: '123456789012345',
-  email: 'naomi@external.local',
-  name: 'Naomi Leandru',
+const sampleExternalUser = {
+  googleId: "123456789012345",
+  email: "naomi@external.local",
+  name: "Naomi Leandru",
+  whatsapp: "081234567890",
 };
 
-describe('External User API', () => {
+const panitia = {
+  nim: "external-admin-1",
+  name: "External Admin",
+  email: "external-admin@example.com",
+  password: "Password123!",
+  divisi: "Admiral" as const,
+  isVerified: true,
+};
+
+const getPanitiaAuthHeader = async () => {
+  const res = await request(app).post("/api/auth/login").send({
+    email: panitia.email,
+    password: panitia.password,
+    role: "panitia",
+  });
+  return { Authorization: `Bearer ${res.body.accessToken as string}` };
+};
+
+describe("External User administration API", () => {
   beforeEach(async () => {
+    await RefreshTokenModel.destroy({ truncate: true });
     await TicketExternal.destroy({ truncate: true, cascade: true });
+    await TicketOrderModel.destroy({ truncate: true, cascade: true });
     await ExternalUserModel.destroy({ truncate: true, cascade: true });
+    await PanitiaUserModel.destroy({ truncate: true });
+    await PanitiaUserModel.create(panitia);
+    await ExternalUserModel.create(sampleExternalUser);
   });
 
   afterAll(async () => {
     await sequelize.close();
   });
 
-  it('creates an external user', async () => {
-    const res = await request(app).post('/api/externalusers').send(sampleInput);
-
-    expect(res.status).toBe(201);
-    expect(res.body.name).toBe('Naomi Leandru');
-  });
-
-  it('rejects missing googleId', async () => {
+  it("removes the legacy external-user registration endpoint", async () => {
+    const authHeader = await getPanitiaAuthHeader();
     const res = await request(app)
-      .post('/api/externalusers')
-      .send({ email: 'x@x.com', name: 'X' });
-
-    expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/Google ID is required/);
-  });
-
-  it('rejects duplicate googleId', async () => {
-    await request(app).post('/api/externalusers').send(sampleInput);
-
-    const res = await request(app)
-      .post('/api/externalusers')
-      .send({ ...sampleInput, email: 'other@external.local' });
-
-    expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/Google ID is already registered/);
-  });
-
-  it('lists external users', async () => {
-    await request(app).post('/api/externalusers').send(sampleInput);
-
-    const res = await request(app).get('/api/externalusers');
-
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-  });
-
-  it('gets an external user by id', async () => {
-    const created = await request(app)
-      .post('/api/externalusers')
-      .send(sampleInput);
-
-    const res = await request(app).get(`/api/externalusers/${created.body.id}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body.googleId).toBe(sampleInput.googleId);
-  });
-
-  it('returns 404 for a non-existent id', async () => {
-    const res = await request(app).get(
-      '/api/externalusers/00000000-0000-0000-0000-000000000000'
-    );
+      .post("/api/externalusers")
+      .set(authHeader)
+      .send(sampleExternalUser);
 
     expect(res.status).toBe(404);
   });
 
-  it('updates an external user', async () => {
-    const created = await request(app)
-      .post('/api/externalusers')
-      .send(sampleInput);
+  it("rejects anonymous administration requests", async () => {
+    const listRes = await request(app).get("/api/externalusers");
+    const patchRes = await request(app)
+      .patch("/api/externalusers/00000000-0000-0000-0000-000000000000")
+      .send({ whatsapp: "081234567890" });
 
+    expect(listRes.status).toBe(401);
+    expect(patchRes.status).toBe(401);
+  });
+
+  it("rejects external users from administration routes", async () => {
+    const loginRes = await request(app)
+      .post("/api/auth/google")
+      .send({ credential: JSON.stringify(sampleExternalUser) });
     const res = await request(app)
-      .patch(`/api/externalusers/${created.body.id}`)
-      .send({ name: 'Naomi Updated' });
+      .get("/api/externalusers")
+      .set("Authorization", `Bearer ${loginRes.body.accessToken as string}`);
 
-    expect(res.status).toBe(200);
-    expect(res.body.name).toBe('Naomi Updated');
+    expect(res.status).toBe(403);
   });
 
-  it('deletes an external user', async () => {
-    const created = await request(app)
-      .post('/api/externalusers')
-      .send(sampleInput);
+  it("allows panitia to list and read external users", async () => {
+    const authHeader = await getPanitiaAuthHeader();
+    const user = await ExternalUserModel.findOne({
+      where: { googleId: sampleExternalUser.googleId },
+    });
 
-    const res = await request(app).delete(
-      `/api/externalusers/${created.body.id}`
-    );
+    const listRes = await request(app)
+      .get("/api/externalusers")
+      .set(authHeader);
+    const getRes = await request(app)
+      .get(`/api/externalusers/${user?.id}`)
+      .set(authHeader);
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe(
-      'External user Naomi Leandru successfully deleted.'
-    );
+    expect(listRes.status).toBe(200);
+    expect(listRes.body).toHaveLength(1);
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.googleId).toBe(sampleExternalUser.googleId);
   });
 
-  it('returns 404 when deleting a non-existent id', async () => {
-    const res = await request(app).delete(
-      '/api/externalusers/00000000-0000-0000-0000-000000000000'
-    );
+  it("allows panitia to update and delete an external user", async () => {
+    const authHeader = await getPanitiaAuthHeader();
+    const user = await ExternalUserModel.findOne({
+      where: { googleId: sampleExternalUser.googleId },
+    });
 
-    expect(res.status).toBe(404);
+    const patchRes = await request(app)
+      .patch(`/api/externalusers/${user?.id}`)
+      .set(authHeader)
+      .send({ whatsapp: "089876543210" });
+    const deleteRes = await request(app)
+      .delete(`/api/externalusers/${user?.id}`)
+      .set(authHeader);
+
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.whatsapp).toBe("089876543210");
+    expect(deleteRes.status).toBe(200);
   });
 });

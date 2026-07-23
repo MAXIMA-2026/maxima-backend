@@ -1,5 +1,5 @@
-import OrganisasiModel from '../../models/organisasi.model.js';
-import OrganisatorUserModel from '../../models/organisatoruser.model.js';
+import OrganisasiModel from "../../models/organisasi.model.js";
+import OrganisatorUserModel from "../../models/organisatoruser.model.js";
 import type {
   CreateOrganisatorUserInput,
   OrganisatorUser,
@@ -55,7 +55,7 @@ const findOrganisatorUserByEmail = async (
 };
 
 const createOrganisatorUser = async (
-  input: CreateOrganisatorUserInput
+  input: CreateOrganisatorUserInput,
 ): Promise<OrganisatorUser> => {
   const created = await OrganisatorUserModel.create(input);
   await created.reload({ include: [OrganisasiModel] });

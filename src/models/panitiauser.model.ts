@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomStringGenerator } from "../utils/generator.utils.js";
 import {
   AllowNull,
   Column,
@@ -19,6 +20,7 @@ import type {
   InferAttributes,
   InferCreationAttributes,
 } from "sequelize";
+import type { Division } from "../constants/division.constants.js";
 
 @Table({
   tableName: "panitia_users",
@@ -55,7 +57,12 @@ class PanitiaUserModel extends Model<
 
   @AllowNull(false)
   @Column(DataType.STRING)
-  declare divisi: string;
+  declare divisi: Division;
+
+  @Unique
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  declare referralCode: string;
 
   @AllowNull(false)
   @Default(false)
@@ -80,6 +87,17 @@ class PanitiaUserModel extends Model<
     if (instance.changed("password")) {
       instance.password = await bcrypt.hash(instance.password, 10);
     }
+  }
+
+  @BeforeCreate
+  static async generateReferralCode(instance: PanitiaUserModel): Promise<void> {
+    let code: string = "";
+
+    do {
+      code = randomStringGenerator(6);
+    } while (await PanitiaUserModel.findOne({ where: { referralCode: code } }));
+
+    instance.referralCode = code;
   }
 }
 

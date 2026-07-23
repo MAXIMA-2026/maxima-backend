@@ -1,16 +1,15 @@
-export type Role = "panitia" | "organisator" | "mahasiswa" | "userexternal";
-export type PasswordLoginRole = Exclude<Role, "userexternal">;
+export type Role = "panitia" | "organisator" | "mahasiswa" | "external";
+export type PasswordLoginRole = Exclude<Role, "external">;
 
 export interface TokenPayload {
-    sub: string;
-    role: Role;
-    email: string;
+  sub: string;
+  role: Role;
+  email: string;
 }
 
 export interface LoginRequest {
-    email: string;
-    password: string;
-    role: PasswordLoginRole;
+  email: string;
+  password: string;
 }
 
 export interface AuthenticatedUser {
@@ -23,6 +22,24 @@ export interface AuthenticatedUser {
 export interface LoginResponse {
   accessToken: string;
   user: AuthenticatedUser;
+}
+
+export interface ExternalAuthenticatedUser extends AuthenticatedUser {
+  role: Extract<Role, "external">;
+  whatsapp: string | null;
+}
+
+export interface GoogleAuthResponse {
+  accessToken: string;
+  user: ExternalAuthenticatedUser;
+}
+
+export interface CurrentExternalUserResponse {
+  user: ExternalAuthenticatedUser;
+}
+
+export interface CurrentAuthenticatedUserResponse {
+  user: AuthenticatedUser | ExternalAuthenticatedUser;
 }
 
 export interface RefreshResponse {

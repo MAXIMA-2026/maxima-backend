@@ -1,9 +1,12 @@
+import type { Division } from "../../constants/division.constants.js";
+
 export interface PanitiaUser {
   id: string;
   nim: string;
   name: string;
   email: string;
-  divisi: string;
+  divisi: Division;
+  referralCode: string;
   isVerified: boolean;
   acceptedAt: string | null;
   createdAt: string;
@@ -15,7 +18,7 @@ export interface CreatePanitiaUserInput {
   name: string;
   email: string;
   password: string;
-  divisi: string;
+  divisi: Division;
 }
 
 export interface UpdatePanitiaUserInput {
@@ -23,7 +26,7 @@ export interface UpdatePanitiaUserInput {
   name?: string;
   email?: string;
   password?: string;
-  divisi?: string;
+  divisi?: Division;
   isVerified?: boolean;
   acceptedAt?: string | null;
 }

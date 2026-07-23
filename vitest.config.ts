@@ -1,12 +1,13 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
     globals: true,
-    environment: 'node',
+    environment: "node",
     testTimeout: 10000,
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: ["./tests/setup.ts"],
     fileParallelism: false,
-    exclude: ['**/node_modules/**', '**/dist/**'],
+    include: ["tests/**/*.test.ts"],
+    exclude: ["node_modules/**", "dist/**"],
   },
 });
