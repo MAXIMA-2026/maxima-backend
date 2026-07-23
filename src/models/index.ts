@@ -1,11 +1,12 @@
-import dotenv from "dotenv";
-import { Sequelize } from "sequelize-typescript";
-import ExternalUserModel from "./externaluser.model.js";
-import MahasiswaUserModel from "./mahasiswauser.model.js";
-import OrganisasiModel from "./organisasi.model.js";
-import OrganisatorUserModel from "./organisatoruser.model.js";
-import TicketExternal from "./ticketexternal.model.js";
-import TicketInternal from "./ticketinternal.model.js";
+import dotenv from 'dotenv';
+import { Sequelize } from 'sequelize-typescript';
+import ExternalUserModel from './externaluser.model.js';
+import MahasiswaUserModel from './mahasiswauser.model.js';
+import OrganisasiModel from './organisasi.model.js';
+import OrganisatorUserModel from './organisatoruser.model.js';
+import TicketExternal from './ticketexternal.model.js';
+import TicketInternal from './ticketinternal.model.js';
+import TicketQrToken from "./ticketqrtoken.model.js";
 import TicketOrderModel from "./ticketorder.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
@@ -33,6 +34,7 @@ const sequelize = new Sequelize({
     OrganisatorUserModel,
     TicketInternal,
     TicketExternal,
+    TicketQrToken,
     TicketOrderModel,
     PanitiaUserModel,
     RefreshTokenModel,
@@ -67,6 +69,7 @@ export {
   OrganisatorUserModel,
   TicketExternal,
   TicketInternal,
+  TicketQrToken,
   TicketOrderModel,
   PanitiaUserModel,
   RefreshTokenModel,

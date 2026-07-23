@@ -8,6 +8,7 @@ const findAllInternalTickets = async (): Promise<TicketInternal[]> => {
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
@@ -21,6 +22,7 @@ const findInternalTicketByPk = async (
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
@@ -35,6 +37,7 @@ const findInternalTicketsByMahasiswaId = async (
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
@@ -60,6 +63,7 @@ const updateInternalTicket = async (
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
