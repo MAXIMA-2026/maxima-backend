@@ -77,39 +77,31 @@ export async function up({
     unique: true,
   });
 
-  await queryInterface.addIndex(
-    "ticket_qr_tokens",
-    ["ticketInternalId"],
-    {
-      name: "ticket_qr_tokens_active_internal_ticket_idx",
-      unique: true,
-      where: {
-        ticketInternalId: {
-          [Op.ne]: null,
-        },
-        revokedAt: {
-          [Op.is]: null,
-        },
+  await queryInterface.addIndex("ticket_qr_tokens", ["ticketInternalId"], {
+    name: "ticket_qr_tokens_active_internal_ticket_idx",
+    unique: true,
+    where: {
+      ticketInternalId: {
+        [Op.ne]: null,
+      },
+      revokedAt: {
+        [Op.is]: null,
       },
     },
-  );
+  });
 
-  await queryInterface.addIndex(
-    "ticket_qr_tokens",
-    ["ticketExternalId"],
-    {
-      name: "ticket_qr_tokens_active_external_ticket_idx",
-      unique: true,
-      where: {
-        ticketExternalId: {
-          [Op.ne]: null,
-        },
-        revokedAt: {
-          [Op.is]: null,
-        },
+  await queryInterface.addIndex("ticket_qr_tokens", ["ticketExternalId"], {
+    name: "ticket_qr_tokens_active_external_ticket_idx",
+    unique: true,
+    where: {
+      ticketExternalId: {
+        [Op.ne]: null,
+      },
+      revokedAt: {
+        [Op.is]: null,
       },
     },
-  );
+  });
 }
 
 export async function down({
