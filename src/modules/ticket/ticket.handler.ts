@@ -42,7 +42,7 @@ const getMyTickets = async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  if (req.user.role === "userexternal") {
+  if (req.user.role === "external") {
     const tickets = await findExternalTicketsByExternalUserId(req.user.id);
     const ticketsWithQrPayload = await Promise.all(
       tickets.map(async (ticket) => ({
@@ -61,10 +61,7 @@ const getMyTickets = async (req: Request, res: Response): Promise<void> => {
   res.status(403).json({ message: "Ticket owner access required." });
 };
 
-const verifyTicketByQr = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
+const verifyTicketByQr = async (req: Request, res: Response): Promise<void> => {
   try {
     const { token } = scanTokenSchema.parse(req.body);
     const tokenRecord = await findActiveTicketQrTokenByToken(token);
@@ -85,7 +82,9 @@ const verifyTicketByQr = async (
       }
 
       if (ticket.checkedInAt) {
-        res.status(409).json({ message: "Ticket has already been checked in." });
+        res
+          .status(409)
+          .json({ message: "Ticket has already been checked in." });
         return;
       }
 
@@ -169,7 +168,9 @@ const confirmTicketByQr = async (
       );
 
       if (updatedCount === 0) {
-        res.status(409).json({ message: "Ticket has already been checked in." });
+        res
+          .status(409)
+          .json({ message: "Ticket has already been checked in." });
         return;
       }
 

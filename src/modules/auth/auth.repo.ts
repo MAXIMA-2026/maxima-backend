@@ -20,19 +20,18 @@ interface RoleLookupEntry {
 }
 
 const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
-    panitia: {
-        requiresVerification: true,
-        findByEmail: async (email) => {
-        const user = await PanitiaUserModel.findOne({ where: { email } });
-        if (!user) return null;
-            return {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-                password: user.password,
-                isVerified: user.isVerified,
-            };
-        },
+  panitia: {
+    requiresVerification: true,
+    findByEmail: async (email) => {
+      const user = await PanitiaUserModel.findOne({ where: { email } });
+      if (!user) return null;
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        password: user.password,
+        isVerified: user.isVerified,
+      };
     },
     findById: async (id) => {
       const user = await PanitiaUserModel.findByPk(id);

@@ -78,9 +78,7 @@ const decryptQrToken = (tokenRecord: TicketQrToken): string => {
     Buffer.from(tokenRecord.encryptionIv, "base64url"),
   );
 
-  decipher.setAuthTag(
-    Buffer.from(tokenRecord.encryptionAuthTag, "base64url"),
-  );
+  decipher.setAuthTag(Buffer.from(tokenRecord.encryptionAuthTag, "base64url"));
 
   return Buffer.concat([
     decipher.update(Buffer.from(tokenRecord.encryptedToken, "base64url")),
