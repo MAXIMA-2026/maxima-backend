@@ -210,9 +210,7 @@ describe("Ticket Order API", () => {
     });
 
     const res = await request(app)
-      .post(
-        `/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`,
-      )
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
       .set("Authorization", `Bearer ${await externalToken()}`)
       .send({ quantity: 3 });
 
@@ -238,9 +236,7 @@ describe("Ticket Order API", () => {
     });
 
     const res = await request(app)
-      .post(
-        `/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`,
-      )
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
       .set("Authorization", `Bearer ${await externalToken()}`)
       .send({ quantity: 1 });
 
@@ -266,9 +262,7 @@ describe("Ticket Order API", () => {
     });
 
     const res = await request(app)
-      .post(
-        `/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`,
-      )
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
       .set("Authorization", `Bearer ${await externalToken()}`)
       .send({ quantity: 1 });
 
@@ -293,9 +287,7 @@ describe("Ticket Order API", () => {
     );
 
     const res = await request(app)
-      .post(
-        `/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`,
-      )
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
       .set("Authorization", `Bearer ${await externalToken()}`)
       .send({ quantity: 1 });
 
