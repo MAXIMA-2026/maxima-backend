@@ -100,6 +100,7 @@ describe("Ticket QR API", () => {
     const externalUser = await ExternalUserModel.create(externalUserInput);
     const created = await request(app)
       .post("/api/tickets/external")
+      .set(auth(panitiaToken))
       .send({ ...externalTicketInput, externalUserId: externalUser.id });
 
     expect(created.status).toBe(201);
@@ -110,9 +111,9 @@ describe("Ticket QR API", () => {
       }),
     ).toBeNull();
 
-    const paid = await request(app).patch(
-      `/api/tickets/external/${created.body.id}/manual-payment`,
-    );
+    const paid = await request(app)
+      .patch(`/api/tickets/external/${created.body.id}/manual-payment`)
+      .set(auth(panitiaToken));
 
     expect(paid.status).toBe(200);
     expect(paid.body.qrPayload).toEqual(expect.any(String));
