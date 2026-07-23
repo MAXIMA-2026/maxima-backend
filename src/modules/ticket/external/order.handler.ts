@@ -243,14 +243,16 @@ const postTicketOrderCancelAndReplace = async (
 
     if (current.status === "paid") {
       res.status(409).json({
-        message: "This order was already paid. Your tickets are being prepared.",
+        message:
+          "This order was already paid. Your tickets are being prepared.",
         order: toTicketOrderResponse(current),
       });
       return;
     }
     if (current.status === "pending" || current.status === "awaiting_payment") {
       res.status(409).json({
-        message: "The previous payment could not be cancelled. Continue it or try again later.",
+        message:
+          "The previous payment could not be cancelled. Continue it or try again later.",
         order: toTicketOrderResponse(current),
       });
       return;
