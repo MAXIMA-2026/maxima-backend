@@ -5,9 +5,19 @@ import {
   deleteExternalTicket as deleteExternalTicketRecord,
   findAllExternalTickets,
   findExternalTicketByPk,
+  findExternalTicketsByExternalUserId,
   updateExternalTicket as updateExternalTicketRecord,
 } from "./external.repo.js";
 import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
+
+const assertAuthenticatedUser = (
+  req: Request,
+): NonNullable<Request["user"]> => {
+  if (!req.user) {
+    throw new Error("Authenticated user is required.");
+  }
+  return req.user;
+};
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -29,6 +39,15 @@ const listExternalTickets = async (
   res: Response,
 ): Promise<void> => {
   const tickets = await findAllExternalTickets();
+  res.status(200).json(tickets);
+};
+
+const listMyExternalTickets = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const user = assertAuthenticatedUser(req);
+  const tickets = await findExternalTicketsByExternalUserId(user.id);
   res.status(200).json(tickets);
 };
 
@@ -159,6 +178,7 @@ export {
   deleteExternalTicket,
   getExternalTicket,
   listExternalTickets,
+  listMyExternalTickets,
   manualCheckInExternalTicket,
   manualPaymentExternalTicket,
   postExternalTicket,

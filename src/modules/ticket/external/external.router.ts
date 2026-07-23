@@ -6,6 +6,7 @@ import {
   deleteExternalTicket,
   getExternalTicket,
   listExternalTickets,
+  listMyExternalTickets,
   manualCheckInExternalTicket,
   manualPaymentExternalTicket,
   postExternalTicket,
@@ -14,6 +15,12 @@ import {
 const externalTicketRouter = express.Router();
 
 externalTicketRouter.use("/orders", ticketOrderRouter);
+externalTicketRouter.get(
+  "/me",
+  authenticate,
+  authorize("external"),
+  listMyExternalTickets,
+);
 externalTicketRouter.get("/", listExternalTickets);
 externalTicketRouter.get("/:id", getExternalTicket);
 externalTicketRouter.post(
