@@ -21,6 +21,7 @@ interface CreatePendingOrderInput {
   quantity: number;
   unitPriceIdr: number;
   expiresAt: Date;
+  referralCode: string | null;
 }
 
 interface ApplyPaymentResultInput {
@@ -73,6 +74,7 @@ const toTicketOrderResponse = (
   quantity: order.quantity,
   unitPriceIdr: order.unitPriceIdr,
   grossAmountIdr: order.grossAmountIdr,
+  referralCode: order.referralCode ?? null,
   midtransOrderId: order.midtransOrderId,
   status: order.status,
   snapToken: order.snapToken ?? null,
@@ -129,6 +131,7 @@ const createPendingTicketOrder = async (
         quantity: input.quantity,
         unitPriceIdr: input.unitPriceIdr,
         grossAmountIdr: input.unitPriceIdr * input.quantity,
+        referralCode: input.referralCode,
         midtransOrderId: `EXT-${id}`,
         status: "pending",
         expiresAt: input.expiresAt,
