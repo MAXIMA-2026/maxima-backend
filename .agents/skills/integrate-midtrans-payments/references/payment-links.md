@@ -19,10 +19,10 @@ If the merchant has an app and wants embedded checkout, prefer Snap. If the merc
 
 ## Two Creation Channels
 
-| Channel | Use when |
-| --- | --- |
-| Dashboard UI (Payment Link menu) | Operator-driven, no engineering effort, link generated manually |
-| Create Payment Link API | App-driven, link is generated server-side from an order/invoice record |
+| Channel                          | Use when                                                               |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| Dashboard UI (Payment Link menu) | Operator-driven, no engineering effort, link generated manually        |
+| Create Payment Link API          | App-driven, link is generated server-side from an order/invoice record |
 
 This skill guides API integration. Dashboard usage is a documentation pointer, not code.
 

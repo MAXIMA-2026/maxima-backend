@@ -116,10 +116,10 @@ Do not paste a real customer email, real phone number, server key, client key, o
 
 Snap exposes two HTTP request headers for token creation that change webhook delivery for that single transaction:
 
-| Header | Effect |
-| --- | --- |
-| `X-Override-Notification: <url>` | Replaces dashboard Payment Notification URL for this transaction only |
-| `X-Append-Notification: <url1>,<url2>` | Adds extra notification URLs (up to 3) on top of the dashboard URL |
+| Header                                 | Effect                                                                |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `X-Override-Notification: <url>`       | Replaces dashboard Payment Notification URL for this transaction only |
+| `X-Append-Notification: <url1>,<url2>` | Adds extra notification URLs (up to 3) on top of the dashboard URL    |
 
 Use cases:
 
@@ -139,14 +139,14 @@ Treat these headers as advanced features. Default to the dashboard URL unless on
 
 Every Snap implementation needs a local state model. At minimum, agents should look for or create equivalents of:
 
-| Local state | Meaning | Provider action |
-| --- | --- | --- |
-| `selecting_method` | Customer has not requested payment yet | None |
-| `creating_payment` | App has committed to creating a provider attempt | Snap token request in flight |
-| `awaiting_payment` | Snap token exists and customer can pay | Webhook/status decides final state |
-| `paid` | Verified settlement/capture accepted | Fulfill |
-| `failed` / `cancelled` / `expired` | Provider or local timeout ended the attempt | Show retry path |
-| `refunded` / `partially_refunded` | Provider refund event accepted | Reconcile fulfillment/accounting |
+| Local state                        | Meaning                                          | Provider action                    |
+| ---------------------------------- | ------------------------------------------------ | ---------------------------------- |
+| `selecting_method`                 | Customer has not requested payment yet           | None                               |
+| `creating_payment`                 | App has committed to creating a provider attempt | Snap token request in flight       |
+| `awaiting_payment`                 | Snap token exists and customer can pay           | Webhook/status decides final state |
+| `paid`                             | Verified settlement/capture accepted             | Fulfill                            |
+| `failed` / `cancelled` / `expired` | Provider or local timeout ended the attempt      | Show retry path                    |
+| `refunded` / `partially_refunded`  | Provider refund event accepted                   | Reconcile fulfillment/accounting   |
 
 Field-tested rule: set `creating_payment` before the provider call. If the Snap API fails, the order still has an audit trail and the app can show a recoverable payment error.
 
@@ -166,11 +166,11 @@ Do not let a late `pending`, `deny`, `cancel`, or `expire` notification overwrit
 
 Display modes share the same backend token:
 
-| Mode | How it opens | Use when |
-| --- | --- | --- |
-| Popup | Load `snap.js`, call `window.snap.pay(token, callbacks)` | The customer should stay on the merchant checkout page. |
-| Redirect | Redirect customer to `redirect_url` | The merchant wants the simplest frontend integration or avoids loading Snap JS. |
-| Embedded | Load `snap.js`, call `window.snap.embed(token, { embedId, ...callbacks })` | The merchant wants Snap inside a dedicated payment container. |
+| Mode     | How it opens                                                               | Use when                                                                        |
+| -------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Popup    | Load `snap.js`, call `window.snap.pay(token, callbacks)`                   | The customer should stay on the merchant checkout page.                         |
+| Redirect | Redirect customer to `redirect_url`                                        | The merchant wants the simplest frontend integration or avoids loading Snap JS. |
+| Embedded | Load `snap.js`, call `window.snap.embed(token, { embedId, ...callbacks })` | The merchant wants Snap inside a dedicated payment container.                   |
 
 Use sandbox Snap JS in development and production Snap JS in production:
 
@@ -245,14 +245,14 @@ Snap merchants often still need server-side recovery endpoints. They live on **t
 
 Use the server key with Basic Auth and confirm current docs before shipping:
 
-| Purpose | Host family | Endpoint shape | Use |
-| --- | --- | --- | --- |
-| Get status | Core API (`api.*`) | `GET /v2/{order_id}/status` | Reconcile order page, polling, webhook gaps, and support investigations. |
-| Cancel transaction | Core API (`api.*`) | `POST /v2/{order_id}/cancel` | Cancel pending/capture transactions when allowed by provider state. |
-| Expire transaction | Core API (`api.*`) | `POST /v2/{order_id}/expire` | End a pending payment when local order expiry requires it. |
-| Refund transaction | Core API (`api.*`) | `POST /v2/{order_id}/refund` | Start full or partial refund when method and merchant policy allow it. |
-| Cancel Snap session | Snap API (`app.*`) | `POST /snap/v1/transactions/{snapToken}/cancel` | Invalidate an unused Snap page before a payment transaction exists. |
-| Expire Snap session | Snap API (`app.*`) | `POST /snap/v1/transactions/{snapToken}/expire` | Expire an unused Snap page/token before method selection. |
+| Purpose             | Host family        | Endpoint shape                                  | Use                                                                      |
+| ------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Get status          | Core API (`api.*`) | `GET /v2/{order_id}/status`                     | Reconcile order page, polling, webhook gaps, and support investigations. |
+| Cancel transaction  | Core API (`api.*`) | `POST /v2/{order_id}/cancel`                    | Cancel pending/capture transactions when allowed by provider state.      |
+| Expire transaction  | Core API (`api.*`) | `POST /v2/{order_id}/expire`                    | End a pending payment when local order expiry requires it.               |
+| Refund transaction  | Core API (`api.*`) | `POST /v2/{order_id}/refund`                    | Start full or partial refund when method and merchant policy allow it.   |
+| Cancel Snap session | Snap API (`app.*`) | `POST /snap/v1/transactions/{snapToken}/cancel` | Invalidate an unused Snap page before a payment transaction exists.      |
+| Expire Snap session | Snap API (`app.*`) | `POST /snap/v1/transactions/{snapToken}/expire` | Expire an unused Snap page/token before method selection.                |
 
 The Snap token host (`app.*`) is not the Core API host (`api.*`); reusing one base for the other returns 404. Match the sandbox/live host to the key environment.
 
@@ -262,13 +262,13 @@ Do not call production endpoints for ordinary tests. Use sandbox credentials, lo
 
 Retry behavior depends on whether the customer has created a transaction inside the Snap session.
 
-| Situation | Recommended behavior |
-| --- | --- |
-| Token exists and no method has been selected | Reopen the same token while the token/page is valid. |
-| Token expired before any transaction exists | Create a new token with a new provider attempt id or clearly versioned provider order id. |
+| Situation                                     | Recommended behavior                                                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Token exists and no method has been selected  | Reopen the same token while the token/page is valid.                                                                   |
+| Token expired before any transaction exists   | Create a new token with a new provider attempt id or clearly versioned provider order id.                              |
 | Customer selected a method and payment failed | Do not blindly reuse the same provider order id; create a new attempt according to current docs and local order rules. |
-| Customer closed popup | Keep local order recoverable; show continue payment or choose another method based on status lookup. |
-| Local order expired | Mark local order expired and expire/cancel provider side only when the provider state supports it. |
+| Customer closed popup                         | Keep local order recoverable; show continue payment or choose another method based on status lookup.                   |
+| Local order expired                           | Mark local order expired and expire/cancel provider side only when the provider state supports it.                     |
 
 Use both local expiry and provider expiry intentionally. The local expiry drives app UX and order cleanup. Snap `expiry` and `page_expiry` control provider payment availability and token/page availability.
 
@@ -280,40 +280,40 @@ Desktop QR flows and mobile deeplink flows can produce different `payment_type` 
 
 Load current docs before implementing any advanced feature. These are decision prompts for agents, not a substitute for the live API reference.
 
-| Feature | When to consider it | Implementation note |
-| --- | --- | --- |
-| `expiry` | Async method availability must match order expiry | Include `start_time` explicitly when the merchant needs deterministic expiry. |
-| `page_expiry` | Snap page/token should close before default lifetime | Use for short-lived checkout sessions. |
-| `custom_field1`-`custom_field3` | Merchant needs dashboard/search metadata | Keep values non-sensitive and short. |
-| Customer collection controls | Merchant wants Snap to collect name/email/phone/address | Decide which fields are required, optional, or not collected. |
-| Dashboard theme/preferences | Merchant wants branded Snap UI | Prefer dashboard configuration over code. |
-| Customer-imposed payment fee | Merchant wants to pass some payment fee to customer | Confirm merchant pricing/legal policy and active method support; add the fee as an item so net `item_details` total still equals `gross_amount`. |
-| Credit card 3DS | Card payments are enabled | Send `credit_card: { "secure": true }` in the token request so 3DS is enforced per transaction. Keep it enabled unless Midtrans and merchant risk owners explicitly approve otherwise; gate it on the card method so non-card payloads stay clean. |
-| Saved card / subsequent card payment | Returning customers need faster card checkout | Store returned card token fields server-side and respect expiry. |
-| Recurring card payment | Subscription or scheduled billing | Separate first-payment tokenization from later recurring charges. |
-| Pre-authorization / capture later | Merchant ships later or needs manual review | Track authorization, capture, and expiry states distinctly. |
-| Online/offline installment | Merchant offers installment plans | Confirm bank/channel activation and valid term values. |
-| BIN filter / bank routing | Merchant needs card routing or issuer filtering | Keep rules explicit and test sandbox declines. |
-| GoPay callback URL | Merchant needs mobile return behavior after e-wallet flow | Confirm deeplink vs QR behavior on desktop, Android, and iOS. |
-| Custom VA number/description | Merchant wants bank-transfer reconciliation UX | Validate bank support, length, and uniqueness rules. |
-| Convenience-store receipt text | Merchant wants clearer OTC payment instructions | Keep text customer-safe and localized. |
-| Item-level discount | Merchant needs line-item discount visibility | Use negative-price items only when net total equals `gross_amount`. |
-| Promo management | Merchant wants dashboard-managed promotions | Do not implement duplicate promo logic in the app unless business rules require it. |
+| Feature                              | When to consider it                                       | Implementation note                                                                                                                                                                                                                                |
+| ------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expiry`                             | Async method availability must match order expiry         | Include `start_time` explicitly when the merchant needs deterministic expiry.                                                                                                                                                                      |
+| `page_expiry`                        | Snap page/token should close before default lifetime      | Use for short-lived checkout sessions.                                                                                                                                                                                                             |
+| `custom_field1`-`custom_field3`      | Merchant needs dashboard/search metadata                  | Keep values non-sensitive and short.                                                                                                                                                                                                               |
+| Customer collection controls         | Merchant wants Snap to collect name/email/phone/address   | Decide which fields are required, optional, or not collected.                                                                                                                                                                                      |
+| Dashboard theme/preferences          | Merchant wants branded Snap UI                            | Prefer dashboard configuration over code.                                                                                                                                                                                                          |
+| Customer-imposed payment fee         | Merchant wants to pass some payment fee to customer       | Confirm merchant pricing/legal policy and active method support; add the fee as an item so net `item_details` total still equals `gross_amount`.                                                                                                   |
+| Credit card 3DS                      | Card payments are enabled                                 | Send `credit_card: { "secure": true }` in the token request so 3DS is enforced per transaction. Keep it enabled unless Midtrans and merchant risk owners explicitly approve otherwise; gate it on the card method so non-card payloads stay clean. |
+| Saved card / subsequent card payment | Returning customers need faster card checkout             | Store returned card token fields server-side and respect expiry.                                                                                                                                                                                   |
+| Recurring card payment               | Subscription or scheduled billing                         | Separate first-payment tokenization from later recurring charges.                                                                                                                                                                                  |
+| Pre-authorization / capture later    | Merchant ships later or needs manual review               | Track authorization, capture, and expiry states distinctly.                                                                                                                                                                                        |
+| Online/offline installment           | Merchant offers installment plans                         | Confirm bank/channel activation and valid term values.                                                                                                                                                                                             |
+| BIN filter / bank routing            | Merchant needs card routing or issuer filtering           | Keep rules explicit and test sandbox declines.                                                                                                                                                                                                     |
+| GoPay callback URL                   | Merchant needs mobile return behavior after e-wallet flow | Confirm deeplink vs QR behavior on desktop, Android, and iOS.                                                                                                                                                                                      |
+| Custom VA number/description         | Merchant wants bank-transfer reconciliation UX            | Validate bank support, length, and uniqueness rules.                                                                                                                                                                                               |
+| Convenience-store receipt text       | Merchant wants clearer OTC payment instructions           | Keep text customer-safe and localized.                                                                                                                                                                                                             |
+| Item-level discount                  | Merchant needs line-item discount visibility              | Use negative-price items only when net total equals `gross_amount`.                                                                                                                                                                                |
+| Promo management                     | Merchant wants dashboard-managed promotions               | Do not implement duplicate promo logic in the app unless business rules require it.                                                                                                                                                                |
 
 Do not enable an advanced feature just because it exists. Tie every feature to a merchant need, dashboard activation, local state impact, and test evidence.
 
 ## Snap Troubleshooting Matrix
 
-| Symptom | Likely cause | Agent check |
-| --- | --- | --- |
-| 401 from token endpoint | Wrong key type or sandbox/live mismatch | Check server key is backend-only and endpoint environment matches key environment. |
-| Method unavailable in Snap | Method inactive or invalid `enabled_payments` value | Check dashboard activation and local method-to-Snap-code mapping. |
-| Duplicate order id error | Reused provider order id after a transaction exists | Create a new attempt id and keep local order linkage. |
-| Webhook signature mismatch | Wrong server key or reformatted amount | Recompute using raw `gross_amount` string from payload. |
-| Order remains pending after customer paid | Callback URL unreachable, invalid signature, stale status mapping, or missing idempotency | Inspect webhook logs, status lookup, and state transition guard. |
-| Status lookup returns not found after token creation | Customer has not selected/confirmed a method yet | Treat as not attempted, keep order recoverable. |
-| Popup closes without payment | Customer closed Snap or token/page expired | Preserve order state and show continue/retry options. |
-| Snap JS blocked | Wrong JS URL or CSP blocks script/frame/connect domains | Use environment-specific Snap JS URL and current CSP domains. |
+| Symptom                                                                              | Likely cause                                                                                                                     | Agent check                                                                                                                                                 |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401 from token endpoint                                                              | Wrong key type or sandbox/live mismatch                                                                                          | Check server key is backend-only and endpoint environment matches key environment.                                                                          |
+| Method unavailable in Snap                                                           | Method inactive or invalid `enabled_payments` value                                                                              | Check dashboard activation and local method-to-Snap-code mapping.                                                                                           |
+| Duplicate order id error                                                             | Reused provider order id after a transaction exists                                                                              | Create a new attempt id and keep local order linkage.                                                                                                       |
+| Webhook signature mismatch                                                           | Wrong server key or reformatted amount                                                                                           | Recompute using raw `gross_amount` string from payload.                                                                                                     |
+| Order remains pending after customer paid                                            | Callback URL unreachable, invalid signature, stale status mapping, or missing idempotency                                        | Inspect webhook logs, status lookup, and state transition guard.                                                                                            |
+| Status lookup returns not found after token creation                                 | Customer has not selected/confirmed a method yet                                                                                 | Treat as not attempted, keep order recoverable.                                                                                                             |
+| Popup closes without payment                                                         | Customer closed Snap or token/page expired                                                                                       | Preserve order state and show continue/retry options.                                                                                                       |
+| Snap JS blocked                                                                      | Wrong JS URL or CSP blocks script/frame/connect domains                                                                          | Use environment-specific Snap JS URL and current CSP domains.                                                                                               |
 | Popup API is unavailable, or the application unexpectedly uses its redirect fallback | `snap.js` was loaded inside a streamed/deferred component or the application called `snap.pay()` before initialization completed | Load `snap.js` from a stable application boundary with `data-client-key`, wait for the script-ready signal, and verify `window.snap.pay` before calling it. |
 
 ## Snap Production Checklist

@@ -44,15 +44,15 @@ Ask or infer:
 
 ## Route The Request
 
-| Need | Recommend | Why |
-| --- | --- | --- |
-| Fastest checkout, Midtrans-Hosted UI is fine | Snap | Midtrans owns payment UI, PCI-sensitive card UI, and method-specific screens. |
-| Own checkout selects method, but hosted method screen is acceptable | Snap with `enabled_payments` | Merchant keeps a unified checkout while Snap handles the selected method flow. |
-| No app or invoice/chat collection | Payment Link | Avoid building checkout code when a shareable link is enough. |
-| Fully custom QRIS, VA, e-wallet, or SNAP-standard payment APIs | BI-SNAP | Merchant owns UI and must handle access tokens, signatures, callbacks, and status reconciliation. |
-| GoPay tokenized wallet or GoPayLater | BI-SNAP tokenization | Requires account linking, Binding Inquiry, stored customer authorization token, and payment option tokens. |
-| Merchant-hosted custom Card Payment's UI | Core API | Requires stricter card, PCI, and 3DS decisions. Prefer Snap unless custom card UX is a real requirement. |
-| GoPay MiniApp container | MiniApp docs plus BI-SNAP payment docs | Different runtime and UX constraints from normal web checkout. |
+| Need                                                                | Recommend                              | Why                                                                                                        |
+| ------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Fastest checkout, Midtrans-Hosted UI is fine                        | Snap                                   | Midtrans owns payment UI, PCI-sensitive card UI, and method-specific screens.                              |
+| Own checkout selects method, but hosted method screen is acceptable | Snap with `enabled_payments`           | Merchant keeps a unified checkout while Snap handles the selected method flow.                             |
+| No app or invoice/chat collection                                   | Payment Link                           | Avoid building checkout code when a shareable link is enough.                                              |
+| Fully custom QRIS, VA, e-wallet, or SNAP-standard payment APIs      | BI-SNAP                                | Merchant owns UI and must handle access tokens, signatures, callbacks, and status reconciliation.          |
+| GoPay tokenized wallet or GoPayLater                                | BI-SNAP tokenization                   | Requires account linking, Binding Inquiry, stored customer authorization token, and payment option tokens. |
+| Merchant-hosted custom Card Payment's UI                            | Core API                               | Requires stricter card, PCI, and 3DS decisions. Prefer Snap unless custom card UX is a real requirement.   |
+| GoPay MiniApp container                                             | MiniApp docs plus BI-SNAP payment docs | Different runtime and UX constraints from normal web checkout.                                             |
 
 ## Hybrid Is Often Correct
 

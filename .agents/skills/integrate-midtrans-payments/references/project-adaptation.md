@@ -30,14 +30,14 @@ If the repo has code for Midtrans but no source of truth for account/MID, sandbo
 
 Build a short map like this before edits:
 
-| Concern | Existing location | Rule |
-| --- | --- | --- |
-| Checkout UI | components/pages/forms | UI owns state and display only |
-| HTTP/API boundary | routes/controllers | Parse, authorize, validate, call domain |
-| Domain workflow | services/use-cases | Provider routing and status rules |
-| Persistence | repositories/models | SQL/ORM access only |
-| Provider transport | midtrans/bisnap clients | Headers, signing, SDK/fetch, payloads |
-| Ops | env/deploy/CI | Secrets, callbacks, logs, smoke tests |
+| Concern            | Existing location       | Rule                                    |
+| ------------------ | ----------------------- | --------------------------------------- |
+| Checkout UI        | components/pages/forms  | UI owns state and display only          |
+| HTTP/API boundary  | routes/controllers      | Parse, authorize, validate, call domain |
+| Domain workflow    | services/use-cases      | Provider routing and status rules       |
+| Persistence        | repositories/models     | SQL/ORM access only                     |
+| Provider transport | midtrans/bisnap clients | Headers, signing, SDK/fetch, payloads   |
+| Ops                | env/deploy/CI           | Secrets, callbacks, logs, smoke tests   |
 
 If no clear boundary exists, introduce the smallest boundary needed for payment safety. Do not bury provider calls in browser UI or database access in UI components.
 

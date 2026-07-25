@@ -18,11 +18,11 @@ Before building mobile code, complete [merchant-readiness-preflight.md](merchant
 
 ## Choose The Mobile Strategy
 
-| Strategy | Use when | Cautions |
-| --- | --- | --- |
-| **Snap WebView / in-app browser** | New mobile checkout with hosted UI and existing Snap backend | Default path for most Android/iOS/Flutter/React Native apps |
-| **Core API custom UI** | Merchant owns native payment UI and accepts higher PCI/payment-method complexity | Build method-specific UI, instructions, redirects, and status recovery yourself |
-| **Native Mobile SDK** | Existing native integration, or merchant explicitly accepts current SDK deprecation/support risk | Do not start here blindly; current docs announce Mobile SDK support is being deprecated |
+| Strategy                          | Use when                                                                                         | Cautions                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| **Snap WebView / in-app browser** | New mobile checkout with hosted UI and existing Snap backend                                     | Default path for most Android/iOS/Flutter/React Native apps                             |
+| **Core API custom UI**            | Merchant owns native payment UI and accepts higher PCI/payment-method complexity                 | Build method-specific UI, instructions, redirects, and status recovery yourself         |
+| **Native Mobile SDK**             | Existing native integration, or merchant explicitly accepts current SDK deprecation/support risk | Do not start here blindly; current docs announce Mobile SDK support is being deprecated |
 
 For new mobile work, default to **Snap WebView** unless the merchant needs custom UI. Official hybrid guidance says Midtrans does not provide official Flutter/React Native SDKs; use Snap in WebView or Core API instead.
 

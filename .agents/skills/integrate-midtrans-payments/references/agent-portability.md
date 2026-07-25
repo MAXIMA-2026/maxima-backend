@@ -66,12 +66,12 @@ Keep the skill standard-first: `name`, `description`, Markdown body, and relativ
 
 ## Native Skill Hosts
 
-| Host | Project location | User/global location | Notes |
-| --- | --- | --- | --- |
-| Claude Code | `.claude/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | Claude also supports direct slash invocation. |
-| OpenAI Codex / compatible agents | `.codex/skills/<name>/SKILL.md`, `.agents/skills/<name>/SKILL.md`, or host-specific configured skills path | `~/.codex/skills/<name>/SKILL.md` or `~/.agents/skills/<name>/SKILL.md` | Prefer `.agents/skills` for vendor-neutral sharing when the host supports it. |
-| GitHub Copilot / VS Code | `.github/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, or `.agents/skills/<name>/SKILL.md` | `~/.copilot/skills/<name>/SKILL.md` or `~/.agents/skills/<name>/SKILL.md` | Skills are task-specific and loaded on demand. |
-| OpenCode | `.opencode/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, or `.agents/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md`, `~/.claude/skills/<name>/SKILL.md`, or `~/.agents/skills/<name>/SKILL.md` | Name must match directory and use lowercase hyphen form. |
+| Host                             | Project location                                                                                           | User/global location                                                                                                   | Notes                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Claude Code                      | `.claude/skills/<name>/SKILL.md`                                                                           | `~/.claude/skills/<name>/SKILL.md`                                                                                     | Claude also supports direct slash invocation.                                 |
+| OpenAI Codex / compatible agents | `.codex/skills/<name>/SKILL.md`, `.agents/skills/<name>/SKILL.md`, or host-specific configured skills path | `~/.codex/skills/<name>/SKILL.md` or `~/.agents/skills/<name>/SKILL.md`                                                | Prefer `.agents/skills` for vendor-neutral sharing when the host supports it. |
+| GitHub Copilot / VS Code         | `.github/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, or `.agents/skills/<name>/SKILL.md`    | `~/.copilot/skills/<name>/SKILL.md` or `~/.agents/skills/<name>/SKILL.md`                                              | Skills are task-specific and loaded on demand.                                |
+| OpenCode                         | `.opencode/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, or `.agents/skills/<name>/SKILL.md`  | `~/.config/opencode/skills/<name>/SKILL.md`, `~/.claude/skills/<name>/SKILL.md`, or `~/.agents/skills/<name>/SKILL.md` | Name must match directory and use lowercase hyphen form.                      |
 
 ## Cursor And Tools Without Native SKILL.md Loading
 
