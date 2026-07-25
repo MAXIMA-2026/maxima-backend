@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Op } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 import TicketQrToken from "../../../models/ticketqrtoken.model.js";
 
 const TICKET_TYPES = {
@@ -21,7 +21,9 @@ type IssuedQrToken = {
   tokenRecord: TicketQrToken;
 };
 
-const QR_PREFIX = "MAXIMA2026:v1:";
+type QrTokenOptions = {
+  transaction?: Transaction;
+};
 
 const getQrSecret = (): string =>
   process.env.QR_SECRET ??
@@ -86,24 +88,10 @@ const decryptQrToken = (tokenRecord: TicketQrToken): string => {
   ]).toString("utf8");
 };
 
-const extractQrToken = (value: string): string => {
-  const trimmed = value.trim();
-
-  if (trimmed.startsWith(QR_PREFIX)) {
-    return trimmed.slice(QR_PREFIX.length);
-  }
-
-  try {
-    const url = new URL(trimmed);
-    return url.searchParams.get("t") ?? trimmed;
-  } catch {
-    return trimmed;
-  }
-};
-
 const findActiveTicketQrToken = async (
   ticketType: TicketType,
   ticketId: string,
+  options: QrTokenOptions = {},
 ): Promise<TicketQrToken | null> => {
   const ticketWhere =
     ticketType === TICKET_TYPES.internal
@@ -117,19 +105,16 @@ const findActiveTicketQrToken = async (
         [Op.is]: null,
       },
     },
+    transaction: options.transaction,
   });
 };
 
 const findActiveTicketQrTokenByToken = async (
-  scannedToken: string,
+  token: string,
 ): Promise<TicketQrToken | null> => {
-  const rawToken = extractQrToken(scannedToken);
-
-  if (!rawToken) return null;
-
   return TicketQrToken.findOne({
     where: {
-      tokenHash: hashQrToken(rawToken),
+      tokenHash: hashQrToken(token),
       revokedAt: {
         [Op.is]: null,
       },
@@ -162,17 +147,13 @@ const revokeTicketQrToken = async (
 };
 
 const revokeTicketQrTokenByToken = async (
-  scannedToken: string,
+  token: string,
 ): Promise<boolean> => {
-  const rawToken = extractQrToken(scannedToken);
-
-  if (!rawToken) return false;
-
   const [revokedCount] = await TicketQrToken.update(
     { revokedAt: new Date() },
     {
       where: {
-        tokenHash: hashQrToken(rawToken),
+        tokenHash: hashQrToken(token),
         revokedAt: {
           [Op.is]: null,
         },
@@ -186,8 +167,9 @@ const revokeTicketQrTokenByToken = async (
 const issueTicketQrToken = async (
   ticketType: TicketType,
   ticketId: string,
+  options: QrTokenOptions = {},
 ): Promise<IssuedQrToken> => {
-  const existing = await findActiveTicketQrToken(ticketType, ticketId);
+  const existing = await findActiveTicketQrToken(ticketType, ticketId, options);
 
   if (existing) {
     const rawToken = decryptQrToken(existing);
@@ -209,7 +191,7 @@ const issueTicketQrToken = async (
     tokenHash: hashQrToken(rawToken),
     ...encryptQrToken(rawToken),
     revokedAt: null,
-  });
+  }, options);
 
   return {
     qrPayload: buildQrPayload(rawToken),
@@ -231,7 +213,6 @@ const getTicketQrPayload = async (
 
 export {
   buildQrPayload,
-  extractQrToken,
   findActiveTicketQrToken,
   findActiveTicketQrTokenByToken,
   getTicketQrPayload,
