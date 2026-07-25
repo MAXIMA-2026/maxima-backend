@@ -27,19 +27,16 @@ type QrTokenOptions = {
 
 const QR_PREFIX = "MAXIMA2026:v1:";
 
-const getQrSecret = (): string =>
-  process.env.QR_SECRET;
+const getQrSecret = (): string => process.env.QR_SECRET;
 
 const getEncryptionKey = (): Buffer => {
-  const source =
-    process.env.QR_ENCRYPTION_KEY;
+  const source = process.env.QR_ENCRYPTION_KEY;
 
   return crypto.createHash("sha256").update(source).digest();
 };
 
 const buildQrPayload = (rawToken: string): string => {
-  const adminFrontendUrl =
-    process.env.ADMIN_FRONTEND_URL;
+  const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL;
   const normalizedBaseUrl = adminFrontendUrl.replace(/\/+$/, "");
 
   return `${normalizedBaseUrl}/scanner?t=${encodeURIComponent(rawToken)}`;
