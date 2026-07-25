@@ -2,11 +2,8 @@ import crypto from "node:crypto";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { TokenPayload } from "../modules/auth/auth.types.js";
 
-const ACCESS_TOKEN_SECRET =
-  (process.env.ACCESS_TOKEN_SECRET as string) || "default_access_token_secret";
-const REFRESH_TOKEN_SECRET =
-  (process.env.REFRESH_TOKEN_SECRET as string) ||
-  "default_refresh_token_secret";
+const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET as string;
+const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET as string;
 const ACCESS_TOKEN_EXPIRES_IN = (process.env.ACCESS_TOKEN_EXPIRES_IN ??
   "15m") as unknown as NonNullable<SignOptions["expiresIn"]>;
 const REFRESH_TOKEN_EXPIRES_IN = (process.env.REFRESH_TOKEN_EXPIRES_IN ??
