@@ -1,17 +1,30 @@
 export const DIVISIONS = {
-  Admiral: "Admiral", //BPH
-  Navigator: "Navigator", //ACARA
-  Anchorhold: "Anchorhold", //PERLENGKAPAN
-  Signalflare: "Signalflare", //PUBLIKASI
-  Flagman: "Flagman", //DEKORASI
-  Sentinel: "Sentinel", //KEAMANAN
-  Dockmaster: "Dockmaster", //REGISTRASI
-  Chronomast: "Chronomast", //DOKUMENTASI
-  Treasurehold: "Treasurehold", //FRESH MONEY
-  Beaconlight: "Beaconlight", //MEDIA PARTNER
-  Helmsman: "Helmsman", //WEBSITE
-  Coffer: "Coffer", //SPONSOR
-  Chartwork: "Chartwork", //CHARTWORK
+  /** BPH */
+  Admiral: "Admiral",
+  /** Acara */
+  Navigator: "Navigator",
+  /** Perlengkapan */
+  Anchorhold: "Anchorhold",
+  /** Publikasi */
+  Signalflare: "Signalflare",
+  /** Dekorasi */
+  Flagman: "Flagman",
+  /** Keamanan */
+  Sentinel: "Sentinel",
+  /** Registrasi */
+  Dockmaster: "Dockmaster",
+  /** Dokumentasi */
+  Chronomast: "Chronomast",
+  /** Fresh Money */
+  Treasurehold: "Treasurehold",
+  /** Media Partner */
+  Beaconlight: "Beaconlight",
+  /** Website */
+  Helmsman: "Helmsman",
+  /** Sponsor */
+  Coffer: "Coffer",
+  /** Chartwork */
+  Chartwork: "Chartwork",
 } as const;
 
 export type Division = (typeof DIVISIONS)[keyof typeof DIVISIONS];
