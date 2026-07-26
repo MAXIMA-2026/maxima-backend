@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Op } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 import TicketQrToken from "../../../models/ticketqrtoken.model.js";
 
 const TICKET_TYPES = {
@@ -21,25 +21,22 @@ type IssuedQrToken = {
   tokenRecord: TicketQrToken;
 };
 
+type QrTokenOptions = {
+  transaction?: Transaction;
+};
+
 const QR_PREFIX = "MAXIMA2026:v1:";
 
-const getQrSecret = (): string =>
-  process.env.QR_SECRET ??
-  process.env.ACCESS_TOKEN_SECRET ??
-  "default_qr_secret_for_development";
+const getQrSecret = (): string => process.env.QR_SECRET;
 
 const getEncryptionKey = (): Buffer => {
-  const source =
-    process.env.QR_ENCRYPTION_KEY ??
-    process.env.QR_SECRET ??
-    "default_qr_encryption_key_for_development";
+  const source = process.env.QR_ENCRYPTION_KEY;
 
   return crypto.createHash("sha256").update(source).digest();
 };
 
 const buildQrPayload = (rawToken: string): string => {
-  const adminFrontendUrl =
-    process.env.ADMIN_FRONTEND_URL ?? "http://localhost:5173";
+  const adminFrontendUrl = process.env.ADMIN_FRONTEND_URL;
   const normalizedBaseUrl = adminFrontendUrl.replace(/\/+$/, "");
 
   return `${normalizedBaseUrl}/scanner?t=${encodeURIComponent(rawToken)}`;
@@ -104,6 +101,7 @@ const extractQrToken = (value: string): string => {
 const findActiveTicketQrToken = async (
   ticketType: TicketType,
   ticketId: string,
+  options: QrTokenOptions = {},
 ): Promise<TicketQrToken | null> => {
   const ticketWhere =
     ticketType === TICKET_TYPES.internal
@@ -117,6 +115,7 @@ const findActiveTicketQrToken = async (
         [Op.is]: null,
       },
     },
+    transaction: options.transaction,
   });
 };
 
@@ -186,8 +185,9 @@ const revokeTicketQrTokenByToken = async (
 const issueTicketQrToken = async (
   ticketType: TicketType,
   ticketId: string,
+  options: QrTokenOptions = {},
 ): Promise<IssuedQrToken> => {
-  const existing = await findActiveTicketQrToken(ticketType, ticketId);
+  const existing = await findActiveTicketQrToken(ticketType, ticketId, options);
 
   if (existing) {
     const rawToken = decryptQrToken(existing);
@@ -204,12 +204,15 @@ const issueTicketQrToken = async (
       ? { ticketExternalId: null, ticketInternalId: ticketId }
       : { ticketExternalId: ticketId, ticketInternalId: null };
 
-  const tokenRecord = await TicketQrToken.create({
-    ...ticketIds,
-    tokenHash: hashQrToken(rawToken),
-    ...encryptQrToken(rawToken),
-    revokedAt: null,
-  });
+  const tokenRecord = await TicketQrToken.create(
+    {
+      ...ticketIds,
+      tokenHash: hashQrToken(rawToken),
+      ...encryptQrToken(rawToken),
+      revokedAt: null,
+    },
+    options,
+  );
 
   return {
     qrPayload: buildQrPayload(rawToken),

@@ -39,11 +39,11 @@ merchant approval.
 
 All scripts follow the same convention:
 
-| Exit | Meaning |
-| --- | --- |
-| `0` | Success. For verifiers: signature valid. For signers: signature emitted on stdout. For replay: HTTP 2xx received (or dry-run completed). |
-| `1` | Behavioral failure. Signature mismatch (verify_snap_signature.sh), invalid signature (verify_bisnap_notification.py), or non-2xx HTTP (replay_snap_webhook.sh). |
-| `2` | Bad input. Missing required arg/env, file not found, malformed JSON, sandbox-key safety refusal, unknown flag, or any other operator-correctable mistake. |
+| Exit | Meaning                                                                                                                                                         |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Success. For verifiers: signature valid. For signers: signature emitted on stdout. For replay: HTTP 2xx received (or dry-run completed).                        |
+| `1`  | Behavioral failure. Signature mismatch (verify_snap_signature.sh), invalid signature (verify_bisnap_notification.py), or non-2xx HTTP (replay_snap_webhook.sh). |
+| `2`  | Bad input. Missing required arg/env, file not found, malformed JSON, sandbox-key safety refusal, unknown flag, or any other operator-correctable mistake.       |
 
 Use this contract when wiring scripts into CI checks or pre-commit hooks.
 
@@ -65,17 +65,17 @@ We do not recommend installing it system-wide.
 
 ## Inventory
 
-| Script | Purpose | Algorithm anchor |
-| --- | --- | --- |
-| `verify_snap_signature.sh` | Verify Snap / Core API notification signature | `SHA-512(order_id + status_code + gross_amount + serverKey)` |
-| `replay_snap_webhook.sh` | Build, sign, and POST a Snap notification to a local handler | Same SHA-512 rule above |
-| `sign_bisnap_transaction.py` | Compute BI-SNAP transactional `X-SIGNATURE` | HMAC-SHA512 base64 over `method:path:accessToken:bodyHashHex:timestamp` |
-| `sign_bisnap_access_token.py` | Compute BI-SNAP access-token `X-SIGNATURE` | RSA-SHA256 base64 over `clientId|timestamp` |
-| `verify_bisnap_notification.py` | Verify a BI-SNAP notification signature | RSA-SHA256 verify over `POST:path:bodyHashHex:timestamp` |
-| `dry_run_bisnap_sign.py` | Print every artifact (body hash, string-to-sign, headers) that a BI-SNAP request would carry, with secrets redacted | All of the above |
-| `format_partner_service_id.sh` | Format `partnerServiceId` to the 8-char left-space-padded shape | Padding rule from current Midtrans VA docs |
-| `bisnap_timestamp.py` | Emit an Asia/Jakarta `YYYY-MM-DDTHH:MM:SS+07:00` timestamp | Required by every BI-SNAP request |
-| `print_midtrans_webhook_ips.sh` | Print Midtrans notification source IPs/CIDRs for inbound firewall/WAF allowlists (production / sandbox plus legacy; labeled / nginx / csv) | Sourced from current Midtrans IP address docs; verify before applying |
+| Script                          | Purpose                                                                                                                                    | Algorithm anchor                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ---------- |
+| `verify_snap_signature.sh`      | Verify Snap / Core API notification signature                                                                                              | `SHA-512(order_id + status_code + gross_amount + serverKey)`            |
+| `replay_snap_webhook.sh`        | Build, sign, and POST a Snap notification to a local handler                                                                               | Same SHA-512 rule above                                                 |
+| `sign_bisnap_transaction.py`    | Compute BI-SNAP transactional `X-SIGNATURE`                                                                                                | HMAC-SHA512 base64 over `method:path:accessToken:bodyHashHex:timestamp` |
+| `sign_bisnap_access_token.py`   | Compute BI-SNAP access-token `X-SIGNATURE`                                                                                                 | RSA-SHA256 base64 over `clientId                                        | timestamp` |
+| `verify_bisnap_notification.py` | Verify a BI-SNAP notification signature                                                                                                    | RSA-SHA256 verify over `POST:path:bodyHashHex:timestamp`                |
+| `dry_run_bisnap_sign.py`        | Print every artifact (body hash, string-to-sign, headers) that a BI-SNAP request would carry, with secrets redacted                        | All of the above                                                        |
+| `format_partner_service_id.sh`  | Format `partnerServiceId` to the 8-char left-space-padded shape                                                                            | Padding rule from current Midtrans VA docs                              |
+| `bisnap_timestamp.py`           | Emit an Asia/Jakarta `YYYY-MM-DDTHH:MM:SS+07:00` timestamp                                                                                 | Required by every BI-SNAP request                                       |
+| `print_midtrans_webhook_ips.sh` | Print Midtrans notification source IPs/CIDRs for inbound firewall/WAF allowlists (production / sandbox plus legacy; labeled / nginx / csv) | Sourced from current Midtrans IP address docs; verify before applying   |
 
 ## Typical use cases
 

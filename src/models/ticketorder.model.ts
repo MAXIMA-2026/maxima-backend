@@ -63,6 +63,10 @@ class TicketOrderModel extends Model<
   @Column(DataType.INTEGER)
   declare grossAmountIdr: number;
 
+  @AllowNull(true)
+  @Column(DataType.STRING)
+  declare referralCode: CreationOptional<string | null>;
+
   @Unique
   @AllowNull(false)
   @Column(DataType.STRING)

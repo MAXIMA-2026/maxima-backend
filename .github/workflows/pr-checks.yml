@@ -121,3 +121,41 @@ jobs:
           git add -A
           git commit -m "chore: apply formatting fixes"
           git push origin "HEAD:${PR_BRANCH}"
+
+  notify-discord:
+    name: Notify Discord
+    needs: ci
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send PR CI result to Discord
+        env:
+          CI_RESULT: ${{ needs.ci.result }}
+          DISCORD_WEBHOOK_PR_CI: ${{ secrets.DISCORD_WEBHOOK_PR_CI }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_PR_CI" ]; then
+            echo "DISCORD_WEBHOOK_PR_CI is not configured; skipping notification."
+            exit 0
+          fi
+
+          if [ "$CI_RESULT" = "success" ]; then
+            MESSAGE="ok cool, lgtm"
+          else
+            MESSAGE="DUMBFUCK, YOU GOT SOMETHING WRONG"
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg message "$MESSAGE" \
+            --arg result "$CI_RESULT" \
+            --arg number "$PR_NUMBER" \
+            --arg title "$PR_TITLE" \
+            --arg url "$PR_URL" \
+            '{content: ("**" + $message + "**\nPR CI: " + ($result | ascii_upcase) + "\nPR #" + $number + ": " + $title + "\n" + $url)}')
+
+          curl --fail-with-body --retry 3 --retry-delay 2 \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$DISCORD_WEBHOOK_PR_CI"

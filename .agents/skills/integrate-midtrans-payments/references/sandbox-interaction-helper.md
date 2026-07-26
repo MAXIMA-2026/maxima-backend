@@ -243,15 +243,15 @@ Sandbox result:
 
 The skill bundles deterministic helpers under `scripts/` and redacted webhook shapes under `assets/fixtures/`. Use the script that matches the failure you are diagnosing, not all of them.
 
-| When | Use |
-| --- | --- |
-| Verify a Snap notification signature against a bundled payload | `MIDTRANS_SERVER_KEY=SB-Mid-server-test scripts/verify_snap_signature.sh --payload assets/fixtures/snap-notification-settlement.json` |
-| Replay a Snap notification against the merchant's local webhook | `scripts/replay_snap_webhook.sh --target-url http://localhost:3000/api/payment/webhook --fixture assets/fixtures/snap-notification-settlement.json` |
-| Compute the BI-SNAP transactional `X-SIGNATURE` for a request body | `scripts/sign_bisnap_transaction.py --method POST --path /v1.0/qr/qr-mpm-generate --body-file body.json` |
-| Compute the BI-SNAP access-token `X-SIGNATURE` (asymmetric) | `scripts/sign_bisnap_access_token.py` |
-| Verify a BI-SNAP notification signature | `scripts/verify_bisnap_notification.py --path /api/bisnap/notify --timestamp ... --signature ... --body-file payload.json` |
-| Compare every BI-SNAP artifact (body hash, headers, signature) without sending | `scripts/dry_run_bisnap_sign.py --method POST --path /v1.0/... --body-file body.json` |
-| Format `partnerServiceId` for VA payloads | `scripts/format_partner_service_id.sh 12345` |
-| Emit a BI-SNAP-compatible Asia/Jakarta ISO-8601 timestamp | `scripts/bisnap_timestamp.py` |
+| When                                                                           | Use                                                                                                                                                 |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verify a Snap notification signature against a bundled payload                 | `MIDTRANS_SERVER_KEY=SB-Mid-server-test scripts/verify_snap_signature.sh --payload assets/fixtures/snap-notification-settlement.json`               |
+| Replay a Snap notification against the merchant's local webhook                | `scripts/replay_snap_webhook.sh --target-url http://localhost:3000/api/payment/webhook --fixture assets/fixtures/snap-notification-settlement.json` |
+| Compute the BI-SNAP transactional `X-SIGNATURE` for a request body             | `scripts/sign_bisnap_transaction.py --method POST --path /v1.0/qr/qr-mpm-generate --body-file body.json`                                            |
+| Compute the BI-SNAP access-token `X-SIGNATURE` (asymmetric)                    | `scripts/sign_bisnap_access_token.py`                                                                                                               |
+| Verify a BI-SNAP notification signature                                        | `scripts/verify_bisnap_notification.py --path /api/bisnap/notify --timestamp ... --signature ... --body-file payload.json`                          |
+| Compare every BI-SNAP artifact (body hash, headers, signature) without sending | `scripts/dry_run_bisnap_sign.py --method POST --path /v1.0/... --body-file body.json`                                                               |
+| Format `partnerServiceId` for VA payloads                                      | `scripts/format_partner_service_id.sh 12345`                                                                                                        |
+| Emit a BI-SNAP-compatible Asia/Jakarta ISO-8601 timestamp                      | `scripts/bisnap_timestamp.py`                                                                                                                       |
 
 Scripts that accept `MIDTRANS_SERVER_KEY` refuse production-looking keys unless `--allow-production` is passed. The bundled Snap fixtures are signed with `SB-Mid-server-test` for deterministic local checks; regenerate signatures with the merchant's sandbox key before replaying against real handlers. Redact secrets in any debug output. Read [scripts/README.md](../scripts/README.md) for the full safety model before running anything with real credentials.

@@ -14,6 +14,7 @@ import {
   type MidtransResponse,
 } from "../../midtrans/midtrans.client.js";
 import { mapTransactionStatus } from "../../midtrans/midtrans.status.js";
+import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
 import type { ResyncSummary, TicketOrderResponse } from "./order.types.js";
 
 interface CreatePendingOrderInput {
@@ -21,6 +22,7 @@ interface CreatePendingOrderInput {
   quantity: number;
   unitPriceIdr: number;
   expiresAt: Date;
+  referralCode: string | null;
 }
 
 interface ApplyPaymentResultInput {
@@ -73,6 +75,7 @@ const toTicketOrderResponse = (
   quantity: order.quantity,
   unitPriceIdr: order.unitPriceIdr,
   grossAmountIdr: order.grossAmountIdr,
+  referralCode: order.referralCode ?? null,
   midtransOrderId: order.midtransOrderId,
   status: order.status,
   snapToken: order.snapToken ?? null,
@@ -129,6 +132,7 @@ const createPendingTicketOrder = async (
         quantity: input.quantity,
         unitPriceIdr: input.unitPriceIdr,
         grossAmountIdr: input.unitPriceIdr * input.quantity,
+        referralCode: input.referralCode,
         midtransOrderId: `EXT-${id}`,
         status: "pending",
         expiresAt: input.expiresAt,
@@ -263,7 +267,7 @@ const materializePaidTickets = async (
     return;
   }
 
-  await TicketExternal.bulkCreate(
+  const tickets = await TicketExternal.bulkCreate(
     Array.from({ length: order.quantity }, () => ({
       externalUserId: order.externalUserId,
       ticketOrderId: order.id,
@@ -273,6 +277,12 @@ const materializePaidTickets = async (
       paidAt,
     })),
     { transaction },
+  );
+
+  await Promise.all(
+    tickets.map((ticket) =>
+      issueTicketQrToken(TICKET_TYPES.external, ticket.id, { transaction }),
+    ),
   );
 };
 

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import ExternalUserModel from "../../../models/externaluser.model.js";
+import PanitiaUserModel from "../../../models/panitiauser.model.js";
 import {
   createSnapTransaction,
   formatMidtransTimestamp,
@@ -27,6 +28,13 @@ const idParamSchema = z.object({
 
 const createOrderSchema = z.object({
   quantity: z.number().int("Quantity must be an integer."),
+  referralCode: z
+    .preprocess((value) => {
+      if (typeof value !== "string") return value;
+      const normalized = value.trim().toLowerCase();
+      return normalized || undefined;
+    }, z.string().optional())
+    .optional(),
 });
 
 const listOrdersQuerySchema = z.object({
@@ -75,6 +83,15 @@ const getTicketOrderConfig = () => ({
 
 type TicketOrderConfig = ReturnType<typeof getTicketOrderConfig>;
 
+class InvalidReferralCodeError extends Error {
+  constructor() {
+    super(
+      "Referral code was not found. Please check the code or leave it blank.",
+    );
+    this.name = "InvalidReferralCodeError";
+  }
+}
+
 const assertAuthenticatedUser = (
   req: Request,
 ): NonNullable<Request["user"]> => {
@@ -84,11 +101,25 @@ const assertAuthenticatedUser = (
   return req.user;
 };
 
+const validateReferralCode = async (
+  referralCode?: string,
+): Promise<string | null> => {
+  if (!referralCode) return null;
+
+  const panitia = await PanitiaUserModel.findOne({ where: { referralCode } });
+  if (!panitia) {
+    throw new InvalidReferralCodeError();
+  }
+
+  return panitia.referralCode;
+};
+
 const createSnapBackedTicketOrder = async (
   externalUserId: string,
   buyer: ExternalUserModel,
   quantity: number,
   config: TicketOrderConfig,
+  referralCode: string | null,
 ) => {
   let orderIdForFailure: string | null = null;
 
@@ -99,6 +130,7 @@ const createSnapBackedTicketOrder = async (
       quantity,
       unitPriceIdr: config.unitPriceIdr,
       expiresAt,
+      referralCode,
     });
     orderIdForFailure = order.id;
 
@@ -186,6 +218,10 @@ const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    const referralCode = await validateReferralCode(
+      validationResult.data.referralCode,
+    );
+
     const buyer = await ExternalUserModel.findByPk(user.id);
     if (!buyer) {
       res.status(404).json({ message: "External user not found." });
@@ -197,6 +233,7 @@ const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
       buyer,
       quantity,
       config,
+      referralCode,
     );
 
     res.status(201).json(toTicketOrderResponse(updated));
@@ -225,6 +262,10 @@ const postTicketOrderCancelAndReplace = async (
       });
       return;
     }
+
+    const referralCode = await validateReferralCode(
+      validationResult.data.referralCode,
+    );
 
     const order = await findTicketOrderById(id);
     if (!order) {
@@ -269,9 +310,14 @@ const postTicketOrderCancelAndReplace = async (
       buyer,
       quantity,
       config,
+      referralCode,
     );
     res.status(201).json(toTicketOrderResponse(replacement));
   } catch (error) {
+    if (error instanceof InvalidReferralCodeError) {
+      res.status(400).json({ message: error.message });
+      return;
+    }
     if (error instanceof z.ZodError) {
       res.status(400).json({ message: getValidationMessage(error) });
       return;

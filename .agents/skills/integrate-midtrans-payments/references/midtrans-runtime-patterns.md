@@ -4,12 +4,12 @@ Start every task by checking `https://docs.midtrans.com/llms.txt`, then load the
 
 ## Product Split
 
-| Need | Usual product | Notes |
-| --- | --- | --- |
-| Hosted checkout with broad method coverage | Snap | Backend creates token/redirect URL; customer chooses method in Midtrans UI. |
-| Custom card, bank transfer, e-money, or direct API payment | Core API | Use backend Basic Auth. Check PCI and 3DS/card requirements. |
-| SNAP-standard custom QRIS, VA, Direct Debit, tokenized GoPay | BI-SNAP | Requires B2B access token, request signing, callbacks, and product activation. |
-| Dashboard/no-code invoice | Payment Link/Invoicing | Prefer when merchant has no app-owned checkout. |
+| Need                                                         | Usual product          | Notes                                                                          |
+| ------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------ |
+| Hosted checkout with broad method coverage                   | Snap                   | Backend creates token/redirect URL; customer chooses method in Midtrans UI.    |
+| Custom card, bank transfer, e-money, or direct API payment   | Core API               | Use backend Basic Auth. Check PCI and 3DS/card requirements.                   |
+| SNAP-standard custom QRIS, VA, Direct Debit, tokenized GoPay | BI-SNAP                | Requires B2B access token, request signing, callbacks, and product activation. |
+| Dashboard/no-code invoice                                    | Payment Link/Invoicing | Prefer when merchant has no app-owned checkout.                                |
 
 ## Snap And Core API
 

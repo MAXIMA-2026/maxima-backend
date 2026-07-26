@@ -19,11 +19,11 @@ Before building refund code, complete [merchant-readiness-preflight.md](merchant
 
 ## Three Refund Surfaces
 
-| Surface | Endpoint | Use when |
-| --- | --- | --- |
-| Async refund | `POST {host}/v2/{order_id}/refund` | Card refunds and any method current docs explicitly route through async refund; result returned via webhook |
-| Direct refund | `POST {host}/v2/{order_id}/refund/online/direct` | GoPay, QRIS, immediate-refund e-wallets; synchronous result |
-| BI-SNAP refund | `POST {host}/v1.0/debit/refund` | BI-SNAP Direct Debit, GoPay tokenization, QRIS MPM via BI-SNAP |
+| Surface        | Endpoint                                         | Use when                                                                                                    |
+| -------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Async refund   | `POST {host}/v2/{order_id}/refund`               | Card refunds and any method current docs explicitly route through async refund; result returned via webhook |
+| Direct refund  | `POST {host}/v2/{order_id}/refund/online/direct` | GoPay, QRIS, immediate-refund e-wallets; synchronous result                                                 |
+| BI-SNAP refund | `POST {host}/v1.0/debit/refund`                  | BI-SNAP Direct Debit, GoPay tokenization, QRIS MPM via BI-SNAP                                              |
 
 The three are not interchangeable. Pick based on the original payment's product:
 
@@ -85,15 +85,15 @@ Sign the request body with the BI-SNAP transactional HMAC helper (`scripts/sign_
 
 ## Refund State Transitions
 
-| From | To | Allowed |
-| --- | --- | --- |
-| `settlement` | `refund` | ✓ Full refund |
-| `settlement` | `partial_refund` | ✓ Partial refund |
-| `partial_refund` | `partial_refund` | ✓ Additional partial refund up to remaining balance |
-| `partial_refund` | `refund` | ✓ Final partial refund equal to remaining balance |
-| `capture` | `cancel` / void | Use the cancellation/void path unless current docs and method support explicitly allow refund |
-| `pending` | `refund` | ✗ Cancel the transaction instead |
-| `expire` / `deny` / `cancel` | any refund | ✗ No funds to return |
+| From                         | To               | Allowed                                                                                       |
+| ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `settlement`                 | `refund`         | ✓ Full refund                                                                                 |
+| `settlement`                 | `partial_refund` | ✓ Partial refund                                                                              |
+| `partial_refund`             | `partial_refund` | ✓ Additional partial refund up to remaining balance                                           |
+| `partial_refund`             | `refund`         | ✓ Final partial refund equal to remaining balance                                             |
+| `capture`                    | `cancel` / void  | Use the cancellation/void path unless current docs and method support explicitly allow refund |
+| `pending`                    | `refund`         | ✗ Cancel the transaction instead                                                              |
+| `expire` / `deny` / `cancel` | any refund       | ✗ No funds to return                                                                          |
 
 The skill must enforce: refund only against orders that reached `settlement` or an accepted `partial_refund` state. Treat `capture` as a cancel/void path unless current docs and method-specific support explicitly say refund is valid. The local order must already be paid or fulfilled.
 
@@ -111,13 +111,13 @@ Persist on the local order:
 
 ## Per-Method Refund Windows
 
-| Method | Refund window | Notes |
-| --- | --- | --- |
-| Card (Visa/Master/JCB) | Up to 6 months typical; varies by issuer/acquirer | Same-day capture may void instead of refund |
-| GoPay / e-wallet | Provider-specific; GoPay commonly up to 45 days after settlement | Use direct refund or product-specific API when supported |
-| QRIS | Provider/acquirer-specific; on-us and off-us windows can differ | Use BI-SNAP refund or direct refund depending on charge product and acquirer support |
-| Bank Transfer VA | Not supported through Midtrans refund API in current docs | Use merchant-side manual resolution; do not call refund endpoints |
-| OTC (Alfamart/Indomaret) | Not supported through Midtrans refund API in current docs | Confirm the merchant's manual customer-resolution process |
+| Method                   | Refund window                                                    | Notes                                                                                |
+| ------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Card (Visa/Master/JCB)   | Up to 6 months typical; varies by issuer/acquirer                | Same-day capture may void instead of refund                                          |
+| GoPay / e-wallet         | Provider-specific; GoPay commonly up to 45 days after settlement | Use direct refund or product-specific API when supported                             |
+| QRIS                     | Provider/acquirer-specific; on-us and off-us windows can differ  | Use BI-SNAP refund or direct refund depending on charge product and acquirer support |
+| Bank Transfer VA         | Not supported through Midtrans refund API in current docs        | Use merchant-side manual resolution; do not call refund endpoints                    |
+| OTC (Alfamart/Indomaret) | Not supported through Midtrans refund API in current docs        | Confirm the merchant's manual customer-resolution process                            |
 
 Surface non-refundable methods in the admin UI **before** the refund action — letting the operator click "refund" on an unsupported method is bad UX and a support load driver.
 

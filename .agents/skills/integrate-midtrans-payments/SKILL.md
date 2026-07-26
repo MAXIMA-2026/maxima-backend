@@ -71,22 +71,22 @@ Precedence: live docs.midtrans.com content wins over this skill for endpoints, p
 
 Load only the references relevant to the merchant's request:
 
-| Merchant request or symptom | Read |
-| --- | --- |
-| Any new Midtrans implementation, migration, or verification request | [merchant-readiness-preflight.md](references/merchant-readiness-preflight.md) and [project-adaptation.md](references/project-adaptation.md) |
-| Unsure whether to use Snap, Core API, BI-SNAP, Payment Link, or a hybrid | [merchant-decision-tree.md](references/merchant-decision-tree.md) |
-| Snap-only hosted checkout, Snap popup/redirect/embed, Snap webhook or status bugs | [snap-checkout.md](references/snap-checkout.md) |
-| Mobile apps/WebView/deeplinks | [mobile-sdk.md](references/mobile-sdk.md) |
-| BI-SNAP QRIS, VA, one-time Direct Debit, signatures, access tokens, notification dispatcher | [bisnap-core.md](references/bisnap-core.md) |
-| GoPay linking, tokenized wallet, GoPayLater, Binding Inquiry, account unlinking | [gopay-tokenization.md](references/gopay-tokenization.md) |
-| Payment Link via API or dashboard, invoice/chat collection, social commerce, no-code link sharing | [payment-links.md](references/payment-links.md) |
-| Subscription API, recurring card billing, saved-token recurring charges, recurring notification routing | [subscriptions.md](references/subscriptions.md) |
-| Classic Core API card/3DS/one-click/installment, OTC (Alfamart/Indomaret), legacy VA | [core-api-classic.md](references/core-api-classic.md) |
-| Cross-product runtime patterns and gotchas not covered above | [midtrans-runtime-patterns.md](references/midtrans-runtime-patterns.md) and current docs |
-| Issuing refunds (full or partial), `refund_key`/`partnerRefundNo` idempotency, BI-SNAP refund, refund webhook handling | [refund-operations.md](references/refund-operations.md) |
-| Sandbox/live cutover, callbacks, logging, secrets, smoke tests, production readiness | [operations-and-go-live.md](references/operations-and-go-live.md) |
-| Sandbox interaction, smoke tests, webhook replay, status polling, BI-SNAP signing dry-runs, credential-safe test commands | [sandbox-interaction-helper.md](references/sandbox-interaction-helper.md) and [scripts/README.md](scripts/README.md) |
-| Improving this skill or checking whether an agent follows it correctly | [evaluation-prompts.md](references/evaluation-prompts.md) and [evaluations.json](evaluations.json) |
+| Merchant request or symptom                                                                                               | Read                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any new Midtrans implementation, migration, or verification request                                                       | [merchant-readiness-preflight.md](references/merchant-readiness-preflight.md) and [project-adaptation.md](references/project-adaptation.md) |
+| Unsure whether to use Snap, Core API, BI-SNAP, Payment Link, or a hybrid                                                  | [merchant-decision-tree.md](references/merchant-decision-tree.md)                                                                           |
+| Snap-only hosted checkout, Snap popup/redirect/embed, Snap webhook or status bugs                                         | [snap-checkout.md](references/snap-checkout.md)                                                                                             |
+| Mobile apps/WebView/deeplinks                                                                                             | [mobile-sdk.md](references/mobile-sdk.md)                                                                                                   |
+| BI-SNAP QRIS, VA, one-time Direct Debit, signatures, access tokens, notification dispatcher                               | [bisnap-core.md](references/bisnap-core.md)                                                                                                 |
+| GoPay linking, tokenized wallet, GoPayLater, Binding Inquiry, account unlinking                                           | [gopay-tokenization.md](references/gopay-tokenization.md)                                                                                   |
+| Payment Link via API or dashboard, invoice/chat collection, social commerce, no-code link sharing                         | [payment-links.md](references/payment-links.md)                                                                                             |
+| Subscription API, recurring card billing, saved-token recurring charges, recurring notification routing                   | [subscriptions.md](references/subscriptions.md)                                                                                             |
+| Classic Core API card/3DS/one-click/installment, OTC (Alfamart/Indomaret), legacy VA                                      | [core-api-classic.md](references/core-api-classic.md)                                                                                       |
+| Cross-product runtime patterns and gotchas not covered above                                                              | [midtrans-runtime-patterns.md](references/midtrans-runtime-patterns.md) and current docs                                                    |
+| Issuing refunds (full or partial), `refund_key`/`partnerRefundNo` idempotency, BI-SNAP refund, refund webhook handling    | [refund-operations.md](references/refund-operations.md)                                                                                     |
+| Sandbox/live cutover, callbacks, logging, secrets, smoke tests, production readiness                                      | [operations-and-go-live.md](references/operations-and-go-live.md)                                                                           |
+| Sandbox interaction, smoke tests, webhook replay, status polling, BI-SNAP signing dry-runs, credential-safe test commands | [sandbox-interaction-helper.md](references/sandbox-interaction-helper.md) and [scripts/README.md](scripts/README.md)                        |
+| Improving this skill or checking whether an agent follows it correctly                                                    | [evaluation-prompts.md](references/evaluation-prompts.md) and [evaluations.json](evaluations.json)                                          |
 
 ## Critical Pairing Rules
 
