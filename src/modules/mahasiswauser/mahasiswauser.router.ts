@@ -7,13 +7,16 @@ import {
   postMahasiswaUser,
 } from "./mahasiswauser.handler.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import authorize, { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
+import { DIVISIONS } from "../../constants/division.constants.js";
 
 const mahasiswaUserRouter = express.Router();
 
-mahasiswaUserRouter.get("/", authenticate, listMahasiswaUsers);
-mahasiswaUserRouter.get("/:id", authenticate, getMahasiswaUser);
 mahasiswaUserRouter.post("/", postMahasiswaUser);
-mahasiswaUserRouter.patch("/:id", authenticate, patchMahasiswaUser);
-mahasiswaUserRouter.delete("/:id", authenticate, deleteMahasiswaUser);
+mahasiswaUserRouter.use(authenticate, authorize("panitia"))
+mahasiswaUserRouter.get("/", listMahasiswaUsers);
+mahasiswaUserRouter.get("/:id", getMahasiswaUser);
+mahasiswaUserRouter.patch("/:id", authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]), patchMahasiswaUser);
+mahasiswaUserRouter.delete("/:id", authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),deleteMahasiswaUser);
 
 export default mahasiswaUserRouter;

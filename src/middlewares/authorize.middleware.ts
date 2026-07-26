@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import type { Role } from "../modules/auth/auth.types.js";
-import { Division, DIVISIONS } from "../constants/division.constants.js";
+import { Division } from "../constants/division.constants.js";
 import { findPanitiaUserById } from "../modules/panitiauser/panitiauser.repo.js";
 
     /**

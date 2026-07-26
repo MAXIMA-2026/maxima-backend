@@ -8,24 +8,24 @@ import {
   verifyOrganisatorUser,
 } from "./organisatoruser.handler.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import authorize from "../../middlewares/authorize.middleware.js";
+import authorize, { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
+import { DIVISIONS } from "../../constants/division.constants.js";
 
 const organisatorUserRouter = express.Router();
 
-organisatorUserRouter.get("/", authenticate, listOrganisatorUsers);
-organisatorUserRouter.get("/:id", authenticate, getOrganisatorUser);
+organisatorUserRouter.use(authenticate)
+organisatorUserRouter.get("/", listOrganisatorUsers);
+organisatorUserRouter.get("/:id", getOrganisatorUser);
 organisatorUserRouter.post("/", postOrganisatorUser);
 organisatorUserRouter.patch(
   "/verify/:id",
-  authenticate,
-  authorize("panitia"),
+  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
   verifyOrganisatorUser,
 );
-organisatorUserRouter.patch("/:id", authenticate, patchOrganisatorUser);
+organisatorUserRouter.patch("/:id", authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),patchOrganisatorUser);
 organisatorUserRouter.delete(
   "/:id",
-  authenticate,
-  authorize("panitia"),
+  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
   deleteOrganisatorUser,
 );
 
