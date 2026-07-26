@@ -13,19 +13,23 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 
 const organisatorUserRouter = express.Router();
 
-organisatorUserRouter.use(authenticate)
+organisatorUserRouter.use(authenticate);
 organisatorUserRouter.get("/", listOrganisatorUsers);
 organisatorUserRouter.get("/:id", getOrganisatorUser);
 organisatorUserRouter.post("/", postOrganisatorUser);
 organisatorUserRouter.patch(
   "/verify/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
   verifyOrganisatorUser,
 );
-organisatorUserRouter.patch("/:id", authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),patchOrganisatorUser);
+organisatorUserRouter.patch(
+  "/:id",
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  patchOrganisatorUser,
+);
 organisatorUserRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
   deleteOrganisatorUser,
 );
 

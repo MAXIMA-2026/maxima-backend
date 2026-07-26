@@ -10,16 +10,16 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 
 const ticketRouter = express.Router();
 
-ticketRouter.use(authenticate)
+ticketRouter.use(authenticate);
 ticketRouter.get("/me", getMyTickets);
 ticketRouter.post(
   "/check-in/verify",
-  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
   verifyTicketByQr,
 );
 ticketRouter.post(
   "/check-in/confirm",
-  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
   confirmTicketByQr,
 );
 

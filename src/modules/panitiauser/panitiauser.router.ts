@@ -14,18 +14,18 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 const panitiaUserRouter = express.Router();
 
 panitiaUserRouter.post("/", postPanitiaUser);
-panitiaUserRouter.use(authenticate)
+panitiaUserRouter.use(authenticate);
 panitiaUserRouter.get("/", listPanitiaUser);
 panitiaUserRouter.get("/:id", getPanitiaUser);
 panitiaUserRouter.patch("/:id", patchPanitiaUser);
 panitiaUserRouter.patch(
   "/verify/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
   verifyPanitiaUser,
 );
 panitiaUserRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster,DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
   deletePanitiaUser,
 );
 

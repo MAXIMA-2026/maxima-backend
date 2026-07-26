@@ -260,7 +260,7 @@ const getMe = async (req: Request, res: Response): Promise<void> => {
     case "organisator": {
       const user = await findUserByRoleAndId(req.user.role, req.user.id);
       if (!user) {
-        res.sendStatus(404)
+        res.sendStatus(404);
         return;
       }
 
