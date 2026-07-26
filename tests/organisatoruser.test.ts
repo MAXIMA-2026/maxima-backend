@@ -174,6 +174,7 @@ describe("Organisator User API", () => {
   it("allows panitia to verify an organisator user", async () => {
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const res = await request(app)
