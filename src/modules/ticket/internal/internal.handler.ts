@@ -7,6 +7,7 @@ import {
   findInternalTicketByPk,
   updateInternalTicket as updateInternalTicketRecord,
 } from "./internal.repo.js";
+import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -63,7 +64,15 @@ const postInternalTicket = async (
     }
 
     const ticket = await createInternalTicketRecord(validationResult.data);
-    res.status(201).json(ticket);
+    const { qrPayload } = await issueTicketQrToken(
+      TICKET_TYPES.internal,
+      ticket.id,
+    );
+
+    res.status(201).json({
+      ...ticket.toJSON(),
+      qrPayload,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });

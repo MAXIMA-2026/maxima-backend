@@ -88,10 +88,10 @@ Account-linking/unlinking notifications should:
 
 ## Debugging Symptoms
 
-| Symptom | Likely cause | Direction |
-| --- | --- | --- |
-| Linked payment says invalid customer token | Wrong/expired customer authorization token, wrong environment, or token not stored from binding | Re-run inquiry, verify env, inspect token persistence. |
-| PayLater visible but charge fails | Merchant/account not activated or no active `PAY_LATER` option | Gate UI by activation plus Binding Inquiry result. |
-| Wallet worked before but now fails | Payment option token changed | Refresh Binding Inquiry immediately before payment. |
-| Relinking same phone fails | Merchant account may need relinking support or local state is inconsistent | Check current docs and Midtrans activation/support notes. |
-| Logs leak auth code or option token | Redaction missing | Add allowlist logging and redact token-like fields. |
+| Symptom                                    | Likely cause                                                                                    | Direction                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Linked payment says invalid customer token | Wrong/expired customer authorization token, wrong environment, or token not stored from binding | Re-run inquiry, verify env, inspect token persistence.    |
+| PayLater visible but charge fails          | Merchant/account not activated or no active `PAY_LATER` option                                  | Gate UI by activation plus Binding Inquiry result.        |
+| Wallet worked before but now fails         | Payment option token changed                                                                    | Refresh Binding Inquiry immediately before payment.       |
+| Relinking same phone fails                 | Merchant account may need relinking support or local state is inconsistent                      | Check current docs and Midtrans activation/support notes. |
+| Logs leak auth code or option token        | Redaction missing                                                                               | Add allowlist logging and redact token-like fields.       |

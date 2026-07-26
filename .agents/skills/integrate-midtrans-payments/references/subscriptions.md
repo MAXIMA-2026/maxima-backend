@@ -20,10 +20,10 @@ Before building subscription code, complete [merchant-readiness-preflight.md](me
 
 Midtrans supports two ways to charge on a schedule. They are not interchangeable; agents must pick one and stick with it.
 
-| Model | Owner | Methods | Use when |
-| --- | --- | --- | --- |
-| **Midtrans-managed Subscription API** | Midtrans schedules and charges | Card, and GoPay only when current docs and merchant activation support it | Merchant wants Midtrans to own the schedule — fewest moving parts |
-| **Merchant-driven recurring** | Merchant cron triggers each charge | Card saved-token recurring, GoPay tokenization, BI-SNAP Direct Debit | Merchant has its own billing engine, dunning, retry policy, or needs non-card recurring |
+| Model                                 | Owner                              | Methods                                                                   | Use when                                                                                |
+| ------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Midtrans-managed Subscription API** | Midtrans schedules and charges     | Card, and GoPay only when current docs and merchant activation support it | Merchant wants Midtrans to own the schedule — fewest moving parts                       |
+| **Merchant-driven recurring**         | Merchant cron triggers each charge | Card saved-token recurring, GoPay tokenization, BI-SNAP Direct Debit      | Merchant has its own billing engine, dunning, retry policy, or needs non-card recurring |
 
 Mixing them — e.g., creating a subscription via Subscription API then also charging the saved card from merchant cron — leads to double charges. Pick one owner.
 
@@ -139,14 +139,14 @@ The skill should:
 
 Subscriptions need a richer state model than one-time payments:
 
-| State | Meaning |
-| --- | --- |
-| `active` | Schedule is running |
-| `pending_first_charge` | Created but `start_time` in future |
-| `inactive` | Disabled by merchant; resumable |
-| `expired` | `max_interval` reached |
-| `cancelled` | Terminal stop |
-| `failed_payment_retry` | Last charge failed; retry pending per `retry_schedule` |
+| State                     | Meaning                                                                 |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `active`                  | Schedule is running                                                     |
+| `pending_first_charge`    | Created but `start_time` in future                                      |
+| `inactive`                | Disabled by merchant; resumable                                         |
+| `expired`                 | `max_interval` reached                                                  |
+| `cancelled`               | Terminal stop                                                           |
+| `failed_payment_retry`    | Last charge failed; retry pending per `retry_schedule`                  |
 | `failed_payment_terminal` | Retries exhausted; subscription paused or cancelled per merchant policy |
 
 Maintain a `charge_attempts[]` ledger keyed on charge `order_id` to reconcile against notifications.

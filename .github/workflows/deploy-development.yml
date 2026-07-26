@@ -65,6 +65,9 @@ jobs:
       REFRESH_TOKEN_EXPIRES_IN: 7d
       COOKIE_SECURE: "false"
       FRONTEND_URL: http://localhost:5173
+      ADMIN_FRONTEND_URL: http://localhost:5174
+      QR_SECRET: ci-qr-secret
+      QR_ENCRYPTION_KEY: ci-qr-encryption-key
       MIDTRANS_SERVER_KEY: ci-midtrans-server-key
       MIDTRANS_CLIENT_KEY: ci-midtrans-client-key
       MIDTRANS_IS_PRODUCTION: "false"

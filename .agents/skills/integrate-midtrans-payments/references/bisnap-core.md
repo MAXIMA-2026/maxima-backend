@@ -82,10 +82,10 @@ Wire new env vars through every environment surface: example env, typed validati
 
 Two distinct hosts are used by BI-SNAP. Verify against current docs because Midtrans can introduce regional or product-specific variants:
 
-| Use | Sandbox | Production |
-| --- | --- | --- |
-| Transactional BI-SNAP APIs (access-token, QRIS, VA, Direct Debit, status, binding, inquiry, unbind) | `https://merchants.sbx.midtrans.com` | `https://merchants.midtrans.com` |
-| GoPay Get Auth Code (account linking only) | `https://merchants-app.sbx.midtrans.com` | `https://merchants-app.midtrans.com` |
+| Use                                                                                                 | Sandbox                                  | Production                           |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------ |
+| Transactional BI-SNAP APIs (access-token, QRIS, VA, Direct Debit, status, binding, inquiry, unbind) | `https://merchants.sbx.midtrans.com`     | `https://merchants.midtrans.com`     |
+| GoPay Get Auth Code (account linking only)                                                          | `https://merchants-app.sbx.midtrans.com` | `https://merchants-app.midtrans.com` |
 
 The `merchants-app` host is only for the Get Auth Code redirect step. Binding, inquiry, unbind, and tokenized Direct Debit return to the regular `merchants` host.
 
@@ -123,14 +123,14 @@ BI-SNAP uses **three independent signature helpers**. Never share one across the
 
 BI-SNAP needs the same explicit local state model as Snap. Look for or create equivalents of:
 
-| Local state | Meaning | Provider action |
-| --- | --- | --- |
-| `selecting_method` | Customer has not requested payment yet | None |
-| `creating_payment` | App has committed to creating a provider attempt | Charge request in flight |
-| `awaiting_payment` | Provider accepted the charge; instructions are live | Notification/status decides final state |
-| `paid` | Verified successful settlement | Fulfill |
-| `failed` / `cancelled` / `expired` | Provider or local timeout ended the attempt | Show retry path |
-| `refunded` / `partially_refunded` | Provider refund event accepted | Reconcile fulfillment/accounting |
+| Local state                        | Meaning                                             | Provider action                         |
+| ---------------------------------- | --------------------------------------------------- | --------------------------------------- |
+| `selecting_method`                 | Customer has not requested payment yet              | None                                    |
+| `creating_payment`                 | App has committed to creating a provider attempt    | Charge request in flight                |
+| `awaiting_payment`                 | Provider accepted the charge; instructions are live | Notification/status decides final state |
+| `paid`                             | Verified successful settlement                      | Fulfill                                 |
+| `failed` / `cancelled` / `expired` | Provider or local timeout ended the attempt         | Show retry path                         |
+| `refunded` / `partially_refunded`  | Provider refund event accepted                      | Reconcile fulfillment/accounting        |
 
 Set `creating_payment` before the provider call so a failed charge never leaves the order in an unidentified state. Persist enough to resume after refresh:
 
@@ -172,12 +172,12 @@ Keep notification and status handling idempotent and monotonic: never let a late
 
 **Header contrast with tokenized Direct Debit**:
 
-| Header | One-time Direct Debit | Tokenized GoPay Direct Debit |
-| --- | --- | --- |
-| `Authorization: Bearer <accessToken>` | ✓ | ✓ |
-| `X-SIGNATURE` (transactional HMAC) | ✓ | ✓ |
-| `Authorization-Customer: Bearer <customer_authorization_token>` | ✗ must be absent | ✓ required |
-| `chargeToken` field in body | access token | customer authorization token |
+| Header                                                          | One-time Direct Debit | Tokenized GoPay Direct Debit |
+| --------------------------------------------------------------- | --------------------- | ---------------------------- |
+| `Authorization: Bearer <accessToken>`                           | ✓                     | ✓                            |
+| `X-SIGNATURE` (transactional HMAC)                              | ✓                     | ✓                            |
+| `Authorization-Customer: Bearer <customer_authorization_token>` | ✗ must be absent      | ✓ required                   |
+| `chargeToken` field in body                                     | access token          | customer authorization token |
 
 Sending `Authorization-Customer` on a one-time charge or omitting it on a tokenized charge causes the provider to reject the request. See [gopay-tokenization.md](gopay-tokenization.md) for the tokenized flow.
 
@@ -185,11 +185,11 @@ Sending `Authorization-Customer` on a one-time charge or omitting it on a tokeni
 
 Each product reports status in a different field and reconciles on a different key. Confirm against current docs, but the shape is:
 
-| Product | Status field in callback | Reconcile by |
-| --- | --- | --- |
-| QRIS MPM | `latestTransactionStatus` | `originalPartnerReferenceNo` (merchant order id) or `originalReferenceNo` (provider ref) |
-| Virtual Account | `additionalInfo.paymentFlagStatus` | `trxId` (merchant order/partner reference) |
-| One-Time Direct Debit | `latestTransactionStatus` | `originalReferenceNo` (provider ref) or `originalPartnerReferenceNo` |
+| Product               | Status field in callback           | Reconcile by                                                                             |
+| --------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| QRIS MPM              | `latestTransactionStatus`          | `originalPartnerReferenceNo` (merchant order id) or `originalReferenceNo` (provider ref) |
+| Virtual Account       | `additionalInfo.paymentFlagStatus` | `trxId` (merchant order/partner reference)                                               |
+| One-Time Direct Debit | `latestTransactionStatus`          | `originalReferenceNo` (provider ref) or `originalPartnerReferenceNo`                     |
 
 Always reconcile on the merchant order id / `trxId` as the primary key, not on the VA number or a display label.
 
@@ -205,11 +205,11 @@ The notification signature is verified over the **exact request path**: `POST:${
 
 Return the **BI-SNAP-standard response envelope per product**, not a generic `200 OK`. Shapes vary by product (confirm against docs), for example:
 
-| Product | Success response | Bad-signature response |
-| --- | --- | --- |
+| Product         | Success response                                                                                           | Bad-signature response |
+| --------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Virtual Account | `2002500` with echoed `virtualAccountData` (`partnerServiceId`, `customerNo`, `virtualAccountNo`, `trxId`) | `4012500` Unauthorized |
-| QRIS MPM | `2005200` | `4015200` Unauthorized |
-| Direct Debit | `2005600` | `4015600` Unauthorized |
+| QRIS MPM        | `2005200`                                                                                                  | `4015200` Unauthorized |
+| Direct Debit    | `2005600`                                                                                                  | `4015600` Unauthorized |
 
 Notification handling must:
 
@@ -234,11 +234,11 @@ Do not copy a status map blindly across products. For each method, load the curr
 
 Illustrative SNAP-standard status codes (confirm per product against current docs):
 
-| Code | Typical meaning | Suggested local status |
-| --- | --- | --- |
-| `00` | Success / paid | `paid` |
-| `01`, `02`, `03` | Initiated / pending / processing | `pending` |
-| `04` | Refund | `refunded` |
+| Code                         | Typical meaning                     | Suggested local status                        |
+| ---------------------------- | ----------------------------------- | --------------------------------------------- |
+| `00`                         | Success / paid                      | `paid`                                        |
+| `01`, `02`, `03`             | Initiated / pending / processing    | `pending`                                     |
+| `04`                         | Refund                              | `refunded`                                    |
 | `05`, `06`, `08`, `09`, `99` | Failed / cancelled / expired / void | `cancelled` (map to your failure terminology) |
 
 Treat any unknown code as non-terminal (`pending`) and reconcile via status lookup rather than guessing.
@@ -254,15 +254,15 @@ Production-learned rule: do not allow late pending/cancelled provider updates to
 
 ## Troubleshooting Matrix
 
-| Symptom | Likely cause | Agent check |
-| --- | --- | --- |
-| 401 on access token | Wrong access-token string-to-sign, wrong or invalid private key, or timestamp timezone drift | Verify `clientId\|timestamp` RSA-SHA256, normalized PEM, and Asia/Jakarta ISO-8601 timestamp. |
-| 401 on a transaction | Body reformatted after signing, wrong endpoint path in the string-to-sign, or stale access token | Hash the exact sent bytes; match `method:path:token:bodyHash:timestamp`; refresh the token. |
-| 401 on a notification | Path rewritten before verification, body re-serialized, or wrong public key | Verify over the literal request path and raw body; confirm the Midtrans notification public key. |
-| VA create returns 400 | `partnerServiceId` not exactly 8 characters | Left-pad the numeric service id with spaces to 8 characters in the provider client. |
-| Order stuck pending after payment | Wrong per-product status field or reconciliation key, missing idempotency, or unreachable notify URL | Check the per-product status field/reconciliation table, idempotent guard, and notify URL reachability. |
-| Notifications rejected or retried by the provider | Returning a generic `200` instead of the product-standard response envelope | Return the product-specific success envelope (and echo `virtualAccountData` for VA). |
-| Token churn / rate pressure | Access token not cached, or a refresh race minting many tokens | Cache with an expiry buffer and a single-flight refresh guard. |
+| Symptom                                           | Likely cause                                                                                         | Agent check                                                                                             |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 401 on access token                               | Wrong access-token string-to-sign, wrong or invalid private key, or timestamp timezone drift         | Verify `clientId\|timestamp` RSA-SHA256, normalized PEM, and Asia/Jakarta ISO-8601 timestamp.           |
+| 401 on a transaction                              | Body reformatted after signing, wrong endpoint path in the string-to-sign, or stale access token     | Hash the exact sent bytes; match `method:path:token:bodyHash:timestamp`; refresh the token.             |
+| 401 on a notification                             | Path rewritten before verification, body re-serialized, or wrong public key                          | Verify over the literal request path and raw body; confirm the Midtrans notification public key.        |
+| VA create returns 400                             | `partnerServiceId` not exactly 8 characters                                                          | Left-pad the numeric service id with spaces to 8 characters in the provider client.                     |
+| Order stuck pending after payment                 | Wrong per-product status field or reconciliation key, missing idempotency, or unreachable notify URL | Check the per-product status field/reconciliation table, idempotent guard, and notify URL reachability. |
+| Notifications rejected or retried by the provider | Returning a generic `200` instead of the product-standard response envelope                          | Return the product-specific success envelope (and echo `virtualAccountData` for VA).                    |
+| Token churn / rate pressure                       | Access token not cached, or a refresh race minting many tokens                                       | Cache with an expiry buffer and a single-flight refresh guard.                                          |
 
 ## Production Checklist
 

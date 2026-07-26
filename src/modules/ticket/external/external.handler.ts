@@ -8,6 +8,7 @@ import {
   findExternalTicketsByExternalUserId,
   updateExternalTicket as updateExternalTicketRecord,
 } from "./external.repo.js";
+import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
 
 const assertAuthenticatedUser = (
   req: Request,
@@ -107,7 +108,15 @@ const manualPaymentExternalTicket = async (
       return;
     }
 
-    res.status(200).json(updated);
+    const { qrPayload } = await issueTicketQrToken(
+      TICKET_TYPES.external,
+      updated.id,
+    );
+
+    res.status(200).json({
+      ...updated.toJSON(),
+      qrPayload,
+    });
   } catch (error) {
     const message =
       error instanceof z.ZodError
