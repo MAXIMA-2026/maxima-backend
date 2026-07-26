@@ -33,10 +33,6 @@ export const authorizeDivisi = (divisions: Division[])=>{
     const roles = await findPanitiaUserById(req.user.id)
 
 
-    //lmao backdoor for us
-    if(roles.divisi === DIVISIONS.Helmsman){
-      next()
-    }
 
     if (!divisions.includes(roles.divisi)) {
       res.sendStatus(403)
