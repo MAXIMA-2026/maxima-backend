@@ -24,7 +24,7 @@ const authorize = (...allowedRoles: Role[]) => {
      * 
      * @param divisions is the divisions that are allowed to see the route.
      */
-export const authorizeDivisi = (divisions: Division)=>{
+export const authorizeDivisi = (divisions: Division[])=>{
     return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (req.user.role !== "panitia"){
       res.sendStatus(403)
