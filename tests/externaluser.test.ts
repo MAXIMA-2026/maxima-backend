@@ -19,14 +19,16 @@ const panitia = {
   name: "External Admin",
   email: "external-admin@example.com",
   password: "Password123!",
-  divisi: "Admiral" as const,
+  divisi: "Dockmaster" as const,
   isVerified: true,
 };
 
-const getPanitiaAuthHeader = async () => {
+const getPanitiaAuthHeader = async (
+  user: Pick<typeof panitia, "email" | "password"> = panitia,
+) => {
   const res = await request(app).post("/api/auth/login").send({
-    email: panitia.email,
-    password: panitia.password,
+    email: user.email,
+    password: user.password,
     role: "panitia",
   });
   return { Authorization: `Bearer ${res.body.accessToken as string}` };
@@ -97,7 +99,7 @@ describe("External User administration API", () => {
     expect(getRes.body.googleId).toBe(sampleExternalUser.googleId);
   });
 
-  it("allows panitia to update and delete an external user", async () => {
+  it("allows a permitted division to update and delete an external user", async () => {
     const authHeader = await getPanitiaAuthHeader();
     const user = await ExternalUserModel.findOne({
       where: { googleId: sampleExternalUser.googleId },
@@ -114,5 +116,28 @@ describe("External User administration API", () => {
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.whatsapp).toBe("089876543210");
     expect(deleteRes.status).toBe(200);
+  });
+
+  it("rejects an unpermitted division from updating an external user", async () => {
+    const restrictedPanitia = {
+      nim: "external-admiral-1",
+      name: "External Admiral",
+      email: "external-admiral@example.com",
+      password: "Password123!",
+      divisi: "Admiral",
+      isVerified: true,
+    } as const;
+    await PanitiaUserModel.create(restrictedPanitia);
+    const authHeader = await getPanitiaAuthHeader(restrictedPanitia);
+    const user = await ExternalUserModel.findOne({
+      where: { googleId: sampleExternalUser.googleId },
+    });
+
+    const res = await request(app)
+      .patch(`/api/externalusers/${user?.id}`)
+      .set(authHeader)
+      .send({ whatsapp: "089876543210" });
+
+    expect(res.status).toBe(403);
   });
 });

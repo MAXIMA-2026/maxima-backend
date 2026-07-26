@@ -2,6 +2,7 @@ import request from "supertest";
 import app from "../src/app.js";
 import ExternalUserModel from "../src/models/externaluser.model.js";
 import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import { sequelize } from "../src/models/index.js";
 import TicketExternal from "../src/models/ticketexternal.model.js";
 import TicketInternal from "../src/models/ticketinternal.model.js";
@@ -41,11 +42,7 @@ const externalTicketInput = {
 
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-const panitiaToken = signAccessToken({
-  sub: "00000000-0000-0000-0000-000000000001",
-  role: "panitia",
-  email: "panitia@maxima.local",
-});
+let panitiaToken: string;
 
 const createMahasiswa = (
   input = mahasiswaInput,
@@ -67,6 +64,20 @@ describe("Ticket QR API", () => {
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await ExternalUserModel.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
+    await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+    const panitia = await PanitiaUserModel.create({
+      nim: "ticket-qr-panitia",
+      name: "Ticket QR Panitia",
+      email: "ticket-qr-panitia@maxima.local",
+      password: "Password123!",
+      divisi: "Dockmaster",
+      isVerified: true,
+    });
+    panitiaToken = signAccessToken({
+      sub: panitia.id,
+      role: "panitia",
+      email: panitia.email,
+    });
   });
 
   afterAll(async () => {
@@ -76,9 +87,10 @@ describe("Ticket QR API", () => {
   it("issues an internal ticket QR payload without leaking personal data", async () => {
     const mahasiswa = await createMahasiswa();
 
-    const res = await request(app).post("/api/tickets/internal").send({
-      mahasiswaUserId: mahasiswa.id,
-    });
+    const res = await request(app)
+      .post("/api/tickets/internal")
+      .set(auth(panitiaToken))
+      .send({ mahasiswaUserId: mahasiswa.id });
 
     expect(res.status).toBe(201);
     expect(res.body.qrPayload).toEqual(expect.any(String));
@@ -125,12 +137,14 @@ describe("Ticket QR API", () => {
   it("returns only the authenticated mahasiswa ticket QR payloads", async () => {
     const owner = await createMahasiswa();
     const otherOwner = await createMahasiswa(otherMahasiswaInput);
-    const ownerTicket = await request(app).post("/api/tickets/internal").send({
-      mahasiswaUserId: owner.id,
-    });
-    await request(app).post("/api/tickets/internal").send({
-      mahasiswaUserId: otherOwner.id,
-    });
+    const ownerTicket = await request(app)
+      .post("/api/tickets/internal")
+      .set(auth(panitiaToken))
+      .send({ mahasiswaUserId: owner.id });
+    await request(app)
+      .post("/api/tickets/internal")
+      .set(auth(panitiaToken))
+      .send({ mahasiswaUserId: otherOwner.id });
 
     const res = await request(app)
       .get("/api/tickets/me")
@@ -145,9 +159,10 @@ describe("Ticket QR API", () => {
 
   it("verifies a QR token without checking in the ticket", async () => {
     const mahasiswa = await createMahasiswa();
-    const created = await request(app).post("/api/tickets/internal").send({
-      mahasiswaUserId: mahasiswa.id,
-    });
+    const created = await request(app)
+      .post("/api/tickets/internal")
+      .set(auth(panitiaToken))
+      .send({ mahasiswaUserId: mahasiswa.id });
 
     const res = await request(app)
       .post("/api/tickets/check-in/verify")
@@ -165,9 +180,10 @@ describe("Ticket QR API", () => {
 
   it("confirms a QR token once and rejects a second confirm without ticket details", async () => {
     const mahasiswa = await createMahasiswa();
-    const created = await request(app).post("/api/tickets/internal").send({
-      mahasiswaUserId: mahasiswa.id,
-    });
+    const created = await request(app)
+      .post("/api/tickets/internal")
+      .set(auth(panitiaToken))
+      .send({ mahasiswaUserId: mahasiswa.id });
 
     const first = await request(app)
       .post("/api/tickets/check-in/confirm")

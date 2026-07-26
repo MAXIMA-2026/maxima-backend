@@ -14,7 +14,7 @@ const verifiedPanitia = {
   name: "Budi Panitia",
   email: "budi@panitia.com",
   password: "Password123!",
-  divisi: "Admiral" as const,
+  divisi: "Dockmaster" as const,
   isVerified: true,
 };
 
@@ -495,7 +495,7 @@ describe("Auth API", () => {
       expect(res.status).toBe(401);
     });
 
-    it("passes through with a valid panitia access token", async () => {
+    it("passes through with a token from a permitted division", async () => {
       const loginRes = await loginAs(
         verifiedPanitia.email,
         "Password123!",
