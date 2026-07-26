@@ -11,5 +11,5 @@
     "types": ["vitest/globals"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["../dist"]
+  "exclude": ["dist"]
 }

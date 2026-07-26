@@ -1,18 +1,25 @@
 services:
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    ports:
-      - "5000:5000"
+    image: ${IMAGE:?IMAGE must be set}
+    restart: unless-stopped
     env_file:
-      - ./.env
-    environment:
-      DB_HOST: host.docker.internal
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    command: npx tsx --watch src/server.ts
-    volumes:
-      - ./src:/app/src
-      - ./migrations:/app/migrations
-      - ./scripts:/app/scripts
+      - /opt/dev-mxm-be/.env
+    ports:
+      - "5001:5001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5001/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { DIVISIONS } from "../../constants/division.constants.js";
 import type { CreatePanitiaUserInput } from "./panitiauser.types.js";
 import {
   listPanitiaUsers as listPanitiaUserRecords,
@@ -28,7 +29,7 @@ const createPanitiaUserSchema = z.object({
     z.email("Email must be a valid email address."),
   ),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  divisi: trimmedRequiredString("Divisi is required."),
+  divisi: z.enum(DIVISIONS, "Divisi is invalid."),
 });
 
 const updatePanitiaUserSchema = createPanitiaUserSchema.partial();

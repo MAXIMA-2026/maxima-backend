@@ -1,11 +1,13 @@
-import dotenv from 'dotenv';
-import { Sequelize } from 'sequelize-typescript';
-import ExternalUserModel from './externaluser.model.js';
-import MahasiswaUserModel from './mahasiswauser.model.js';
-import OrganisasiModel from './organisasi.model.js';
-import OrganisatorUserModel from './organisatoruser.model.js';
-import TicketExternal from './ticketexternal.model.js';
-import TicketInternal from './ticketinternal.model.js';
+import dotenv from "dotenv";
+import { Sequelize } from "sequelize-typescript";
+import ExternalUserModel from "./externaluser.model.js";
+import MahasiswaUserModel from "./mahasiswauser.model.js";
+import OrganisasiModel from "./organisasi.model.js";
+import OrganisatorUserModel from "./organisatoruser.model.js";
+import TicketExternal from "./ticketexternal.model.js";
+import TicketInternal from "./ticketinternal.model.js";
+import TicketQrToken from "./ticketqrtoken.model.js";
+import TicketOrderModel from "./ticketorder.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
 
@@ -32,18 +34,32 @@ const sequelize = new Sequelize({
     OrganisatorUserModel,
     TicketInternal,
     TicketExternal,
+    TicketQrToken,
+    TicketOrderModel,
     PanitiaUserModel,
     RefreshTokenModel,
   ],
 });
 
-const testConnection = async () => {
+const checkDatabaseConnection = async (): Promise<boolean> => {
   try {
     await sequelize.authenticate();
-    console.log("Database connection established successfully.");
-  } catch (error) {
-    console.error("Unable to connect to the database:", error);
+    return true;
+  } catch {
+    return false;
   }
+};
+
+const testConnection = async (): Promise<boolean> => {
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    console.log("Database connection established successfully.");
+  } else {
+    console.error("Unable to connect to the database.");
+  }
+
+  return connected;
 };
 
 export {
@@ -53,9 +69,12 @@ export {
   OrganisatorUserModel,
   TicketExternal,
   TicketInternal,
+  TicketQrToken,
+  TicketOrderModel,
   PanitiaUserModel,
   RefreshTokenModel,
   sequelize,
+  checkDatabaseConnection,
   testConnection,
 };
 export default sequelize;

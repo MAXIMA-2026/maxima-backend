@@ -1,9 +1,9 @@
-import OrganisasiModel from '../../models/organisasi.model.js';
+import OrganisasiModel from "../../models/organisasi.model.js";
 import type {
   CreateOrganisasiInput,
   Organisasi,
   UpdateOrganisasiInput,
-} from './organisasi.types.js';
+} from "./organisasi.types.js";
 
 const toOrganisasi = (model: OrganisasiModel): Organisasi => ({
   id: model.id,

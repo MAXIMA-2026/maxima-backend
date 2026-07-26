@@ -9,6 +9,7 @@ import {
 } from "./internal.repo.js";
 import { enqueueMail } from "../../../mail/mailer.queue.js";
 import { MailType } from "../../../mail/mailer.types.js";
+import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -74,6 +75,15 @@ const postInternalTicket = async (
     })
 
     res.status(201).json(ticket);
+    const { qrPayload } = await issueTicketQrToken(
+      TICKET_TYPES.internal,
+      ticket.id,
+    );
+
+    res.status(201).json({
+      ...ticket.toJSON(),
+      qrPayload,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });

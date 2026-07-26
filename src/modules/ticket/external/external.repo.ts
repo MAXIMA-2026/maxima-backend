@@ -31,6 +31,10 @@ const findExternalTicketsByExternalUserId = async (
 ): Promise<TicketExternal[]> => {
   return TicketExternal.findAll({
     where: { externalUserId },
+    order: [
+      ["createdAt", "ASC"],
+      ["id", "ASC"],
+    ],
     include: [
       {
         model: ExternalUserModel,

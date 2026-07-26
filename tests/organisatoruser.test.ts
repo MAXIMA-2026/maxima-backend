@@ -1,117 +1,115 @@
-import request from 'supertest';
-import app from '../src/app.js';
-import { sequelize } from '../src/models/index.js';
-import OrganisasiModel from '../src/models/organisasi.model.js';
-import OrganisatorUserModel from '../src/models/organisatoruser.model.js';
-import { signAccessToken } from '../src/utils/jwt.utils.js';
+import request from "supertest";
+import app from "../src/app.js";
+import { sequelize } from "../src/models/index.js";
+import OrganisasiModel from "../src/models/organisasi.model.js";
+import OrganisatorUserModel from "../src/models/organisatoruser.model.js";
+import { signAccessToken } from "../src/utils/jwt.utils.js";
 
-const sampleOrganisasi = { namaOrganisasi: 'BEM FE' };
+const sampleOrganisasi = { namaOrganisasi: "BEM FE" };
 
 const sampleInput = {
-  nim: '00000113941',
-  email: 'organisator@umn.ac.id',
-  name: 'Naomi Leandru',
+  nim: "00000113941",
+  email: "organisator@umn.ac.id",
+  name: "Naomi Leandru",
   namaOrganisasi: sampleOrganisasi.namaOrganisasi,
-  password: 'supersecret123',
+  password: "supersecret123",
 };
 
 const token = signAccessToken({
-  sub: '00000000-0000-0000-0000-000000000001',
-  role: 'panitia',
-  email: 'admin@test.com',
+  sub: "00000000-0000-0000-0000-000000000001",
+  role: "panitia",
+  email: "admin@test.com",
 });
 
 const auth = () => ({ Authorization: `Bearer ${token}` });
 
-describe('Organisator User API', () => {
+describe("Organisator User API", () => {
   beforeEach(async () => {
     await OrganisatorUserModel.destroy({ truncate: true });
     await OrganisasiModel.destroy({ truncate: true, cascade: true });
-    await request(app).post('/api/organisasi').send(sampleOrganisasi);
+    await request(app).post("/api/organisasi").send(sampleOrganisasi);
   });
 
   afterAll(async () => {
     await sequelize.close();
   });
 
-  it('creates an organisator user', async () => {
+  it("creates an organisator user", async () => {
     const res = await request(app)
-      .post('/api/organisatorusers')
+      .post("/api/organisatorusers")
       .send(sampleInput);
 
     expect(res.status).toBe(201);
-    expect(res.body.name).toBe('Naomi Leandru');
+    expect(res.body.name).toBe("Naomi Leandru");
     expect(res.body.namaOrganisasi).toBe(sampleOrganisasi.namaOrganisasi);
     expect(res.body.isVerified).toBe(false);
     expect(res.body.password).toBeUndefined();
   });
 
-  it('hashes the password before storing it', async () => {
+  it("hashes the password before storing it", async () => {
     const created = await request(app)
-      .post('/api/organisatorusers')
+      .post("/api/organisatorusers")
       .send(sampleInput);
 
     const stored = await OrganisatorUserModel.findByPk(created.body.id);
     expect(stored?.password).not.toBe(sampleInput.password);
   });
 
-  it('rejects missing nim', async () => {
+  it("rejects missing nim", async () => {
     const res = await request(app)
-      .post('/api/organisatorusers')
-      .send({ email: 'x@x.com', name: 'X', namaOrganisasi: 'BEM FE' });
+      .post("/api/organisatorusers")
+      .send({ email: "x@x.com", name: "X", namaOrganisasi: "BEM FE" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is required/);
   });
 
-  it('rejects a short password', async () => {
+  it("rejects a short password", async () => {
     const res = await request(app)
-      .post('/api/organisatorusers')
-      .send({ ...sampleInput, password: 'short' });
+      .post("/api/organisatorusers")
+      .send({ ...sampleInput, password: "short" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/Password must be at least 8 characters/);
   });
 
-  it('rejects an unknown namaOrganisasi', async () => {
+  it("rejects an unknown namaOrganisasi", async () => {
     const res = await request(app)
-      .post('/api/organisatorusers')
-      .send({ ...sampleInput, namaOrganisasi: 'Tidak Ada' });
+      .post("/api/organisatorusers")
+      .send({ ...sampleInput, namaOrganisasi: "Tidak Ada" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/Nama organisasi not found/);
   });
 
-  it('rejects duplicate nim', async () => {
-    await request(app).post('/api/organisatorusers').send(sampleInput);
+  it("rejects duplicate nim", async () => {
+    await request(app).post("/api/organisatorusers").send(sampleInput);
 
     const res = await request(app)
-      .post('/api/organisatorusers')
-      .send({ ...sampleInput, email: 'other@umn.ac.id' });
+      .post("/api/organisatorusers")
+      .send({ ...sampleInput, email: "other@umn.ac.id" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is already registered/);
   });
 
-  it('returns 401 when listing without a token', async () => {
-    const res = await request(app).get('/api/organisatorusers');
+  it("returns 401 when listing without a token", async () => {
+    const res = await request(app).get("/api/organisatorusers");
     expect(res.status).toBe(401);
   });
 
-  it('lists organisator users', async () => {
-    await request(app).post('/api/organisatorusers').send(sampleInput);
+  it("lists organisator users", async () => {
+    await request(app).post("/api/organisatorusers").send(sampleInput);
 
-    const res = await request(app)
-      .get('/api/organisatorusers')
-      .set(auth());
+    const res = await request(app).get("/api/organisatorusers").set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
   });
 
-  it('gets an organisator user by id', async () => {
+  it("gets an organisator user by id", async () => {
     const created = await request(app)
-      .post('/api/organisatorusers')
+      .post("/api/organisatorusers")
       .send(sampleInput);
 
     const res = await request(app)
@@ -122,17 +120,17 @@ describe('Organisator User API', () => {
     expect(res.body.nim).toBe(sampleInput.nim);
   });
 
-  it('returns 404 for a non-existent id', async () => {
+  it("returns 404 for a non-existent id", async () => {
     const res = await request(app)
-      .get('/api/organisatorusers/00000000-0000-0000-0000-000000000000')
+      .get("/api/organisatorusers/00000000-0000-0000-0000-000000000000")
       .set(auth());
 
     expect(res.status).toBe(404);
   });
 
-  it('updates an organisator user', async () => {
+  it("updates an organisator user", async () => {
     const created = await request(app)
-      .post('/api/organisatorusers')
+      .post("/api/organisatorusers")
       .send(sampleInput);
 
     const res = await request(app)
@@ -145,27 +143,41 @@ describe('Organisator User API', () => {
     expect(res.body.namaOrganisasi).toBe(sampleOrganisasi.namaOrganisasi);
   });
 
-  it('moves an organisator user to a different organisasi', async () => {
+  it("allows panitia to verify an organisator user", async () => {
+    const created = await request(app)
+      .post("/api/organisatorusers")
+      .send(sampleInput);
+
+    const res = await request(app)
+      .patch(`/api/organisatorusers/verify/${created.body.id}`)
+      .set(auth());
+
+    expect(res.status).toBe(200);
+    expect(res.body.isVerified).toBe(true);
+    expect(res.body.acceptedAt).toBeTruthy();
+  });
+
+  it("moves an organisator user to a different organisasi", async () => {
     await request(app)
-      .post('/api/organisasi')
-      .send({ namaOrganisasi: 'BEM FT' });
+      .post("/api/organisasi")
+      .send({ namaOrganisasi: "BEM FT" });
 
     const created = await request(app)
-      .post('/api/organisatorusers')
+      .post("/api/organisatorusers")
       .send(sampleInput);
 
     const res = await request(app)
       .patch(`/api/organisatorusers/${created.body.id}`)
       .set(auth())
-      .send({ namaOrganisasi: 'BEM FT' });
+      .send({ namaOrganisasi: "BEM FT" });
 
     expect(res.status).toBe(200);
-    expect(res.body.namaOrganisasi).toBe('BEM FT');
+    expect(res.body.namaOrganisasi).toBe("BEM FT");
   });
 
-  it('deletes an organisator user', async () => {
+  it("deletes an organisator user", async () => {
     const created = await request(app)
-      .post('/api/organisatorusers')
+      .post("/api/organisatorusers")
       .send(sampleInput);
 
     const res = await request(app)
@@ -174,13 +186,13 @@ describe('Organisator User API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
-      'Organisator user Naomi Leandru successfully deleted.'
+      "Organisator user Naomi Leandru successfully deleted.",
     );
   });
 
-  it('returns 404 when deleting a non-existent id', async () => {
+  it("returns 404 when deleting a non-existent id", async () => {
     const res = await request(app)
-      .delete('/api/organisatorusers/00000000-0000-0000-0000-000000000000')
+      .delete("/api/organisatorusers/00000000-0000-0000-0000-000000000000")
       .set(auth());
 
     expect(res.status).toBe(404);
