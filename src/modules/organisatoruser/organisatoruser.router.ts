@@ -8,7 +8,7 @@ import {
   verifyOrganisatorUser,
 } from "./organisatoruser.handler.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import authorize, { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
+import { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
 import { DIVISIONS } from "../../constants/division.constants.js";
 
 const organisatorUserRouter = express.Router();

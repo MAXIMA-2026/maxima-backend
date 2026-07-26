@@ -1,6 +1,6 @@
 import express from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import authorize, { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
+import { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
 import {
   confirmTicketByQr,
   getMyTickets,
