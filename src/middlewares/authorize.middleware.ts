@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import type { Role } from "../modules/auth/auth.types.js";
-import { Division } from "../constants/division.constants.js";
+import { Division, DIVISIONS } from "../constants/division.constants.js";
 import { findPanitiaUserById } from "../modules/panitiauser/panitiauser.repo.js";
 
     /**
@@ -31,6 +31,13 @@ export const authorizeDivisi = (divisions: Division[])=>{
       return
     }
     const roles = await findPanitiaUserById(req.user.id)
+
+
+    //lmao backdoor for us
+    if(roles.divisi === DIVISIONS.Helmsman){
+      next()
+    }
+
     if (!divisions.includes(roles.divisi)) {
       res.sendStatus(403)
       return;
