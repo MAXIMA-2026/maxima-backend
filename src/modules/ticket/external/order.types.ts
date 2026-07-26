@@ -2,6 +2,7 @@ import type { TicketOrderStatus } from "../../../models/ticketorder.model.js";
 
 export interface CreateTicketOrderInput {
   quantity: number;
+  referralCode?: string;
 }
 
 export interface TicketOrderResponse {
@@ -10,6 +11,7 @@ export interface TicketOrderResponse {
   quantity: number;
   unitPriceIdr: number;
   grossAmountIdr: number;
+  referralCode: string | null;
   midtransOrderId: string;
   status: TicketOrderStatus;
   snapToken: string | null;

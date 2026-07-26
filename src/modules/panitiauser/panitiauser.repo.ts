@@ -3,15 +3,21 @@ import type {
   PanitiaUser,
   UpdatePanitiaUserInput,
 } from "./panitiauser.types.js";
+import { col, fn, Op } from "sequelize";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
+import TicketOrderModel from "../../models/ticketorder.model.js";
 
-const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
+const toPanitiaUser = (
+  model: PanitiaUserModel,
+  soldTicketsCount = 0,
+): PanitiaUser => ({
   id: model.id,
   nim: model.nim,
   name: model.name,
   email: model.email,
   divisi: model.divisi,
   referralCode: model.referralCode,
+  soldTicketsCount,
   isVerified: model.isVerified,
   acceptedAt: model.acceptedAt ? model.acceptedAt.toISOString() : null,
   createdAt: model.createdAt.toISOString(),
@@ -19,13 +25,51 @@ const toPanitiaUser = (model: PanitiaUserModel): PanitiaUser => ({
 });
 
 const listPanitiaUsers = async (): Promise<PanitiaUser[]> => {
-  const panitiaUsers = await PanitiaUserModel.findAll();
-  return panitiaUsers.map(toPanitiaUser);
+  const [panitiaUsers, paidTicketTotals] = await Promise.all([
+    PanitiaUserModel.findAll(),
+    TicketOrderModel.findAll({
+      attributes: [
+        "referralCode",
+        [fn("SUM", col("quantity")), "soldTicketsCount"],
+      ],
+      where: {
+        status: "paid",
+        referralCode: { [Op.ne]: null },
+      },
+      group: ["referralCode"],
+      raw: true,
+    }) as unknown as Promise<
+      Array<{ referralCode: string; soldTicketsCount: string }>
+    >,
+  ]);
+  const totalsByReferralCode = new Map(
+    paidTicketTotals.map((row) => [
+      row.referralCode,
+      Number(row.soldTicketsCount),
+    ]),
+  );
+
+  return panitiaUsers.map((user) =>
+    toPanitiaUser(user, totalsByReferralCode.get(user.referralCode) ?? 0),
+  );
+};
+
+const countPaidTicketsByReferralCode = async (
+  referralCode: string,
+): Promise<number> => {
+  const total = await TicketOrderModel.sum("quantity", {
+    where: { referralCode, status: "paid" },
+  });
+  return Number(total ?? 0);
 };
 
 const findPanitiaUserById = async (id: string): Promise<PanitiaUser | null> => {
   const panitiaUser = await PanitiaUserModel.findByPk(id);
-  return panitiaUser ? toPanitiaUser(panitiaUser) : null;
+  if (!panitiaUser) return null;
+  const soldTicketsCount = await countPaidTicketsByReferralCode(
+    panitiaUser.referralCode,
+  );
+  return toPanitiaUser(panitiaUser, soldTicketsCount);
 };
 
 const findPanitiaUserByNIM = async (
@@ -63,7 +107,10 @@ const updatePanitiaUser = async (
       ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
       : {}),
   });
-  return toPanitiaUser(panitiaUser);
+  const soldTicketsCount = await countPaidTicketsByReferralCode(
+    panitiaUser.referralCode,
+  );
+  return toPanitiaUser(panitiaUser, soldTicketsCount);
 };
 
 const deletePanitiaUser = async (id: string): Promise<boolean> => {
