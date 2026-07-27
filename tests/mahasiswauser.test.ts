@@ -5,6 +5,9 @@ import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
 import { signAccessToken } from "../src/utils/jwt.utils.js";
 import TicketInternal from "../src/models/ticketinternal.model.js";
 
+import MailJobEventModel from "../src/models/mailjobevent.model.js";
+import MailJobModel from "../src/models/mailjob.model.js";
+
 const sampleInput = {
   nim: "00000113941",
   email: "naomi@student.umn.ac.id",
@@ -26,8 +29,11 @@ const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe("Mahasiswa User API", () => {
   beforeEach(async () => {
+    await MailJobEventModel.destroy({ truncate: true, cascade: true }); 
+    await MailJobModel.destroy({ truncate: true, cascade: true });
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
+    
   });
 
   afterAll(async () => {

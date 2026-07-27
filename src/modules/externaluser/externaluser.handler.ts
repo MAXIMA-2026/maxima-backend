@@ -6,9 +6,6 @@ import {
   listExternalUsers as listExternalUserRecords,
   updateExternalUser as updateExternalUserRecord,
 } from './externaluser.repo.js';
-import type { CreateExternalUserInput } from './externaluser.types.js';
-import { MailType } from '../../mail/mailer.types.js';
-import { enqueueMail } from '../../mail/mailer.queue.js';
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(

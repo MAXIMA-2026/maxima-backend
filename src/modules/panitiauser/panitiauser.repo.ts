@@ -6,6 +6,7 @@ import type {
 import { col, fn, Op } from "sequelize";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 import TicketOrderModel from "../../models/ticketorder.model.js";
+import { CreateOptions, InferAttributes } from "sequelize";
 
 const toPanitiaUser = (
   model: PanitiaUserModel,
@@ -88,9 +89,10 @@ const findPanitiaUserByEmail = async (
 
 const createPanitiaUser = async (
   input: CreatePanitiaUserInput,
+  options?: CreateOptions<InferAttributes<PanitiaUserModel>>,
 ): Promise<PanitiaUser> => {
-  const newPanitiaUser = await PanitiaUserModel.create(input);
-  return toPanitiaUser(newPanitiaUser);
+  const created = await PanitiaUserModel.create(input, options);
+  return toPanitiaUser(created);
 };
 
 const updatePanitiaUser = async (

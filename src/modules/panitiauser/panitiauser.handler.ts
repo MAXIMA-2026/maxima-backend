@@ -13,6 +13,7 @@ import {
 } from "./panitiauser.repo.js";
 import { enqueueMail } from "../../mail/mailer.queue.js";
 import { MailType } from "../../mail/mailer.types.js";
+import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -78,16 +79,24 @@ const postPanitiaUser = async (req: Request, res: Response): Promise<void> => {
       throw new Error("Email is already registered.");
     }
 
-    const newPanitiaUser = await createPanitiaUserRecord(
-      input as CreatePanitiaUserInput,
-    );
+    const newPanitiaUser = await sequelize.transaction(async (t) => {
+      const user = await createPanitiaUserRecord(
+        input as CreatePanitiaUserInput,
+        { transaction: t },
+      );
 
-    await enqueueMail({
-      type: MailType.PANITIA_REGISTRATION,
-      payload: {
-        userId: newPanitiaUser.id,
-      }
-    })
+      await enqueueMail(
+        {
+          type: MailType.PANITIA_REGISTRATION,
+          payload: {
+            userId: user.id,
+          },
+        },
+        t,
+      );
+
+      return user;
+    });
 
     res.status(201).json(newPanitiaUser);
   } catch (error) {

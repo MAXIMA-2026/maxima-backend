@@ -12,6 +12,7 @@ import {
 } from "./organisatoruser.repo.js";
 import { enqueueMail } from "../../mail/mailer.queue.js";
 import { MailType } from "../../mail/mailer.types.js";
+import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -93,20 +94,30 @@ const postOrganisatorUser = async (
       throw new Error("Nama organisasi not found.");
     }
 
-    const organisatorUser = await createOrganisatorUserRecord({
-      nim: input.nim,
-      email: input.email,
-      name: input.name,
-      organisasiId: organisasi.id,
-      password: input.password,
-    });
+    const organisatorUser = await sequelize.transaction(async (t) => {
+      const user = await createOrganisatorUserRecord(
+        {
+          nim: input.nim,
+          email: input.email,
+          name: input.name,
+          organisasiId: organisasi.id,
+          password: input.password,
+        },
+        { transaction: t },
+      );
 
-    await enqueueMail({
-        type: MailType.ORGANISATOR_REGISTRATION,
-        payload: {
-          userId: organisatorUser.id,
-        }
-    })
+      await enqueueMail(
+        {
+          type: MailType.ORGANISATOR_REGISTRATION,
+          payload: {
+            userId: user.id,
+          },
+        },
+        t,
+      );
+
+      return user;
+    });
 
     res.status(201).json(organisatorUser);
   } catch (error) {

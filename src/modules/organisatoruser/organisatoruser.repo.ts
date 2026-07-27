@@ -6,6 +6,8 @@ import type {
   UpdateOrganisatorUserInput,
 } from "./organisatoruser.types.js";
 
+import type { CreateOptions, InferAttributes } from "sequelize";
+
 const toOrganisatorUser = (model: OrganisatorUserModel): OrganisatorUser => ({
   id: model.id,
   nim: model.nim,
@@ -56,9 +58,13 @@ const findOrganisatorUserByEmail = async (
 
 const createOrganisatorUser = async (
   input: CreateOrganisatorUserInput,
+  options?: CreateOptions<InferAttributes<OrganisatorUserModel>>,
 ): Promise<OrganisatorUser> => {
-  const created = await OrganisatorUserModel.create(input);
-  await created.reload({ include: [OrganisasiModel] });
+  const created = await OrganisatorUserModel.create(input, options);
+  await created.reload({
+    include: [OrganisasiModel],
+    transaction: options?.transaction,
+  });
   return toOrganisatorUser(created);
 };
 

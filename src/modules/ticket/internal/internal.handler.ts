@@ -11,6 +11,8 @@ import { enqueueMail } from "../../../mail/mailer.queue.js";
 import { MailType } from "../../../mail/mailer.types.js";
 import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
 
+import sequelize from "../../../models/index.js";
+
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
 });
@@ -65,16 +67,24 @@ const postInternalTicket = async (
       throw new Error(getValidationMessage(validationResult.error));
     }
 
-    const ticket = await createInternalTicketRecord(validationResult.data);
+    const ticket = await sequelize.transaction(async (t) => {
+      const created = await createInternalTicketRecord(validationResult.data, {
+        transaction: t,
+      });
 
-    await enqueueMail({
-      type: MailType.INTERNAL_TICKET,
-      payload: {
-        userId: ticket.id,
-      }
-    })
+      await enqueueMail(
+        {
+          type: MailType.INTERNAL_TICKET,
+          payload: {
+            ticketId: created.id,
+          },
+        },
+        t,
+      );
 
-    res.status(201).json(ticket);
+      return created;
+    });
+
     const { qrPayload } = await issueTicketQrToken(
       TICKET_TYPES.internal,
       ticket.id,

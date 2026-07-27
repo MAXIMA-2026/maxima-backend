@@ -1,13 +1,12 @@
 import app from './app.js';
 import { testConnection } from './models/index.js';
-import { connectRedis } from './config/redis.config.js';
 
 const PORT = process.env.PORT || 3000;
 const MAX_DATABASE_ATTEMPTS = 5;
 const DATABASE_RETRY_DELAY_MS = 2_000;
 
 void testConnection();
-void connectRedis();
+
 const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
