@@ -9,6 +9,7 @@ import {
   Model,
   PrimaryKey,
   Table,
+  Unique,
   UpdatedAt,
 } from "sequelize-typescript";
 import type {
@@ -34,6 +35,7 @@ class TicketInternal extends Model<
   declare id: CreationOptional<string>;
 
   @ForeignKey(() => MahasiswaUserModel)
+  @Unique("ticket_internal_mahasiswa_user_id_unique")
   @AllowNull(false)
   @Column(DataType.UUID)
   declare mahasiswaUserId: string;

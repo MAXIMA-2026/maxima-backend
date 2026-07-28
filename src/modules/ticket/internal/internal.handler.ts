@@ -8,6 +8,7 @@ import {
   updateInternalTicket as updateInternalTicketRecord,
 } from "./internal.repo.js";
 import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
+import { claimInternalTicketForMahasiswa } from "./internal.service.js";
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -79,6 +80,30 @@ const postInternalTicket = async (
   }
 };
 
+const claimMyInternalTicket = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  if (!req.user || req.user.role !== "mahasiswa") {
+    res.status(403).json({ message: "Mahasiswa access required." });
+    return;
+  }
+
+  try {
+    const { created, qrPayload, ticket } =
+      await claimInternalTicketForMahasiswa(req.user.id);
+
+    res.status(created ? 201 : 200).json({
+      ...ticket.toJSON(),
+      qrPayload,
+    });
+  } catch {
+    res.status(500).json({
+      message: "Could not claim internal ticket. Please try again.",
+    });
+  }
+};
+
 const manualCheckInInternalTicket = async (
   req: Request,
   res: Response,
@@ -128,6 +153,7 @@ const deleteInternalTicket = async (
 };
 
 export {
+  claimMyInternalTicket,
   deleteInternalTicket,
   getInternalTicket,
   listInternalTickets,
