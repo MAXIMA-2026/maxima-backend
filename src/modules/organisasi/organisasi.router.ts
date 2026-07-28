@@ -6,13 +6,31 @@ import {
   postOrganisasi,
   deleteOrganisasi,
 } from "./organisasi.handler.js";
+import authenticate from "../../middlewares/authenticate.middleware.js";
+import authorize, {
+  authorizeDivisi,
+} from "../../middlewares/authorize.middleware.js";
+import { DIVISIONS } from "../../constants/division.constants.js";
 
 const organisasiRouter = express.Router();
 
+organisasiRouter.use(authenticate, authorize("panitia", "organisator"));
 organisasiRouter.get("/", listOrganisasi);
 organisasiRouter.get("/:id", getOrganisasi);
-organisasiRouter.post("/", postOrganisasi);
-organisasiRouter.patch("/:id", patchOrganisasi);
-organisasiRouter.delete("/:id", deleteOrganisasi);
+organisasiRouter.post(
+  "/",
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  postOrganisasi,
+);
+organisasiRouter.patch(
+  "/:id",
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  patchOrganisasi,
+);
+organisasiRouter.delete(
+  "/:id",
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  deleteOrganisasi,
+);
 
 export default organisasiRouter;

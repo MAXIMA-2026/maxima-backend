@@ -161,7 +161,9 @@ describe("External Ticket API", () => {
 
     await createManualTicket(externalUser.id);
 
-    const res = await request(app).get("/api/tickets/external");
+    const res = await request(app)
+      .get("/api/tickets/external")
+      .set(await panitiaAuthHeader());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -196,9 +198,9 @@ describe("External Ticket API", () => {
     const externalUser = await createExternalUser();
     const created = await createManualTicket(externalUser.id);
 
-    const res = await request(app).get(
-      `/api/tickets/external/${created.body.id}`,
-    );
+    const res = await request(app)
+      .get(`/api/tickets/external/${created.body.id}`)
+      .set(await panitiaAuthHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(created.body.id);
@@ -243,9 +245,9 @@ describe("External Ticket API", () => {
   });
 
   it("returns 404 for a non-existent external ticket", async () => {
-    const res = await request(app).get(
-      "/api/tickets/external/00000000-0000-0000-0000-000000000000",
-    );
+    const res = await request(app)
+      .get("/api/tickets/external/00000000-0000-0000-0000-000000000000")
+      .set(await panitiaAuthHeader());
 
     expect(res.status).toBe(404);
   });

@@ -243,32 +243,39 @@ const getMe = async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  if (req.user.role === "external") {
-    const user = await findExternalUserById(req.user.id);
-    if (!user) {
-      res.status(404).json({ message: "External user not found." });
+  switch (req.user.role) {
+    case "external": {
+      const user = await findExternalUserById(req.user.id);
+      if (!user) {
+        res.status(404).json({ message: "External user not found." });
+        return;
+      }
+
+      res.status(200).json(toCurrentExternalUserResponse(user));
       return;
     }
 
-    res.status(200).json(toCurrentExternalUserResponse(user));
-    return;
-  }
+    case "panitia":
+    case "mahasiswa":
+    case "organisator": {
+      const user = await findUserByRoleAndId(req.user.role, req.user.id);
+      if (!user) {
+        res.sendStatus(404);
+        return;
+      }
 
-  const user = await findUserByRoleAndId(req.user.role, req.user.id);
-  if (!user) {
-    res.status(404).json({ message: "User not found." });
-    return;
+      const response: CurrentAuthenticatedUserResponse = {
+        user: {
+          id: user.id,
+          role: req.user.role,
+          email: user.email,
+          name: user.name,
+        },
+      };
+      res.status(200).json(response);
+      return;
+    }
   }
-
-  const response: CurrentAuthenticatedUserResponse = {
-    user: {
-      id: user.id,
-      role: req.user.role,
-      email: user.email,
-      name: user.name,
-    },
-  };
-  res.status(200).json(response);
 };
 
 const updateMyWhatsapp = async (req: Request, res: Response): Promise<void> => {
