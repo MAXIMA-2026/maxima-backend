@@ -11,7 +11,7 @@ import {
   findOrganisatorUserByNim,
 } from "./organisatoruser.repo.js";
 import { enqueueMail } from "../../mail/mailer.queue.js";
-import { MailType } from "../../mail/mailer.types.js";
+import { MailConfirmationStatus, MailType } from "../../mail/mailer.types.js";
 import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
@@ -192,10 +192,25 @@ const verifyOrganisatorUser = async (
       throw new Error("Organisator user not found.");
     }
 
-    const updated = await updateOrganisatorUserRecord(req.params.id, {
-      isVerified: true,
-      acceptedAt: new Date().toISOString(),
-    });
+    const updated = await sequelize.transaction(async (t) => {
+       const updated = await updateOrganisatorUserRecord(req.params.id, {
+          isVerified: true,
+          acceptedAt: new Date().toISOString(),
+        });
+  
+      await enqueueMail(
+        {
+          type: MailType.ORGANISATOR_ACCEPTANCE,
+          payload: {
+            userId: updated.id,
+            status: MailConfirmationStatus.ACCEPTED
+          }
+        },
+        t
+      )
+
+      return updated
+    })
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

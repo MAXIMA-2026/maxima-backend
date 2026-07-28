@@ -18,6 +18,11 @@ export enum MailType {
   //TODO: Can be added later if wanted
 }
 
+export enum MailConfirmationStatus {
+  ACCEPTED = "accepted",
+  REJECTED = "rejected"
+}
+
 export type MailJob = {
   type: MailType;
   payload: unknown;

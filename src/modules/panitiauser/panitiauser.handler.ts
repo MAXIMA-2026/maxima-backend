@@ -12,7 +12,7 @@ import {
   deletePanitiaUser as deletePanitiaUserRecord,
 } from "./panitiauser.repo.js";
 import { enqueueMail } from "../../mail/mailer.queue.js";
-import { MailType } from "../../mail/mailer.types.js";
+import { MailConfirmationStatus, MailType } from "../../mail/mailer.types.js";
 import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
@@ -150,10 +150,26 @@ const verifyPanitiaUser = async (
       throw new Error("Panitia user not found.");
     }
 
-    const updated = await updatePanitiaUserRecord(req.params.id, {
-      isVerified: true,
-      acceptedAt: new Date().toISOString(),
-    });
+    const updated = await sequelize.transaction(async (t) => {
+      const updated = await updatePanitiaUserRecord(req.params.id, {
+        isVerified: true,
+        acceptedAt: new Date().toISOString(),
+      });
+
+      await enqueueMail(
+          {
+            type: MailType.PANITIA_ACCEPTANCE,
+            payload: {
+              userId: updated.id,
+              status: MailConfirmationStatus.ACCEPTED
+            }
+          },
+          t
+        )
+        
+        return updated;
+    })
+     
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
