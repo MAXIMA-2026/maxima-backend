@@ -6,7 +6,7 @@ import type {
 import { col, fn, Op } from "sequelize";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 import TicketOrderModel from "../../models/ticketorder.model.js";
-import { CreateOptions, InferAttributes } from "sequelize";
+import { CreateOptions, InferAttributes, InstanceUpdateOptions, Transaction } from "sequelize";
 
 const toPanitiaUser = (
   model: PanitiaUserModel,
@@ -57,10 +57,16 @@ const listPanitiaUsers = async (): Promise<PanitiaUser[]> => {
 
 const countPaidTicketsByReferralCode = async (
   referralCode: string,
+  transaction?: Transaction,
 ): Promise<number> => {
   const total = await TicketOrderModel.sum("quantity", {
-    where: { referralCode, status: "paid" },
+    where: {
+      referralCode,
+      status: "paid",
+    },
+    transaction,
   });
+
   return Number(total ?? 0);
 };
 
@@ -98,20 +104,34 @@ const createPanitiaUser = async (
 const updatePanitiaUser = async (
   id: string,
   data: UpdatePanitiaUserInput,
+  options?: InstanceUpdateOptions<InferAttributes<PanitiaUserModel>>,
 ): Promise<PanitiaUser | null> => {
-  const panitiaUser = await PanitiaUserModel.findByPk(id);
+  const panitiaUser = await PanitiaUserModel.findByPk(id, {
+    transaction: options?.transaction,
+  });
+
   if (!panitiaUser) return null;
 
   const { acceptedAt, ...rest } = data;
-  await panitiaUser.update({
-    ...rest,
-    ...(acceptedAt !== undefined
-      ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
-      : {}),
-  });
+
+  await panitiaUser.update(
+    {
+      ...rest,
+      ...(acceptedAt !== undefined
+        ? {
+            acceptedAt:
+              acceptedAt === null ? null : new Date(acceptedAt),
+          }
+        : {}),
+    },
+    options,
+  );
+
   const soldTicketsCount = await countPaidTicketsByReferralCode(
     panitiaUser.referralCode,
+    options?.transaction,
   );
+
   return toPanitiaUser(panitiaUser, soldTicketsCount);
 };
 

@@ -154,7 +154,11 @@ const verifyPanitiaUser = async (
       const updated = await updatePanitiaUserRecord(req.params.id, {
         isVerified: true,
         acceptedAt: new Date().toISOString(),
-      });
+      },
+      {
+        transaction: t
+      }
+    );
 
       await enqueueMail(
           {

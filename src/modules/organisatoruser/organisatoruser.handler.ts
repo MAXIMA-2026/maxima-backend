@@ -196,7 +196,12 @@ const verifyOrganisatorUser = async (
        const updated = await updateOrganisatorUserRecord(req.params.id, {
           isVerified: true,
           acceptedAt: new Date().toISOString(),
-        });
+        },
+        {
+          transaction: t,
+        }
+      
+      );
   
       await enqueueMail(
         {

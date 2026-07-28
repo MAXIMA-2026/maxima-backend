@@ -6,7 +6,7 @@ import type {
   UpdateOrganisatorUserInput,
 } from "./organisatoruser.types.js";
 
-import type { CreateOptions, InferAttributes } from "sequelize";
+import type { CreateOptions, InferAttributes, InstanceUpdateOptions } from "sequelize";
 
 const toOrganisatorUser = (model: OrganisatorUserModel): OrganisatorUser => ({
   id: model.id,
@@ -71,18 +71,31 @@ const createOrganisatorUser = async (
 const updateOrganisatorUser = async (
   id: string,
   data: UpdateOrganisatorUserInput,
+  options?: InstanceUpdateOptions,
 ): Promise<OrganisatorUser | null> => {
-  const organisatorUser = await OrganisatorUserModel.findByPk(id);
+  const organisatorUser = await OrganisatorUserModel.findByPk(id, {
+    transaction: options?.transaction,
+  });
+
   if (!organisatorUser) return null;
 
   const { acceptedAt, ...rest } = data;
-  await organisatorUser.update({
-    ...rest,
-    ...(acceptedAt !== undefined
-      ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
-      : {}),
+
+  await organisatorUser.update(
+    {
+      ...rest,
+      ...(acceptedAt !== undefined
+        ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
+        : {}),
+    },
+    options,
+  );
+
+  await organisatorUser.reload({
+    include: [OrganisasiModel],
+    transaction: options?.transaction,
   });
-  await organisatorUser.reload({ include: [OrganisasiModel] });
+
   return toOrganisatorUser(organisatorUser);
 };
 
