@@ -1,10 +1,13 @@
 import request from "supertest";
 import app from "../src/app.js";
+import { DIVISIONS } from "../src/constants/division.constants.js";
 import { sequelize } from "../src/models/index.js";
 import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import TicketInternal from "../src/models/ticketinternal.model.js";
 import TicketQrToken from "../src/models/ticketqrtoken.model.js";
 import { signAccessToken } from "../src/utils/jwt.utils.js";
+import type { Division } from "../src/constants/division.constants.js";
 
 const sampleMahasiswaUser = {
   nim: "00000113941",
@@ -21,19 +24,37 @@ const createMahasiswaUser = async (): Promise<MahasiswaUserModel> => {
   return MahasiswaUserModel.create(sampleMahasiswaUser);
 };
 
-const panitiaToken = signAccessToken({
-  sub: "00000000-0000-0000-0000-000000000001",
-  role: "panitia",
-  email: "panitia@maxima.local",
-});
-
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+const createPanitiaToken = async (
+  divisi: Division,
+  identifier: string,
+): Promise<string> => {
+  const panitia = await PanitiaUserModel.create({
+    nim: `ticket-internal-${identifier}`,
+    name: `Ticket Internal ${identifier}`,
+    email: `ticket-internal-${identifier}@maxima.local`,
+    password: "Password123!",
+    divisi,
+    isVerified: true,
+  });
+
+  return signAccessToken({
+    sub: panitia.id,
+    role: "panitia",
+    email: panitia.email,
+  });
+};
+
+let panitiaToken: string;
 
 describe("Internal Ticket API", () => {
   beforeEach(async () => {
     await TicketQrToken.destroy({ truncate: true, cascade: true });
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
+    await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+    panitiaToken = await createPanitiaToken(DIVISIONS.Navigator, "navigator");
   });
 
   afterAll(async () => {
@@ -138,6 +159,34 @@ describe("Internal Ticket API", () => {
     const res = await request(app).get("/api/tickets/internal");
 
     expect(res.status).toBe(401);
+  });
+
+  it("allows Acara and Registrasi to administer internal tickets", async () => {
+    const registrasiToken = await createPanitiaToken(
+      DIVISIONS.Dockmaster,
+      "dockmaster",
+    );
+
+    const [acaraResponse, registrasiResponse] = await Promise.all([
+      request(app).get("/api/tickets/internal").set(auth(panitiaToken)),
+      request(app).get("/api/tickets/internal").set(auth(registrasiToken)),
+    ]);
+
+    expect(acaraResponse.status).toBe(200);
+    expect(registrasiResponse.status).toBe(200);
+  });
+
+  it("rejects other panitia divisions from internal ticket administration", async () => {
+    const restrictedToken = await createPanitiaToken(
+      DIVISIONS.Admiral,
+      "admiral",
+    );
+
+    const res = await request(app)
+      .get("/api/tickets/internal")
+      .set(auth(restrictedToken));
+
+    expect(res.status).toBe(403);
   });
 
   it("claims one ticket idempotently for the authenticated mahasiswa", async () => {
