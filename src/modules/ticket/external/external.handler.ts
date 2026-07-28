@@ -9,6 +9,9 @@ import {
   updateExternalTicket as updateExternalTicketRecord,
 } from "./external.repo.js";
 import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
+import sequelize from "../../../models/index.js";
+import { enqueueMail } from "../../../mail/mailer.queue.js";
+import { MailType } from "../../../mail/mailer.types.js";
 
 const assertAuthenticatedUser = (
   req: Request,
@@ -93,39 +96,61 @@ const postExternalTicket = async (
   }
 };
 
+// external.handler.ts
 const manualPaymentExternalTicket = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
     const { id } = idParamSchema.parse(req.params);
-    const updated = await updateExternalTicketRecord(id, {
-      paidAt: new Date(),
+
+    const result = await sequelize.transaction(async (t) => {
+      const ticket = await updateExternalTicketRecord(
+        id,
+        { paidAt: new Date() },
+        { transaction: t },
+      );
+      if (!ticket) return null;
+
+      const { qrPayload } = await issueTicketQrToken(
+        TICKET_TYPES.external,
+        ticket.id,
+        { transaction: t },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.EXTERNAL_TICKET_MANUAL_PAYMENT,
+          payload: {
+            ticketId: ticket.id,
+            qrPayload,
+          },
+        },
+        t,
+      );
+
+      return { ticket, qrPayload };
     });
 
-    if (!updated) {
+    if (!result) {
       res.status(404).json({ message: "External ticket not found." });
       return;
     }
 
-    const { qrPayload } = await issueTicketQrToken(
-      TICKET_TYPES.external,
-      updated.id,
-    );
-
     res.status(200).json({
-      ...updated.toJSON(),
-      qrPayload,
+      ...result.ticket.toJSON(),
+      qrPayload: result.qrPayload,
     });
   } catch (error) {
     const message =
       error instanceof z.ZodError
         ? getValidationMessage(error)
-        : "Unknown error.";
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
     res.status(400).json({ message });
   }
 };
-
 const manualCheckInExternalTicket = async (
   req: Request,
   res: Response,

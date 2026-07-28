@@ -67,32 +67,35 @@ const postInternalTicket = async (
       throw new Error(getValidationMessage(validationResult.error));
     }
 
-    const ticket = await sequelize.transaction(async (t) => {
+     const result = await sequelize.transaction(async (t) => {
       const created = await createInternalTicketRecord(validationResult.data, {
         transaction: t,
       });
+
+      const { qrPayload } = await issueTicketQrToken(
+        TICKET_TYPES.internal,
+        created.id,
+        { transaction: t },
+      );
 
       await enqueueMail(
         {
           type: MailType.INTERNAL_TICKET,
           payload: {
             ticketId: created.id,
+            qrPayload,
           },
         },
         t,
       );
 
-      return created;
+      return { ticket: created, qrPayload };
     });
 
-    const { qrPayload } = await issueTicketQrToken(
-      TICKET_TYPES.internal,
-      ticket.id,
-    );
 
     res.status(201).json({
-      ...ticket.toJSON(),
-      qrPayload,
+      ...result.ticket.toJSON(),
+      qrPayload: result.qrPayload
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

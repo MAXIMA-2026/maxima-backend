@@ -16,6 +16,8 @@ import {
 import { mapTransactionStatus } from "../../midtrans/midtrans.status.js";
 import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
 import type { ResyncSummary, TicketOrderResponse } from "./order.types.js";
+import { enqueueMail } from "../../../mail/mailer.queue.js";
+import { MailType } from "../../../mail/mailer.types.js";
 
 interface CreatePendingOrderInput {
   externalUserId: string;
@@ -279,11 +281,29 @@ const materializePaidTickets = async (
     { transaction },
   );
 
-  await Promise.all(
-    tickets.map((ticket) =>
-      issueTicketQrToken(TICKET_TYPES.external, ticket.id, { transaction }),
-    ),
-  );
+  const issuedTokens = await Promise.all(
+      tickets.map((ticket) =>
+        issueTicketQrToken(TICKET_TYPES.external, ticket.id, { transaction }),
+      ),
+    );
+
+    await enqueueMail(
+      {
+        type: MailType.EXTERNAL_TICKET_ORDER_PAID,
+        payload: {
+          orderId: order.id,
+          externalUserId: order.externalUserId,
+          grossAmountIdr: order.grossAmountIdr,
+          quantity: order.quantity,
+          paidAt: paidAt.toISOString(),
+          tickets: tickets.map((t, i) => ({
+            ticketId: t.id,
+            qrPayload: issuedTokens[i].qrPayload,
+          })),
+        },
+      },
+      transaction,
+    );
 };
 
 const applyPaymentResult = async (
