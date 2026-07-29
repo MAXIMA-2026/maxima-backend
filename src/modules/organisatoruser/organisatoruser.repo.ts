@@ -6,7 +6,11 @@ import type {
   UpdateOrganisatorUserInput,
 } from "./organisatoruser.types.js";
 
-import type { CreateOptions, InferAttributes, InstanceUpdateOptions } from "sequelize";
+import type {
+  CreateOptions,
+  InferAttributes,
+  InstanceUpdateOptions,
+} from "sequelize";
 
 const toOrganisatorUser = (model: OrganisatorUserModel): OrganisatorUser => ({
   id: model.id,

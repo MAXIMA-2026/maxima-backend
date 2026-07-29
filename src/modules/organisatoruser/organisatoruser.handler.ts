@@ -193,29 +193,30 @@ const verifyOrganisatorUser = async (
     }
 
     const updated = await sequelize.transaction(async (t) => {
-       const updated = await updateOrganisatorUserRecord(req.params.id, {
+      const updated = await updateOrganisatorUserRecord(
+        req.params.id,
+        {
           isVerified: true,
           acceptedAt: new Date().toISOString(),
         },
         {
           transaction: t,
-        }
-      
+        },
       );
-  
+
       await enqueueMail(
         {
           type: MailType.ORGANISATOR_ACCEPTANCE,
           payload: {
             userId: updated.id,
-            status: MailConfirmationStatus.ACCEPTED
-          }
+            status: MailConfirmationStatus.ACCEPTED,
+          },
         },
-        t
-      )
+        t,
+      );
 
-      return updated
-    })
+      return updated;
+    });
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

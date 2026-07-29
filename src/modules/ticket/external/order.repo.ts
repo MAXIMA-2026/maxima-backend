@@ -282,28 +282,28 @@ const materializePaidTickets = async (
   );
 
   const issuedTokens = await Promise.all(
-      tickets.map((ticket) =>
-        issueTicketQrToken(TICKET_TYPES.external, ticket.id, { transaction }),
-      ),
-    );
+    tickets.map((ticket) =>
+      issueTicketQrToken(TICKET_TYPES.external, ticket.id, { transaction }),
+    ),
+  );
 
-    await enqueueMail(
-      {
-        type: MailType.EXTERNAL_TICKET_ORDER_PAID,
-        payload: {
-          orderId: order.id,
-          externalUserId: order.externalUserId,
-          grossAmountIdr: order.grossAmountIdr,
-          quantity: order.quantity,
-          paidAt: paidAt.toISOString(),
-          tickets: tickets.map((t, i) => ({
-            ticketId: t.id,
-            qrPayload: issuedTokens[i].qrPayload,
-          })),
-        },
+  await enqueueMail(
+    {
+      type: MailType.EXTERNAL_TICKET_ORDER_PAID,
+      payload: {
+        orderId: order.id,
+        externalUserId: order.externalUserId,
+        grossAmountIdr: order.grossAmountIdr,
+        quantity: order.quantity,
+        paidAt: paidAt.toISOString(),
+        tickets: tickets.map((t, i) => ({
+          ticketId: t.id,
+          qrPayload: issuedTokens[i].qrPayload,
+        })),
       },
-      transaction,
-    );
+    },
+    transaction,
+  );
 };
 
 const applyPaymentResult = async (

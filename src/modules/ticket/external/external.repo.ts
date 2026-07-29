@@ -1,6 +1,6 @@
 import ExternalUserModel from "../../../models/externaluser.model.js";
 import TicketExternal from "../../../models/ticketexternal.model.js";
-import type { CreationAttributes,Transaction } from "sequelize";
+import type { CreationAttributes, Transaction } from "sequelize";
 
 const findAllExternalTickets = async (): Promise<TicketExternal[]> => {
   return TicketExternal.findAll({
@@ -69,7 +69,7 @@ const updateExternalTicket = async (
         as: "externalUser",
       },
     ],
-    transaction: options.transaction
+    transaction: options.transaction,
   });
 
   return ticket;

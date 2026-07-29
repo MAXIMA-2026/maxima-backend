@@ -1,6 +1,10 @@
 import MahasiswaUserModel from "../../../models/mahasiswauser.model.js";
 import TicketInternal from "../../../models/ticketinternal.model.js";
-import type { CreationAttributes, CreateOptions, InferAttributes } from "sequelize";
+import type {
+  CreationAttributes,
+  CreateOptions,
+  InferAttributes,
+} from "sequelize";
 
 const findAllInternalTickets = async (): Promise<TicketInternal[]> => {
   return TicketInternal.findAll({

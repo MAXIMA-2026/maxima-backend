@@ -9,7 +9,7 @@ export enum MailType {
 
   INTERNAL_TICKET = "INTERNAL_TICKET",
   EXTERNAL_TICKET_MANUAL_PAYMENT = "EXTERNAL_TICKET_MANUAL_PAYMENT",
-	EXTERNAL_TICKET_ORDER_PAID = "EXTERNAL_TICKET_ORDER_PAID",
+  EXTERNAL_TICKET_ORDER_PAID = "EXTERNAL_TICKET_ORDER_PAID",
 
   FORGOT_PASSWORD = "FORGOT_PASSWORD",
   ACCEPTANCE = "ACCEPTANCE",
@@ -20,7 +20,7 @@ export enum MailType {
 
 export enum MailConfirmationStatus {
   ACCEPTED = "accepted",
-  REJECTED = "rejected"
+  REJECTED = "rejected",
 }
 
 export type MailJob = {

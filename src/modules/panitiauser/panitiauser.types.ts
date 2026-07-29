@@ -39,5 +39,5 @@ export interface PanitiaRegistrationMailPayload {
 // Buat email dia keterima apa tidak
 export type PanitiaAcceptancePayload = {
   userId: string;
-  status: "ACCEPTED" | "REJECTED";  
+  status: "ACCEPTED" | "REJECTED";
 };

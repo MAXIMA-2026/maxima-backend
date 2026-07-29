@@ -35,10 +35,7 @@ describe("Mailer queue", () => {
     // simulate the atomic registration pattern failing partway
     await expect(
       sequelize.transaction(async (t) => {
-        await enqueueMail(
-          { type: MailType.FORGOT_PASSWORD, payload: {} },
-          t,
-        );
+        await enqueueMail({ type: MailType.FORGOT_PASSWORD, payload: {} }, t);
         throw new Error("simulated failure after enqueue");
       }),
     ).rejects.toThrow("simulated failure");

@@ -6,7 +6,12 @@ import type {
 import { col, fn, Op } from "sequelize";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 import TicketOrderModel from "../../models/ticketorder.model.js";
-import { CreateOptions, InferAttributes, InstanceUpdateOptions, Transaction } from "sequelize";
+import {
+  CreateOptions,
+  InferAttributes,
+  InstanceUpdateOptions,
+  Transaction,
+} from "sequelize";
 
 const toPanitiaUser = (
   model: PanitiaUserModel,
@@ -119,8 +124,7 @@ const updatePanitiaUser = async (
       ...rest,
       ...(acceptedAt !== undefined
         ? {
-            acceptedAt:
-              acceptedAt === null ? null : new Date(acceptedAt),
+            acceptedAt: acceptedAt === null ? null : new Date(acceptedAt),
           }
         : {}),
     },

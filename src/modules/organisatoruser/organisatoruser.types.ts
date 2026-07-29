@@ -36,5 +36,5 @@ export interface OrganisatorRegistrationMailPayload {
 export type OrganisatorAcceptancePayload = {
   userId: string;
   userType: "ORGANISATOR" | "PANITIA";
-  status: "ACCEPTED" | "REJECTED";  
+  status: "ACCEPTED" | "REJECTED";
 };

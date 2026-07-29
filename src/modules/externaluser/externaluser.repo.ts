@@ -4,7 +4,7 @@ import type {
   ExternalUser,
   UpdateExternalUserInput,
 } from "./externaluser.types.js";
-import type { Transaction } from "sequelize"
+import type { Transaction } from "sequelize";
 
 const toExternalUser = (model: ExternalUserModel): ExternalUser => ({
   id: model.id,
@@ -46,7 +46,7 @@ const findExternalUserByGoogleId = async (
 
 const findOrCreateExternalUser = async (
   input: CreateExternalUserInput,
-  options?: { transaction?: Transaction, }
+  options?: { transaction?: Transaction },
 ): Promise<{ user: ExternalUser; created: boolean }> => {
   const [model, created] = await ExternalUserModel.findOrCreate({
     where: { googleId: input.googleId },
@@ -59,7 +59,7 @@ const findOrCreateExternalUser = async (
     transaction: options?.transaction,
   });
 
-  return { user: toExternalUser(model), created }; 
+  return { user: toExternalUser(model), created };
 };
 
 const createExternalUser = async (

@@ -151,29 +151,31 @@ const verifyPanitiaUser = async (
     }
 
     const updated = await sequelize.transaction(async (t) => {
-      const updated = await updatePanitiaUserRecord(req.params.id, {
-        isVerified: true,
-        acceptedAt: new Date().toISOString(),
-      },
-      {
-        transaction: t
-      }
-    );
+      const updated = await updatePanitiaUserRecord(
+        req.params.id,
+        {
+          isVerified: true,
+          acceptedAt: new Date().toISOString(),
+        },
+        {
+          transaction: t,
+        },
+      );
 
       await enqueueMail(
-          {
-            type: MailType.PANITIA_ACCEPTANCE,
-            payload: {
-              userId: updated.id,
-              status: MailConfirmationStatus.ACCEPTED
-            }
+        {
+          type: MailType.PANITIA_ACCEPTANCE,
+          payload: {
+            userId: updated.id,
+            status: MailConfirmationStatus.ACCEPTED,
           },
-          t
-        )
-        
-        return updated;
-    })
-     
+        },
+        t,
+      );
+
+      return updated;
+    });
+
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

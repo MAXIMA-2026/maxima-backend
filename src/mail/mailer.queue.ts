@@ -6,16 +6,19 @@ import type { MailJob } from "./mailer.types.js";
 
 const DEFAULT_QUEUE = "mailer";
 
-export async function enqueueMail(job: MailJob, existingTransaction?: Transaction) {
+export async function enqueueMail(
+  job: MailJob,
+  existingTransaction?: Transaction,
+) {
   const run = async (t: Transaction) => {
     const mailJob = await MailJobModel.create(
       { queue: DEFAULT_QUEUE, payload: job },
-      { transaction: t }
+      { transaction: t },
     );
 
     await MailJobEventModel.create(
       { mailJobId: mailJob.id, eventType: "enqueued" },
-      { transaction: t }
+      { transaction: t },
     );
 
     return mailJob;

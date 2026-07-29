@@ -1,7 +1,11 @@
-import { DataTypes, type QueryInterface } from 'sequelize';
+import { DataTypes, type QueryInterface } from "sequelize";
 
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.createTable('mail_jobs', {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.createTable("mail_jobs", {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -11,7 +15,7 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
     queue: {
       type: DataTypes.STRING,
       allowNull: false,
-      defaultValue: 'default',
+      defaultValue: "default",
     },
     payload: {
       type: DataTypes.JSONB,
@@ -20,7 +24,7 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
     status: {
       type: DataTypes.STRING,
       allowNull: false,
-      defaultValue: 'pending',
+      defaultValue: "pending",
     },
     attempts: {
       type: DataTypes.INTEGER,
@@ -58,7 +62,7 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
     },
   });
 
-  await queryInterface.createTable('mail_job_events', {
+  await queryInterface.createTable("mail_job_events", {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -69,10 +73,10 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
       type: DataTypes.UUID,
       allowNull: false,
       references: {
-        model: 'mail_jobs',
-        key: 'id',
+        model: "mail_jobs",
+        key: "id",
       },
-      onDelete: 'CASCADE',
+      onDelete: "CASCADE",
     },
     eventType: {
       type: DataTypes.STRING,
@@ -97,7 +101,11 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
   });
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.dropTable('mail_job_events');
-  await queryInterface.dropTable('mail_jobs');
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.dropTable("mail_job_events");
+  await queryInterface.dropTable("mail_jobs");
 }

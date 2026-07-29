@@ -29,11 +29,10 @@ const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe("Mahasiswa User API", () => {
   beforeEach(async () => {
-    await MailJobEventModel.destroy({ truncate: true, cascade: true }); 
+    await MailJobEventModel.destroy({ truncate: true, cascade: true });
     await MailJobModel.destroy({ truncate: true, cascade: true });
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
-    
   });
 
   afterAll(async () => {

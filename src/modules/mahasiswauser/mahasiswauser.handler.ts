@@ -8,10 +8,10 @@ import {
   findMahasiswaUserByNim,
   listMahasiswaUsers as listMahasiswaUserRecords,
   updateMahasiswaUser as updateMahasiswaUserRecord,
-} from './mahasiswauser.repo.js';
-import type { CreateMahasiswaUserInput } from './mahasiswauser.types.js';
-import { enqueueMail } from '../../mail/mailer.queue.js';
-import { MailType } from '../../mail/mailer.types.js';
+} from "./mahasiswauser.repo.js";
+import type { CreateMahasiswaUserInput } from "./mahasiswauser.types.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
 import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
