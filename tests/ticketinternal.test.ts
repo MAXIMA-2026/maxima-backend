@@ -1,9 +1,13 @@
 import request from "supertest";
 import app from "../src/app.js";
+import { DIVISIONS } from "../src/constants/division.constants.js";
 import { sequelize } from "../src/models/index.js";
 import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import TicketInternal from "../src/models/ticketinternal.model.js";
+import TicketQrToken from "../src/models/ticketqrtoken.model.js";
 import { signAccessToken } from "../src/utils/jwt.utils.js";
+import type { Division } from "../src/constants/division.constants.js";
 
 const sampleMahasiswaUser = {
   nim: "00000113941",
@@ -20,18 +24,37 @@ const createMahasiswaUser = async (): Promise<MahasiswaUserModel> => {
   return MahasiswaUserModel.create(sampleMahasiswaUser);
 };
 
-const auth = () => ({
-  Authorization: `Bearer ${signAccessToken({
-    sub: "00000000-0000-0000-0000-000000000001",
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+const createPanitiaToken = async (
+  divisi: Division,
+  identifier: string,
+): Promise<string> => {
+  const panitia = await PanitiaUserModel.create({
+    nim: `ticket-internal-${identifier}`,
+    name: `Ticket Internal ${identifier}`,
+    email: `ticket-internal-${identifier}@maxima.local`,
+    password: "Password123!",
+    divisi,
+    isVerified: true,
+  });
+
+  return signAccessToken({
+    sub: panitia.id,
     role: "panitia",
-    email: "ticket-internal-admin@test.com",
-  })}`,
-});
+    email: panitia.email,
+  });
+};
+
+let panitiaToken: string;
 
 describe("Internal Ticket API", () => {
   beforeEach(async () => {
+    await TicketQrToken.destroy({ truncate: true, cascade: true });
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
+    await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+    panitiaToken = await createPanitiaToken(DIVISIONS.Navigator, "navigator");
   });
 
   afterAll(async () => {
@@ -43,7 +66,7 @@ describe("Internal Ticket API", () => {
 
     const res = await request(app)
       .post("/api/tickets/internal")
-      .set(auth())
+      .set(auth(panitiaToken))
       .send({ mahasiswaUserId: mahasiswaUser.id });
 
     expect(res.status).toBe(201);
@@ -54,7 +77,7 @@ describe("Internal Ticket API", () => {
   it("rejects missing mahasiswaUserId", async () => {
     const res = await request(app)
       .post("/api/tickets/internal")
-      .set(auth())
+      .set(auth(panitiaToken))
       .send({});
 
     expect(res.status).toBe(400);
@@ -66,10 +89,12 @@ describe("Internal Ticket API", () => {
 
     await request(app)
       .post("/api/tickets/internal")
-      .set(auth())
+      .set(auth(panitiaToken))
       .send({ mahasiswaUserId: mahasiswaUser.id });
 
-    const res = await request(app).get("/api/tickets/internal").set(auth());
+    const res = await request(app)
+      .get("/api/tickets/internal")
+      .set(auth(panitiaToken));
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -80,12 +105,12 @@ describe("Internal Ticket API", () => {
     const mahasiswaUser = await createMahasiswaUser();
     const created = await request(app)
       .post("/api/tickets/internal")
-      .set(auth())
+      .set(auth(panitiaToken))
       .send({ mahasiswaUserId: mahasiswaUser.id });
 
     const res = await request(app)
       .get(`/api/tickets/internal/${created.body.id}`)
-      .set(auth());
+      .set(auth(panitiaToken));
 
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(created.body.id);
@@ -96,12 +121,12 @@ describe("Internal Ticket API", () => {
     const mahasiswaUser = await createMahasiswaUser();
     const created = await request(app)
       .post("/api/tickets/internal")
-      .set(auth())
+      .set(auth(panitiaToken))
       .send({ mahasiswaUserId: mahasiswaUser.id });
 
     const res = await request(app)
       .patch(`/api/tickets/internal/${created.body.id}/manual-check-in`)
-      .set(auth());
+      .set(auth(panitiaToken));
 
     expect(res.status).toBe(200);
     expect(res.body.checkedInAt).toEqual(expect.any(String));
@@ -112,12 +137,12 @@ describe("Internal Ticket API", () => {
     const mahasiswaUser = await createMahasiswaUser();
     const created = await request(app)
       .post("/api/tickets/internal")
-      .set(auth())
+      .set(auth(panitiaToken))
       .send({ mahasiswaUserId: mahasiswaUser.id });
 
     const res = await request(app)
       .delete(`/api/tickets/internal/${created.body.id}`)
-      .set(auth());
+      .set(auth(panitiaToken));
 
     expect(res.status).toBe(204);
   });
@@ -125,8 +150,132 @@ describe("Internal Ticket API", () => {
   it("returns 404 for a non-existent internal ticket", async () => {
     const res = await request(app)
       .get("/api/tickets/internal/00000000-0000-0000-0000-000000000000")
-      .set(auth());
+      .set(auth(panitiaToken));
 
     expect(res.status).toBe(404);
+  });
+
+  it("protects internal ticket administration routes", async () => {
+    const res = await request(app).get("/api/tickets/internal");
+
+    expect(res.status).toBe(401);
+  });
+
+  it("allows Acara and Registrasi to administer internal tickets", async () => {
+    const registrasiToken = await createPanitiaToken(
+      DIVISIONS.Dockmaster,
+      "dockmaster",
+    );
+
+    const [acaraResponse, registrasiResponse] = await Promise.all([
+      request(app).get("/api/tickets/internal").set(auth(panitiaToken)),
+      request(app).get("/api/tickets/internal").set(auth(registrasiToken)),
+    ]);
+
+    expect(acaraResponse.status).toBe(200);
+    expect(registrasiResponse.status).toBe(200);
+  });
+
+  it("rejects other panitia divisions from internal ticket administration", async () => {
+    const restrictedToken = await createPanitiaToken(
+      DIVISIONS.Admiral,
+      "admiral",
+    );
+
+    const res = await request(app)
+      .get("/api/tickets/internal")
+      .set(auth(restrictedToken));
+
+    expect(res.status).toBe(403);
+  });
+
+  it("claims one ticket idempotently for the authenticated mahasiswa", async () => {
+    const mahasiswaUser = await createMahasiswaUser();
+    const token = signAccessToken({
+      sub: mahasiswaUser.id,
+      role: "mahasiswa",
+      email: mahasiswaUser.email,
+    });
+
+    const first = await request(app)
+      .post("/api/tickets/internal/claim")
+      .set(auth(token));
+    const second = await request(app)
+      .post("/api/tickets/internal/claim")
+      .set(auth(token));
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    expect(second.body.id).toBe(first.body.id);
+    expect(first.body.qrPayload).toEqual(expect.any(String));
+    expect(second.body.qrPayload).toBe(first.body.qrPayload);
+    expect(
+      await TicketInternal.count({
+        where: { mahasiswaUserId: mahasiswaUser.id },
+      }),
+    ).toBe(1);
+  });
+
+  it("repairs a missing QR token on an existing claimed ticket", async () => {
+    const mahasiswaUser = await createMahasiswaUser();
+    const existingTicket = await TicketInternal.create({
+      mahasiswaUserId: mahasiswaUser.id,
+    });
+    const token = signAccessToken({
+      sub: mahasiswaUser.id,
+      role: "mahasiswa",
+      email: mahasiswaUser.email,
+    });
+
+    const res = await request(app)
+      .post("/api/tickets/internal/claim")
+      .set(auth(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(existingTicket.id);
+    expect(res.body.qrPayload).toEqual(expect.any(String));
+    expect(
+      await TicketQrToken.count({
+        where: { ticketInternalId: existingTicket.id },
+      }),
+    ).toBe(1);
+  });
+
+  it("returns one ticket when two claims arrive concurrently", async () => {
+    const mahasiswaUser = await createMahasiswaUser();
+    const token = signAccessToken({
+      sub: mahasiswaUser.id,
+      role: "mahasiswa",
+      email: mahasiswaUser.email,
+    });
+
+    const [first, second] = await Promise.all([
+      request(app).post("/api/tickets/internal/claim").set(auth(token)),
+      request(app).post("/api/tickets/internal/claim").set(auth(token)),
+    ]);
+
+    expect([first.status, second.status].sort()).toEqual([200, 201]);
+    expect(second.body.id).toBe(first.body.id);
+    expect(second.body.qrPayload).toBe(first.body.qrPayload);
+    expect(
+      await TicketInternal.count({
+        where: { mahasiswaUserId: mahasiswaUser.id },
+      }),
+    ).toBe(1);
+    expect(
+      await TicketQrToken.count({
+        where: { ticketInternalId: first.body.id },
+      }),
+    ).toBe(1);
+  });
+
+  it("allows only mahasiswa users to claim an internal ticket", async () => {
+    const missingAuth = await request(app).post("/api/tickets/internal/claim");
+    const forbidden = await request(app)
+      .post("/api/tickets/internal/claim")
+      .set(auth(panitiaToken));
+
+    expect(missingAuth.status).toBe(401);
+    expect(forbidden.status).toBe(403);
   });
 });
