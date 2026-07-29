@@ -31,3 +31,13 @@ export interface UpdatePanitiaUserInput {
   isVerified?: boolean;
   acceptedAt?: string | null;
 }
+
+export interface PanitiaRegistrationMailPayload {
+  userId: string;
+}
+
+// Buat email dia keterima apa tidak
+export type PanitiaAcceptancePayload = {
+  userId: string;
+  status: "ACCEPTED" | "REJECTED";
+};

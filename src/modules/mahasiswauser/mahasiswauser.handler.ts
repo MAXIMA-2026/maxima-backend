@@ -10,6 +10,9 @@ import {
   updateMahasiswaUser as updateMahasiswaUserRecord,
 } from "./mahasiswauser.repo.js";
 import type { CreateMahasiswaUserInput } from "./mahasiswauser.types.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
+import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -88,9 +91,23 @@ const postMahasiswaUser = async (
 
     // Zod's preprocess() infers optional fields even though safeParse already
     // guarantees all of them are present here.
-    const mahasiswaUser = await createMahasiswaUserRecord(
-      input as CreateMahasiswaUserInput,
-    );
+    const mahasiswaUser = await sequelize.transaction(async (t) => {
+      const user = await createMahasiswaUserRecord(
+        input as CreateMahasiswaUserInput,
+        { transaction: t }, // make sure this helper accepts/forwards it
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.INTERNAL_REGISTRATION,
+          payload: { userId: user.id },
+        },
+        t,
+      );
+
+      return user;
+    });
+
     res.status(201).json(mahasiswaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

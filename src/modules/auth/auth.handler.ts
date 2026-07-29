@@ -33,6 +33,10 @@ import {
 } from "../../utils/jwt.utils.js";
 import { verifyGoogleCredential } from "../../utils/googleAuth.utils.js";
 
+import sequelize from "../../models/index.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
+
 const REFRESH_TOKEN_COOKIE = "refreshToken";
 const REFRESH_TOKEN_COOKIE_PATH = "/api/auth";
 
@@ -193,11 +197,28 @@ const googleAuth = async (req: Request, res: Response): Promise<void> => {
   }
 
   try {
-    const user = await findOrCreateExternalUser({
-      googleId: googleUser.googleId,
-      email: googleUser.email,
-      name: googleUser.name,
-      whatsapp: null,
+    const user = await sequelize.transaction(async (t) => {
+      const { user, created } = await findOrCreateExternalUser(
+        {
+          googleId: googleUser.googleId,
+          email: googleUser.email,
+          name: googleUser.name,
+          whatsapp: null,
+        },
+        { transaction: t },
+      );
+
+      if (created) {
+        await enqueueMail(
+          {
+            type: MailType.EXTERNAL_REGISTRATION,
+            payload: { userId: user.id },
+          },
+          t,
+        );
+      }
+
+      return user;
     });
 
     const payload: TokenPayload = {

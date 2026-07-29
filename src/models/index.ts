@@ -10,6 +10,8 @@ import TicketQrToken from "./ticketqrtoken.model.js";
 import TicketOrderModel from "./ticketorder.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
+import MailJobModel from "./mailjob.model.js";
+import MailJobEventModel from "./mailjobevent.model.js";
 
 dotenv.config();
 
@@ -38,6 +40,8 @@ const sequelize = new Sequelize({
     TicketOrderModel,
     PanitiaUserModel,
     RefreshTokenModel,
+    MailJobModel,
+    MailJobEventModel,
   ],
 });
 
@@ -73,6 +77,8 @@ export {
   TicketOrderModel,
   PanitiaUserModel,
   RefreshTokenModel,
+  MailJobModel,
+  MailJobEventModel,
   sequelize,
   checkDatabaseConnection,
   testConnection,

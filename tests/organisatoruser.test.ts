@@ -8,6 +8,9 @@ import { signAccessToken } from "../src/utils/jwt.utils.js";
 
 const sampleOrganisasi = { namaOrganisasi: "BEM FE" };
 
+import MailJobEventModel from "../src/models/mailjobevent.model.js";
+import MailJobModel from "../src/models/mailjob.model.js";
+
 const sampleInput = {
   nim: "00000113941",
   email: "organisator@umn.ac.id",
@@ -22,6 +25,8 @@ const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe("Organisator User API", () => {
   beforeEach(async () => {
+    await MailJobEventModel.destroy({ truncate: true, cascade: true });
+    await MailJobModel.destroy({ truncate: true, cascade: true });
     await OrganisatorUserModel.destroy({ truncate: true });
     await OrganisasiModel.destroy({ truncate: true, cascade: true });
     await PanitiaUserModel.destroy({ truncate: true, cascade: true });
