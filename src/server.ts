@@ -5,6 +5,8 @@ const PORT = process.env.PORT || 3000;
 const MAX_DATABASE_ATTEMPTS = 5;
 const DATABASE_RETRY_DELAY_MS = 2_000;
 
+void testConnection();
+
 const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
