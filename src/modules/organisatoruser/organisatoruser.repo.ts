@@ -1,10 +1,16 @@
-import OrganisasiModel from '../../models/organisasi.model.js';
-import OrganisatorUserModel from '../../models/organisatoruser.model.js';
+import OrganisasiModel from "../../models/organisasi.model.js";
+import OrganisatorUserModel from "../../models/organisatoruser.model.js";
 import type {
   CreateOrganisatorUserInput,
   OrganisatorUser,
   UpdateOrganisatorUserInput,
 } from "./organisatoruser.types.js";
+
+import type {
+  CreateOptions,
+  InferAttributes,
+  InstanceUpdateOptions,
+} from "sequelize";
 
 const toOrganisatorUser = (model: OrganisatorUserModel): OrganisatorUser => ({
   id: model.id,
@@ -55,28 +61,45 @@ const findOrganisatorUserByEmail = async (
 };
 
 const createOrganisatorUser = async (
-  input: CreateOrganisatorUserInput
+  input: CreateOrganisatorUserInput,
+  options?: CreateOptions<InferAttributes<OrganisatorUserModel>>,
 ): Promise<OrganisatorUser> => {
-  const created = await OrganisatorUserModel.create(input);
-  await created.reload({ include: [OrganisasiModel] });
+  const created = await OrganisatorUserModel.create(input, options);
+  await created.reload({
+    include: [OrganisasiModel],
+    transaction: options?.transaction,
+  });
   return toOrganisatorUser(created);
 };
 
 const updateOrganisatorUser = async (
   id: string,
   data: UpdateOrganisatorUserInput,
+  options?: InstanceUpdateOptions,
 ): Promise<OrganisatorUser | null> => {
-  const organisatorUser = await OrganisatorUserModel.findByPk(id);
+  const organisatorUser = await OrganisatorUserModel.findByPk(id, {
+    transaction: options?.transaction,
+  });
+
   if (!organisatorUser) return null;
 
   const { acceptedAt, ...rest } = data;
-  await organisatorUser.update({
-    ...rest,
-    ...(acceptedAt !== undefined
-      ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
-      : {}),
+
+  await organisatorUser.update(
+    {
+      ...rest,
+      ...(acceptedAt !== undefined
+        ? { acceptedAt: acceptedAt === null ? null : new Date(acceptedAt) }
+        : {}),
+    },
+    options,
+  );
+
+  await organisatorUser.reload({
+    include: [OrganisasiModel],
+    transaction: options?.transaction,
   });
-  await organisatorUser.reload({ include: [OrganisasiModel] });
+
   return toOrganisatorUser(organisatorUser);
 };
 

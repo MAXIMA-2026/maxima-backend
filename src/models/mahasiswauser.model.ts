@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import bcrypt from "bcryptjs";
 import {
   AllowNull,
   BeforeCreate,
@@ -80,7 +80,7 @@ class MahasiswaUserModel extends Model<
   @BeforeCreate
   @BeforeUpdate
   static async hashPassword(instance: MahasiswaUserModel): Promise<void> {
-    if (instance.changed('password')) {
+    if (instance.changed("password")) {
       instance.password = await bcrypt.hash(instance.password, 10);
     }
   }

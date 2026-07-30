@@ -1,6 +1,10 @@
 import MahasiswaUserModel from "../../../models/mahasiswauser.model.js";
 import TicketInternal from "../../../models/ticketinternal.model.js";
-import type { CreationAttributes } from "sequelize";
+import type { CreationAttributes, Transaction } from "sequelize";
+
+type TransactionOptions = {
+  transaction?: Transaction;
+};
 
 const findAllInternalTickets = async (): Promise<TicketInternal[]> => {
   return TicketInternal.findAll({
@@ -8,6 +12,7 @@ const findAllInternalTickets = async (): Promise<TicketInternal[]> => {
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
@@ -21,6 +26,7 @@ const findInternalTicketByPk = async (
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
@@ -35,15 +41,30 @@ const findInternalTicketsByMahasiswaId = async (
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
 };
 
+const findInternalTicketByMahasiswaId = async (
+  mahasiswaUserId: string,
+  options: TransactionOptions = {},
+): Promise<TicketInternal | null> => {
+  return TicketInternal.findOne({
+    where: { mahasiswaUserId },
+    transaction: options.transaction,
+    lock: options.transaction?.LOCK.UPDATE,
+  });
+};
+
 const createInternalTicket = async (
   ticket: CreationAttributes<TicketInternal>,
+  options: TransactionOptions = {},
 ): Promise<TicketInternal> => {
-  return TicketInternal.create(ticket);
+  return TicketInternal.create(ticket, {
+    transaction: options.transaction,
+  });
 };
 
 const updateInternalTicket = async (
@@ -60,6 +81,7 @@ const updateInternalTicket = async (
       {
         model: MahasiswaUserModel,
         as: "mahasiswaUser",
+        attributes: { exclude: ["password"] },
       },
     ],
   });
@@ -77,6 +99,7 @@ export {
   deleteInternalTicket,
   findAllInternalTickets,
   findInternalTicketByPk,
+  findInternalTicketByMahasiswaId,
   findInternalTicketsByMahasiswaId,
   updateInternalTicket,
 };

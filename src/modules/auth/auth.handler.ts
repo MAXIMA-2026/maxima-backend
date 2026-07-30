@@ -1,19 +1,29 @@
 import type { CookieOptions, Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import { UniqueConstraintError } from "sequelize";
 import { z } from "zod";
 import {
   createRefreshTokenRecord,
   findActiveRefreshTokenByHash,
   findRefreshTokenByHash,
-  findUserByRoleAndEmail,
+  findUserByRoleAndId,
+  findUsersByEmail,
   revokeRefreshTokenById,
   roleRequiresVerification,
 } from "./auth.repo.js";
 import type {
+  CurrentAuthenticatedUserResponse,
+  CurrentExternalUserResponse,
+  GoogleAuthResponse,
   LoginResponse,
   RefreshResponse,
   TokenPayload,
 } from "./auth.types.js";
+import { findOrCreateExternalUser } from "../externaluser/externaluser.repo.js";
+import {
+  findExternalUserById,
+  updateExternalUserWhatsapp,
+} from "../externaluser/externaluser.repo.js";
 import {
   getTokenExpiry,
   hashRefreshToken,
@@ -21,6 +31,11 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from "../../utils/jwt.utils.js";
+import { verifyGoogleCredential } from "../../utils/googleAuth.utils.js";
+
+import sequelize from "../../models/index.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
 
 const REFRESH_TOKEN_COOKIE = "refreshToken";
 const REFRESH_TOKEN_COOKIE_PATH = "/api/auth";
@@ -35,21 +50,61 @@ const loginSchema = z.object({
   email: z.preprocess(
     (value) =>
       typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
-    z
-      .string()
-      .min(1, "Email is required.")
-      .email("Email must be a valid email address."),
+    z.email("Email must be a valid email address."),
   ),
   password: trimmedRequiredString("Password is required."),
-  role: z.enum(["panitia", "mahasiswa", "organisator"]),
 });
+
+const googleAuthSchema = z.object({
+  credential: trimmedRequiredString("Google credential is required."),
+});
+
+const whatsappSchema = z.object({
+  whatsapp: z
+    .string()
+    .trim()
+    .min(1, "WhatsApp number is required.")
+    .regex(/^[+\d\s()-]+$/, "WhatsApp number contains invalid characters."),
+});
+
+const normalizeWhatsapp = (value: string): string => {
+  const digits = value.replace(/\D/g, "");
+  const normalized = `+${digits}`;
+
+  if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
+    throw new Error("WhatsApp number must include a valid country code.");
+  }
+
+  return normalized;
+};
+
+const toCurrentExternalUserResponse = (
+  user: NonNullable<Awaited<ReturnType<typeof findExternalUserById>>>,
+): CurrentExternalUserResponse => ({
+  user: {
+    id: user.id,
+    role: "external",
+    email: user.email,
+    name: user.name,
+    whatsapp: user.whatsapp,
+  },
+});
+
+const cookieSecure = process.env.COOKIE_SECURE === "true";
 
 const buildRefreshCookieOptions = (expires: Date): CookieOptions => ({
   httpOnly: true,
-  secure: process.env.COOKIE_SECURE === "true",
+  secure: cookieSecure,
   sameSite: "lax",
   path: REFRESH_TOKEN_COOKIE_PATH,
   expires,
+});
+
+const buildRefreshCookieClearOptions = (): CookieOptions => ({
+  httpOnly: true,
+  secure: cookieSecure,
+  sameSite: "lax",
+  path: REFRESH_TOKEN_COOKIE_PATH,
 });
 
 const issueTokenPair = async (payload: TokenPayload) => {
@@ -77,12 +132,20 @@ const login = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const { email, password, role } = validationResult.data;
+    const { email, password } = validationResult.data;
 
-    const user = await findUserByRoleAndEmail(role, email);
-    if (!user) {
+    const matches = await findUsersByEmail(email);
+    if (matches.length === 0) {
       throw new Error("Invalid email or password.");
     }
+
+    if (matches.length > 1) {
+      throw new Error(
+        "Multiple accounts use this email address. Please contact an administrator.",
+      );
+    }
+
+    const [{ role, user }] = matches;
 
     const passwordMatches = await bcrypt.compare(password, user.password);
     if (!passwordMatches) {
@@ -109,6 +172,155 @@ const login = async (req: Request, res: Response): Promise<void> => {
       user: { id: user.id, role, email: user.email, name: user.name },
     };
     res.status(200).json(response);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
+const googleAuth = async (req: Request, res: Response): Promise<void> => {
+  const validationResult = googleAuthSchema.safeParse(req.body);
+  if (!validationResult.success) {
+    res.status(400).json({
+      message:
+        validationResult.error.issues[0]?.message ?? "Invalid request body.",
+    });
+    return;
+  }
+
+  let googleUser;
+  try {
+    googleUser = await verifyGoogleCredential(validationResult.data.credential);
+  } catch {
+    res.status(401).json({ message: "Invalid or expired Google credential." });
+    return;
+  }
+
+  try {
+    const user = await sequelize.transaction(async (t) => {
+      const { user, created } = await findOrCreateExternalUser(
+        {
+          googleId: googleUser.googleId,
+          email: googleUser.email,
+          name: googleUser.name,
+          whatsapp: null,
+        },
+        { transaction: t },
+      );
+
+      if (created) {
+        await enqueueMail(
+          {
+            type: MailType.EXTERNAL_REGISTRATION,
+            payload: { userId: user.id },
+          },
+          t,
+        );
+      }
+
+      return user;
+    });
+
+    const payload: TokenPayload = {
+      sub: user.id,
+      role: "external",
+      email: user.email,
+    };
+    const { accessToken, refreshToken, expiresAt } =
+      await issueTokenPair(payload);
+
+    res.cookie(
+      REFRESH_TOKEN_COOKIE,
+      refreshToken,
+      buildRefreshCookieOptions(expiresAt),
+    );
+
+    const response: GoogleAuthResponse = {
+      accessToken,
+      user: {
+        id: user.id,
+        role: "external",
+        email: user.email,
+        name: user.name,
+        whatsapp: user.whatsapp,
+      },
+    };
+    res.status(200).json(response);
+  } catch (error) {
+    if (error instanceof UniqueConstraintError) {
+      res.status(409).json({
+        message: "Google account conflicts with an existing account.",
+      });
+      return;
+    }
+
+    res.status(500).json({ message: "Unable to authenticate with Google." });
+  }
+};
+
+const getMe = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({ message: "Unauthenticated." });
+    return;
+  }
+
+  switch (req.user.role) {
+    case "external": {
+      const user = await findExternalUserById(req.user.id);
+      if (!user) {
+        res.status(404).json({ message: "External user not found." });
+        return;
+      }
+
+      res.status(200).json(toCurrentExternalUserResponse(user));
+      return;
+    }
+
+    case "panitia":
+    case "mahasiswa":
+    case "organisator": {
+      const user = await findUserByRoleAndId(req.user.role, req.user.id);
+      if (!user) {
+        res.sendStatus(404);
+        return;
+      }
+
+      const response: CurrentAuthenticatedUserResponse = {
+        user: {
+          id: user.id,
+          role: req.user.role,
+          email: user.email,
+          name: user.name,
+        },
+      };
+      res.status(200).json(response);
+      return;
+    }
+  }
+};
+
+const updateMyWhatsapp = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user || req.user.role !== "external") {
+    res.status(403).json({ message: "Forbidden." });
+    return;
+  }
+
+  try {
+    const validationResult = whatsappSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      throw new Error(
+        validationResult.error.issues[0]?.message ?? "Invalid request body.",
+      );
+    }
+
+    const whatsapp = normalizeWhatsapp(validationResult.data.whatsapp);
+    const user = await updateExternalUserWhatsapp(req.user.id, whatsapp);
+    if (!user) {
+      res.status(404).json({ message: "External user not found." });
+      return;
+    }
+
+    res.status(200).json(toCurrentExternalUserResponse(user));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
@@ -172,8 +384,8 @@ const logout = async (req: Request, res: Response): Promise<void> => {
     }
   }
 
-  res.clearCookie(REFRESH_TOKEN_COOKIE, { path: REFRESH_TOKEN_COOKIE_PATH });
+  res.clearCookie(REFRESH_TOKEN_COOKIE, buildRefreshCookieClearOptions());
   res.status(200).json({ message: "Logged out successfully." });
 };
 
-export { login, refresh, logout };
+export { getMe, googleAuth, login, logout, refresh, updateMyWhatsapp };

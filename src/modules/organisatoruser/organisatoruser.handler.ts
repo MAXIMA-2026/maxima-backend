@@ -10,6 +10,9 @@ import {
   findOrganisatorUserById,
   findOrganisatorUserByNim,
 } from "./organisatoruser.repo.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailConfirmationStatus, MailType } from "../../mail/mailer.types.js";
+import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -91,12 +94,29 @@ const postOrganisatorUser = async (
       throw new Error("Nama organisasi not found.");
     }
 
-    const organisatorUser = await createOrganisatorUserRecord({
-      nim: input.nim,
-      email: input.email,
-      name: input.name,
-      organisasiId: organisasi.id,
-      password: input.password,
+    const organisatorUser = await sequelize.transaction(async (t) => {
+      const user = await createOrganisatorUserRecord(
+        {
+          nim: input.nim,
+          email: input.email,
+          name: input.name,
+          organisasiId: organisasi.id,
+          password: input.password,
+        },
+        { transaction: t },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.ORGANISATOR_REGISTRATION,
+          payload: {
+            userId: user.id,
+          },
+        },
+        t,
+      );
+
+      return user;
     });
 
     res.status(201).json(organisatorUser);
@@ -162,6 +182,48 @@ const patchOrganisatorUser = async (
   }
 };
 
+const verifyOrganisatorUser = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const organisatorUser = await findOrganisatorUserById(req.params.id);
+    if (!organisatorUser) {
+      throw new Error("Organisator user not found.");
+    }
+
+    const updated = await sequelize.transaction(async (t) => {
+      const updated = await updateOrganisatorUserRecord(
+        req.params.id,
+        {
+          isVerified: true,
+          acceptedAt: new Date().toISOString(),
+        },
+        {
+          transaction: t,
+        },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.ORGANISATOR_ACCEPTANCE,
+          payload: {
+            userId: updated.id,
+            status: MailConfirmationStatus.ACCEPTED,
+          },
+        },
+        t,
+      );
+
+      return updated;
+    });
+    res.status(200).json(updated);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
 const deleteOrganisatorUser = async (
   req: Request,
   res: Response,
@@ -175,11 +237,9 @@ const deleteOrganisatorUser = async (
     }
 
     await deleteOrganisatorUserRecord(req.params.id);
-    res
-      .status(200)
-      .json({
-        message: `Organisator user ${existing.name} successfully deleted.`,
-      });
+    res.status(200).json({
+      message: `Organisator user ${existing.name} successfully deleted.`,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
@@ -192,4 +252,5 @@ export {
   deleteOrganisatorUser,
   getOrganisatorUser,
   listOrganisatorUsers,
+  verifyOrganisatorUser,
 };

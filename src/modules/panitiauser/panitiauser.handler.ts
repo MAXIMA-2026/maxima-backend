@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { DIVISIONS } from "../../constants/division.constants.js";
 import type { CreatePanitiaUserInput } from "./panitiauser.types.js";
 import {
   listPanitiaUsers as listPanitiaUserRecords,
@@ -10,6 +11,9 @@ import {
   updatePanitiaUser as updatePanitiaUserRecord,
   deletePanitiaUser as deletePanitiaUserRecord,
 } from "./panitiauser.repo.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailConfirmationStatus, MailType } from "../../mail/mailer.types.js";
+import sequelize from "../../models/index.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -26,7 +30,7 @@ const createPanitiaUserSchema = z.object({
     z.email("Email must be a valid email address."),
   ),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  divisi: trimmedRequiredString("Divisi is required."),
+  divisi: z.enum(DIVISIONS, "Divisi is invalid."),
 });
 
 const updatePanitiaUserSchema = createPanitiaUserSchema.partial();
@@ -75,9 +79,25 @@ const postPanitiaUser = async (req: Request, res: Response): Promise<void> => {
       throw new Error("Email is already registered.");
     }
 
-    const newPanitiaUser = await createPanitiaUserRecord(
-      input as CreatePanitiaUserInput,
-    );
+    const newPanitiaUser = await sequelize.transaction(async (t) => {
+      const user = await createPanitiaUserRecord(
+        input as CreatePanitiaUserInput,
+        { transaction: t },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.PANITIA_REGISTRATION,
+          payload: {
+            userId: user.id,
+          },
+        },
+        t,
+      );
+
+      return user;
+    });
+
     res.status(201).json(newPanitiaUser);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -130,10 +150,32 @@ const verifyPanitiaUser = async (
       throw new Error("Panitia user not found.");
     }
 
-    const updated = await updatePanitiaUserRecord(req.params.id, {
-      isVerified: true,
-      acceptedAt: new Date().toISOString(),
+    const updated = await sequelize.transaction(async (t) => {
+      const updated = await updatePanitiaUserRecord(
+        req.params.id,
+        {
+          isVerified: true,
+          acceptedAt: new Date().toISOString(),
+        },
+        {
+          transaction: t,
+        },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.PANITIA_ACCEPTANCE,
+          payload: {
+            userId: updated.id,
+            status: MailConfirmationStatus.ACCEPTED,
+          },
+        },
+        t,
+      );
+
+      return updated;
     });
+
     res.status(200).json(updated);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";

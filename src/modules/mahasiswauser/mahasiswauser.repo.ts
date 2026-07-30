@@ -1,9 +1,11 @@
-import MahasiswaUserModel from '../../models/mahasiswauser.model.js';
+import MahasiswaUserModel from "../../models/mahasiswauser.model.js";
 import type {
   CreateMahasiswaUserInput,
   MahasiswaUser,
   UpdateMahasiswaUserInput,
-} from './mahasiswauser.types.js';
+} from "./mahasiswauser.types.js";
+
+import type { CreateOptions, InferAttributes } from "sequelize";
 
 const toMahasiswaUser = (model: MahasiswaUserModel): MahasiswaUser => ({
   id: model.id,
@@ -45,9 +47,10 @@ const findMahasiswaUserByNim = async (
 };
 
 const createMahasiswaUser = async (
-  input: CreateMahasiswaUserInput
+  input: CreateMahasiswaUserInput,
+  options?: CreateOptions<InferAttributes<MahasiswaUserModel>>,
 ): Promise<MahasiswaUser> => {
-  const created = await MahasiswaUserModel.create(input);
+  const created = await MahasiswaUserModel.create(input, options);
   return toMahasiswaUser(created);
 };
 

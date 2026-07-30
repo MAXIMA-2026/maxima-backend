@@ -1,0 +1,161 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches:
+      - development
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - synchronize
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mxm26_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d mxm26_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      PORT: 5001
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: mxm26_test
+      DB_NAME_TEST: mxm26_test
+      DB_USER: ci_user
+      DB_PASSWORD: ci_password
+      ACCESS_TOKEN_SECRET: ci-access-token-secret
+      REFRESH_TOKEN_SECRET: ci-refresh-token-secret
+      QR_SECRET: ci-qr-secret
+      QR_ENCRYPTION_KEY: ci-qr-encryption-key
+      ACCESS_TOKEN_EXPIRES_IN: 15m
+      REFRESH_TOKEN_EXPIRES_IN: 7d
+      COOKIE_SECURE: "false"
+      FRONTEND_URL: http://localhost:5173
+      ADMIN_FRONTEND_URL: http://localhost:5174
+      MIDTRANS_SERVER_KEY: ci-midtrans-server-key
+      MIDTRANS_CLIENT_KEY: ci-midtrans-client-key
+      MIDTRANS_IS_PRODUCTION: "false"
+      GOOGLE_CLIENT_ID: ci-google-client-id.apps.googleusercontent.com
+      TICKET_EXTERNAL_PRICE_IDR: 60000
+      TICKET_EXTERNAL_MAX_QUANTITY: 5
+      PAYMENT_EXPIRY_MINUTES: 15
+
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.CI_BOT_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply formatting and lint fixes
+        id: auto_fix
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          npx prettier --write "src/**/*.ts" "scripts/**/*.ts" "migrations/**/*.ts" "tests/**/*.ts" "*.json"
+          npm run lint:fix
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check formatting
+        run: npx prettier --check "src/**/*.ts" "scripts/**/*.ts" "migrations/**/*.ts" "tests/**/*.ts" "*.json"
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Run migrations
+        run: npm run migrate:up
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Commit automatic fixes
+        if: success() && github.event.pull_request.head.repo.full_name == github.repository && steps.auto_fix.outputs.changed == 'true'
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: apply formatting fixes"
+          git push origin "HEAD:${PR_BRANCH}"
+
+  notify-discord:
+    name: Notify Discord
+    needs: ci
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send PR CI result to Discord
+        env:
+          CI_RESULT: ${{ needs.ci.result }}
+          DISCORD_WEBHOOK_PR_CI: ${{ secrets.DISCORD_WEBHOOK_PR_CI }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_PR_CI" ]; then
+            echo "DISCORD_WEBHOOK_PR_CI is not configured; skipping notification."
+            exit 0
+          fi
+
+          if [ "$CI_RESULT" = "success" ]; then
+            MESSAGE="ok cool, lgtm"
+          else
+            MESSAGE="DUMBFUCK, YOU GOT SOMETHING WRONG"
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg message "$MESSAGE" \
+            --arg result "$CI_RESULT" \
+            --arg number "$PR_NUMBER" \
+            --arg title "$PR_TITLE" \
+            --arg url "$PR_URL" \
+            '{content: ("**" + $message + "**\nPR CI: " + ($result | ascii_upcase) + "\nPR #" + $number + ": " + $title + "\n" + $url)}')
+
+          curl --fail-with-body --retry 3 --retry-delay 2 \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$DISCORD_WEBHOOK_PR_CI"

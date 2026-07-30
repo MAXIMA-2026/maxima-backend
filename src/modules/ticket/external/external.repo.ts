@@ -1,6 +1,6 @@
 import ExternalUserModel from "../../../models/externaluser.model.js";
 import TicketExternal from "../../../models/ticketexternal.model.js";
-import type { CreationAttributes } from "sequelize";
+import type { CreationAttributes, Transaction } from "sequelize";
 
 const findAllExternalTickets = async (): Promise<TicketExternal[]> => {
   return TicketExternal.findAll({
@@ -31,6 +31,10 @@ const findExternalTicketsByExternalUserId = async (
 ): Promise<TicketExternal[]> => {
   return TicketExternal.findAll({
     where: { externalUserId },
+    order: [
+      ["createdAt", "ASC"],
+      ["id", "ASC"],
+    ],
     include: [
       {
         model: ExternalUserModel,
@@ -49,11 +53,14 @@ const createExternalTicket = async (
 const updateExternalTicket = async (
   id: string,
   data: Partial<CreationAttributes<TicketExternal>>,
+  options: { transaction?: Transaction } = {},
 ): Promise<TicketExternal | null> => {
-  const ticket = await TicketExternal.findByPk(id);
+  const ticket = await TicketExternal.findByPk(id, {
+    transaction: options.transaction,
+  });
   if (!ticket) return null;
 
-  await ticket.update(data);
+  await ticket.update(data, { transaction: options.transaction });
 
   await ticket.reload({
     include: [
@@ -62,6 +69,7 @@ const updateExternalTicket = async (
         as: "externalUser",
       },
     ],
+    transaction: options.transaction,
   });
 
   return ticket;

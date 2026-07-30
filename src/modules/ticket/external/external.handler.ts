@@ -5,8 +5,22 @@ import {
   deleteExternalTicket as deleteExternalTicketRecord,
   findAllExternalTickets,
   findExternalTicketByPk,
+  findExternalTicketsByExternalUserId,
   updateExternalTicket as updateExternalTicketRecord,
 } from "./external.repo.js";
+import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
+import sequelize from "../../../models/index.js";
+import { enqueueMail } from "../../../mail/mailer.queue.js";
+import { MailType } from "../../../mail/mailer.types.js";
+
+const assertAuthenticatedUser = (
+  req: Request,
+): NonNullable<Request["user"]> => {
+  if (!req.user) {
+    throw new Error("Authenticated user is required.");
+  }
+  return req.user;
+};
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -28,6 +42,15 @@ const listExternalTickets = async (
   res: Response,
 ): Promise<void> => {
   const tickets = await findAllExternalTickets();
+  res.status(200).json(tickets);
+};
+
+const listMyExternalTickets = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const user = assertAuthenticatedUser(req);
+  const tickets = await findExternalTicketsByExternalUserId(user.id);
   res.status(200).json(tickets);
 };
 
@@ -73,31 +96,61 @@ const postExternalTicket = async (
   }
 };
 
+// external.handler.ts
 const manualPaymentExternalTicket = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
     const { id } = idParamSchema.parse(req.params);
-    const updated = await updateExternalTicketRecord(id, {
-      paidAt: new Date(),
+
+    const result = await sequelize.transaction(async (t) => {
+      const ticket = await updateExternalTicketRecord(
+        id,
+        { paidAt: new Date() },
+        { transaction: t },
+      );
+      if (!ticket) return null;
+
+      const { qrPayload } = await issueTicketQrToken(
+        TICKET_TYPES.external,
+        ticket.id,
+        { transaction: t },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.EXTERNAL_TICKET_MANUAL_PAYMENT,
+          payload: {
+            ticketId: ticket.id,
+            qrPayload,
+          },
+        },
+        t,
+      );
+
+      return { ticket, qrPayload };
     });
 
-    if (!updated) {
+    if (!result) {
       res.status(404).json({ message: "External ticket not found." });
       return;
     }
 
-    res.status(200).json(updated);
+    res.status(200).json({
+      ...result.ticket.toJSON(),
+      qrPayload: result.qrPayload,
+    });
   } catch (error) {
     const message =
       error instanceof z.ZodError
         ? getValidationMessage(error)
-        : "Unknown error.";
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
     res.status(400).json({ message });
   }
 };
-
 const manualCheckInExternalTicket = async (
   req: Request,
   res: Response,
@@ -150,6 +203,7 @@ export {
   deleteExternalTicket,
   getExternalTicket,
   listExternalTickets,
+  listMyExternalTickets,
   manualCheckInExternalTicket,
   manualPaymentExternalTicket,
   postExternalTicket,

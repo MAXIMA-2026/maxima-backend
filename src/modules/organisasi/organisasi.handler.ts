@@ -110,32 +110,27 @@ const patchOrganisasi = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-const deleteOrganisasi = async (
-  req: Request,
-  res: Response
-): Promise<void> => {
+const deleteOrganisasi = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id);
 
     if (Number.isNaN(id)) {
-      throw new Error('Invalid organisasi ID.');
+      throw new Error("Invalid organisasi ID.");
     }
 
     const existing = await findOrganisasiById(id);
 
     if (!existing) {
-      res.status(404).json({ message: 'Organisasi not found.' });
+      res.status(404).json({ message: "Organisasi not found." });
       return;
     }
 
     await deleteOrganisasiRecord(id);
-    res
-      .status(200)
-      .json({
-        message: `Organisasi ${existing.namaOrganisasi} successfully deleted.`,
-      });
+    res.status(200).json({
+      message: `Organisasi ${existing.namaOrganisasi} successfully deleted.`,
+    });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error.';
+    const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
   }
 };
