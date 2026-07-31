@@ -8,7 +8,7 @@ import {
   deletePanitiaUser,
 } from "./panitiauser.handler.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { turnstileVerification } from "../../middlewares/turnstile.middleware.ts"
+import { turnstileVerification } from "../../middlewares/turnstile.middleware.js"
 import { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
 import { DIVISIONS } from "../../constants/division.constants.js";
 

@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import type { Turnstile } from "../types/turnstile.d.js"
 
 const turnstileVerification = async (
     req: Request,
@@ -27,7 +28,7 @@ const turnstileVerification = async (
             }
         );
 
-        const result = await response.json();
+        const result: Turnstile = await response.json();
 
         if (!result.success) {
             return res.status(400).json({ message: result["error-codes"] });

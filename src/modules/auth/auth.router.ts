@@ -1,7 +1,7 @@
 import express from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import authorize from "../../middlewares/authorize.middleware.js";
-import { turnstileVerification } from "../../middlewares/turnstile.middleware.ts"
+import { turnstileVerification } from "../../middlewares/turnstile.middleware.js"
 import {
   googleAuthRateLimit,
   passwordLoginRateLimit,
