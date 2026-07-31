@@ -161,20 +161,46 @@ describe("External Ticket API", () => {
 
     await createManualTicket(externalUser.id);
 
-    const res = await request(app).get("/api/tickets/external");
+    const res = await request(app)
+      .get("/api/tickets/external")
+      .set(await panitiaAuthHeader());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].externalUser.id).toBe(externalUser.id);
   });
 
+  it("lists only tickets owned by the authenticated external user", async () => {
+    const authHeader = await externalAuthHeader();
+    const owner = await ExternalUserModel.findOne({
+      where: { googleId: sampleOtherExternalUser.googleId },
+    });
+    if (!owner) throw new Error("External ticket owner was not created.");
+    const anotherOwner = await createExternalUser();
+    await createManualTicket(owner.id);
+    await createManualTicket(anotherOwner.id);
+
+    const res = await request(app)
+      .get("/api/tickets/external/me")
+      .set(authHeader);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].externalUserId).toBe(owner.id);
+  });
+
+  it("requires external authentication to list my tickets", async () => {
+    const res = await request(app).get("/api/tickets/external/me");
+    expect(res.status).toBe(401);
+  });
+
   it("gets an external ticket by id", async () => {
     const externalUser = await createExternalUser();
     const created = await createManualTicket(externalUser.id);
 
-    const res = await request(app).get(
-      `/api/tickets/external/${created.body.id}`,
-    );
+    const res = await request(app)
+      .get(`/api/tickets/external/${created.body.id}`)
+      .set(await panitiaAuthHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(created.body.id);
@@ -219,9 +245,9 @@ describe("External Ticket API", () => {
   });
 
   it("returns 404 for a non-existent external ticket", async () => {
-    const res = await request(app).get(
-      "/api/tickets/external/00000000-0000-0000-0000-000000000000",
-    );
+    const res = await request(app)
+      .get("/api/tickets/external/00000000-0000-0000-0000-000000000000")
+      .set(await panitiaAuthHeader());
 
     expect(res.status).toBe(404);
   });

@@ -7,6 +7,12 @@ import {
   findInternalTicketByPk,
   updateInternalTicket as updateInternalTicketRecord,
 } from "./internal.repo.js";
+import { enqueueMail } from "../../../mail/mailer.queue.js";
+import { MailType } from "../../../mail/mailer.types.js";
+import { issueTicketQrToken, TICKET_TYPES } from "../qr/qr.repo.js";
+import { claimInternalTicketForMahasiswa } from "./internal.service.js";
+
+import sequelize from "../../../models/index.js";
 
 const idParamSchema = z.object({
   id: z.uuid("Ticket ID must be a valid UUID."),
@@ -62,11 +68,62 @@ const postInternalTicket = async (
       throw new Error(getValidationMessage(validationResult.error));
     }
 
-    const ticket = await createInternalTicketRecord(validationResult.data);
-    res.status(201).json(ticket);
+    const result = await sequelize.transaction(async (t) => {
+      const created = await createInternalTicketRecord(validationResult.data, {
+        transaction: t,
+      });
+
+      const { qrPayload } = await issueTicketQrToken(
+        TICKET_TYPES.internal,
+        created.id,
+        { transaction: t },
+      );
+
+      await enqueueMail(
+        {
+          type: MailType.INTERNAL_TICKET,
+          payload: {
+            ticketId: created.id,
+            qrPayload,
+          },
+        },
+        t,
+      );
+
+      return { ticket: created, qrPayload };
+    });
+
+    res.status(201).json({
+      ...result.ticket.toJSON(),
+      qrPayload: result.qrPayload,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
+  }
+};
+
+const claimMyInternalTicket = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  if (!req.user || req.user.role !== "mahasiswa") {
+    res.status(403).json({ message: "Mahasiswa access required." });
+    return;
+  }
+
+  try {
+    const { created, qrPayload, ticket } =
+      await claimInternalTicketForMahasiswa(req.user.id);
+
+    res.status(created ? 201 : 200).json({
+      ...ticket.toJSON(),
+      qrPayload,
+    });
+  } catch {
+    res.status(500).json({
+      message: "Could not claim internal ticket. Please try again.",
+    });
   }
 };
 
@@ -119,6 +176,7 @@ const deleteInternalTicket = async (
 };
 
 export {
+  claimMyInternalTicket,
   deleteInternalTicket,
   getInternalTicket,
   listInternalTickets,

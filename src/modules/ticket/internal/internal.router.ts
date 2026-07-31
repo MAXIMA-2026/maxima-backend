@@ -1,5 +1,11 @@
 import express from "express";
+import { DIVISIONS } from "../../../constants/division.constants.js";
+import authenticate from "../../../middlewares/authenticate.middleware.js";
+import authorize, {
+  authorizeDivisi,
+} from "../../../middlewares/authorize.middleware.js";
 import {
+  claimMyInternalTicket,
   deleteInternalTicket,
   getInternalTicket,
   listInternalTickets,
@@ -9,6 +15,18 @@ import {
 
 const internalTicketRouter = express.Router();
 
+internalTicketRouter.post(
+  "/claim",
+  authenticate,
+  authorize("mahasiswa"),
+  claimMyInternalTicket,
+);
+
+internalTicketRouter.use(
+  authenticate,
+  authorize("panitia"),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+);
 internalTicketRouter.get("/", listInternalTickets);
 internalTicketRouter.get("/:id", getInternalTicket);
 internalTicketRouter.post("/", postInternalTicket);

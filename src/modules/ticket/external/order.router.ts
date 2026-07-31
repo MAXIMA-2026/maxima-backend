@@ -6,6 +6,7 @@ import {
   getTicketOrder,
   getTicketOrders,
   postTicketOrder,
+  postTicketOrderCancelAndReplace,
   postTicketOrderResync,
   postTicketOrdersBulkResync,
 } from "./order.handler.js";
@@ -26,6 +27,13 @@ ticketOrderRouter.post(
   authorize("external"),
   requireExternalProfile,
   postTicketOrder,
+);
+ticketOrderRouter.post(
+  "/:id/cancel-and-replace",
+  authenticate,
+  authorize("external"),
+  requireExternalProfile,
+  postTicketOrderCancelAndReplace,
 );
 ticketOrderRouter.post(
   "/resync",

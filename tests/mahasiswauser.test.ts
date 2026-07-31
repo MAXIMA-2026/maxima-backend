@@ -2,8 +2,12 @@ import request from "supertest";
 import app from "../src/app.js";
 import { sequelize } from "../src/models/index.js";
 import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import { signAccessToken } from "../src/utils/jwt.utils.js";
 import TicketInternal from "../src/models/ticketinternal.model.js";
+
+import MailJobEventModel from "../src/models/mailjobevent.model.js";
+import MailJobModel from "../src/models/mailjob.model.js";
 
 const sampleInput = {
   nim: "00000113941",
@@ -24,8 +28,29 @@ const token = signAccessToken({
 
 const auth = () => ({ Authorization: `Bearer ${token}` });
 
+const createDivisionAuth = async () => {
+  const panitia = await PanitiaUserModel.create({
+    nim: `division-admin-${crypto.randomUUID()}`,
+    name: "Division Admin",
+    email: `division-admin-${crypto.randomUUID()}@test.com`,
+    password: "Password123!",
+    divisi: "Dockmaster",
+    isVerified: true,
+  });
+
+  return {
+    Authorization: `Bearer ${signAccessToken({
+      sub: panitia.id,
+      role: "panitia",
+      email: panitia.email,
+    })}`,
+  };
+};
+
 describe("Mahasiswa User API", () => {
   beforeEach(async () => {
+    await MailJobEventModel.destroy({ truncate: true, cascade: true });
+    await MailJobModel.destroy({ truncate: true, cascade: true });
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
   });
@@ -124,7 +149,7 @@ describe("Mahasiswa User API", () => {
 
     const res = await request(app)
       .patch(`/api/mahasiswausers/${created.body.id}`)
-      .set(auth())
+      .set(await createDivisionAuth())
       .send({ whatsapp: "089999999999" });
 
     expect(res.status).toBe(200);
@@ -138,7 +163,7 @@ describe("Mahasiswa User API", () => {
 
     const res = await request(app)
       .delete(`/api/mahasiswausers/${created.body.id}`)
-      .set(auth());
+      .set(await createDivisionAuth());
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -149,7 +174,7 @@ describe("Mahasiswa User API", () => {
   it("returns 404 when deleting a non-existent id", async () => {
     const res = await request(app)
       .delete("/api/mahasiswausers/00000000-0000-0000-0000-000000000000")
-      .set(auth());
+      .set(await createDivisionAuth());
 
     expect(res.status).toBe(404);
   });

@@ -7,6 +7,7 @@ import organisasiRouter from "../modules/organisasi/organisasi.router.js";
 import organisatorUserRouter from "../modules/organisatoruser/organisatoruser.router.js";
 import externalTicketRouter from "../modules/ticket/external/external.router.js";
 import internalTicketRouter from "../modules/ticket/internal/internal.router.js";
+import ticketRouter from "../modules/ticket/ticket.router.js";
 import panitiaUserRouter from "../modules/panitiauser/panitiauser.router.js";
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.use("/mahasiswausers", mahasiswaUserRouter);
 router.use("/externalusers", externalUserRouter);
 router.use("/organisasi", organisasiRouter);
 router.use("/organisatorusers", organisatorUserRouter);
+router.use("/tickets", ticketRouter);
 router.use("/tickets/external", externalTicketRouter);
 router.use("/tickets/internal", internalTicketRouter);
 router.use("/panitiausers", panitiaUserRouter);

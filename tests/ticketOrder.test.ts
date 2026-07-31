@@ -9,6 +9,7 @@ vi.mock("../src/modules/midtrans/midtrans.client.js", async () => {
 
   return {
     ...actual,
+    cancelTransaction: vi.fn(),
     createSnapTransaction: vi.fn(),
     getTransactionStatus: vi.fn(),
   };
@@ -22,12 +23,23 @@ import TicketExternal from "../src/models/ticketexternal.model.js";
 import TicketOrderModel from "../src/models/ticketorder.model.js";
 import { sequelize } from "../src/models/index.js";
 import {
+  cancelTransaction,
   createSnapTransaction,
   getTransactionStatus,
 } from "../src/modules/midtrans/midtrans.client.js";
 
 const mockedCreateSnapTransaction = vi.mocked(createSnapTransaction);
 const mockedGetTransactionStatus = vi.mocked(getTransactionStatus);
+const mockedCancelTransaction = vi.mocked(cancelTransaction);
+
+const midtransTransactionNotFoundError = () =>
+  Object.assign(new Error("Transaction doesn't exist."), {
+    httpStatusCode: 404,
+    ApiResponse: {
+      status_code: "404",
+      status_message: "Transaction doesn't exist.",
+    },
+  });
 
 const externalUser = {
   googleId: "ticket-order-google-1",
@@ -90,6 +102,7 @@ const createSeedOrder = async (
   externalUserId: string,
   status: TicketOrderModel["status"] = "awaiting_payment",
   createdAt = new Date(),
+  referralCode: string | null = null,
 ) => {
   const id = randomUUID();
   return TicketOrderModel.create({
@@ -98,6 +111,7 @@ const createSeedOrder = async (
     quantity: 2,
     unitPriceIdr: 60000,
     grossAmountIdr: 120000,
+    referralCode,
     midtransOrderId: `EXT-${id}`,
     status,
     expiresAt: new Date(Date.now() + 15 * 60 * 1000),
@@ -118,6 +132,7 @@ describe("Ticket Order API", () => {
 
     mockedCreateSnapTransaction.mockReset();
     mockedGetTransactionStatus.mockReset();
+    mockedCancelTransaction.mockReset();
     mockedCreateSnapTransaction.mockResolvedValue({
       token: "snap-token",
       redirect_url: "https://snap.example/redirect",
@@ -167,6 +182,185 @@ describe("Ticket Order API", () => {
         }),
       }),
     );
+  });
+
+  it("stores a valid normalized referral code on a new order", async () => {
+    const panitia = await PanitiaUserModel.findOne({
+      where: { email: panitiaUser.email },
+    });
+
+    const res = await request(app)
+      .post("/api/tickets/external/orders")
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({
+        quantity: 2,
+        referralCode: `  ${panitia!.referralCode.toUpperCase()}  `,
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.referralCode).toBe(panitia!.referralCode);
+    const order = await TicketOrderModel.findByPk(res.body.id);
+    expect(order?.referralCode).toBe(panitia!.referralCode);
+  });
+
+  it("rejects an invalid referral code with a clear message", async () => {
+    const res = await request(app)
+      .post("/api/tickets/external/orders")
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1, referralCode: "not-a-real-code" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/referral code was not found/i);
+    expect(await TicketOrderModel.count()).toBe(0);
+    expect(mockedCreateSnapTransaction).not.toHaveBeenCalled();
+  });
+
+  it("allows an omitted or blank referral code", async () => {
+    const res = await request(app)
+      .post("/api/tickets/external/orders")
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1, referralCode: "   " });
+
+    expect(res.status).toBe(201);
+    expect(res.body.referralCode).toBeNull();
+  });
+
+  it("prevents a second active order for the same external user", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const activeOrder = await createSeedOrder(buyer!.id);
+
+    const res = await request(app)
+      .post("/api/tickets/external/orders")
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.order.id).toBe(activeOrder.id);
+    expect(await TicketOrderModel.count()).toBe(1);
+    expect(mockedCreateSnapTransaction).not.toHaveBeenCalled();
+  });
+
+  it("cancels an active Midtrans transaction before creating its replacement", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const activeOrder = await createSeedOrder(buyer!.id);
+    mockedCancelTransaction.mockResolvedValue({
+      transaction_status: "cancel",
+      payment_type: "qris",
+    });
+
+    const res = await request(app)
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 3 });
+
+    expect(res.status).toBe(201);
+    expect(res.body.id).not.toBe(activeOrder.id);
+    expect(res.body.quantity).toBe(3);
+    expect(res.body.status).toBe("awaiting_payment");
+    await activeOrder.reload();
+    expect(activeOrder.status).toBe("cancelled");
+    expect(activeOrder.transactionStatus).toBe("cancel");
+    expect(await TicketOrderModel.count()).toBe(2);
+  });
+
+  it("validates a replacement referral code before cancelling the active payment", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const activeOrder = await createSeedOrder(buyer!.id);
+
+    const res = await request(app)
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1, referralCode: "invalid-code" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/referral code was not found/i);
+    expect(mockedCancelTransaction).not.toHaveBeenCalled();
+    await activeOrder.reload();
+    expect(activeOrder.status).toBe("awaiting_payment");
+  });
+
+  it("materializes tickets instead of replacing an order paid during cancellation", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const activeOrder = await createSeedOrder(buyer!.id);
+    mockedCancelTransaction.mockRejectedValue(new Error("already settled"));
+    mockedGetTransactionStatus.mockResolvedValue({
+      transaction_status: "settlement",
+      payment_type: "qris",
+    });
+
+    const res = await request(app)
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.order.status).toBe("paid");
+    expect(await TicketOrderModel.count()).toBe(1);
+    expect(
+      await TicketExternal.count({ where: { ticketOrderId: activeOrder.id } }),
+    ).toBe(2);
+  });
+
+  it("does not replace an order when Midtrans cannot confirm cancellation", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const activeOrder = await createSeedOrder(buyer!.id);
+    mockedCancelTransaction.mockRejectedValue(
+      new Error("provider unavailable"),
+    );
+    mockedGetTransactionStatus.mockResolvedValue({
+      transaction_status: "pending",
+      payment_type: "qris",
+    });
+
+    const res = await request(app)
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1 });
+
+    expect(res.status).toBe(502);
+    expect(res.body.message).toMatch(/could not be safely cancelled/i);
+    expect(await TicketOrderModel.count()).toBe(1);
+    await activeOrder.reload();
+    expect(activeOrder.status).toBe("awaiting_payment");
+    expect(mockedCreateSnapTransaction).not.toHaveBeenCalled();
+  });
+
+  it("replaces a Snap order that never activated a Midtrans transaction", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const activeOrder = await createSeedOrder(buyer!.id);
+    mockedCancelTransaction.mockRejectedValue(
+      midtransTransactionNotFoundError(),
+    );
+    mockedGetTransactionStatus.mockRejectedValue(
+      midtransTransactionNotFoundError(),
+    );
+
+    const res = await request(app)
+      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel-and-replace`)
+      .set("Authorization", `Bearer ${await externalToken()}`)
+      .send({ quantity: 1 });
+
+    expect(res.status).toBe(201);
+    expect(res.body.id).not.toBe(activeOrder.id);
+    expect(res.body.status).toBe("awaiting_payment");
+    await activeOrder.reload();
+    expect(activeOrder.status).toBe("cancelled");
+    expect(activeOrder.transactionStatus).toBe("not_activated");
+    expect(activeOrder.snapToken).toBeNull();
+    expect(activeOrder.snapRedirectUrl).toBeNull();
+    expect(await TicketOrderModel.count()).toBe(2);
   });
 
   it("rejects quantity above the configured max", async () => {
@@ -347,6 +541,44 @@ describe("Ticket Order API", () => {
     expect(
       await TicketExternal.count({ where: { ticketOrderId: order.id } }),
     ).toBe(2);
+  });
+
+  it("counts ticket quantities only after referred orders become paid", async () => {
+    const buyer = await ExternalUserModel.findOne({
+      where: { email: externalUser.email },
+    });
+    const panitia = await PanitiaUserModel.findOne({
+      where: { email: panitiaUser.email },
+    });
+    const settlingOrder = await createSeedOrder(
+      buyer!.id,
+      "awaiting_payment",
+      new Date(),
+      panitia!.referralCode,
+    );
+    await createSeedOrder(
+      buyer!.id,
+      "failed",
+      new Date(),
+      panitia!.referralCode,
+    );
+
+    mockedGetTransactionStatus.mockResolvedValue({
+      transaction_status: "settlement",
+      payment_type: "qris",
+    });
+    const settled = await request(app)
+      .post(`/api/tickets/external/orders/${settlingOrder.id}/resync`)
+      .set("Authorization", `Bearer ${await panitiaToken()}`);
+    expect(settled.body.newStatus).toBe("paid");
+
+    const list = await request(app)
+      .get("/api/panitiausers")
+      .set("Authorization", `Bearer ${await panitiaToken()}`);
+    const result = list.body.find(
+      (user: { id: string }) => user.id === panitia!.id,
+    );
+    expect(result.soldTicketsCount).toBe(2);
   });
 
   it("bulk resync only processes open orders and keeps partial progress", async () => {

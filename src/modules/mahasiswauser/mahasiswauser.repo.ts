@@ -5,6 +5,8 @@ import type {
   UpdateMahasiswaUserInput,
 } from "./mahasiswauser.types.js";
 
+import type { CreateOptions, InferAttributes } from "sequelize";
+
 const toMahasiswaUser = (model: MahasiswaUserModel): MahasiswaUser => ({
   id: model.id,
   nim: model.nim,
@@ -46,8 +48,9 @@ const findMahasiswaUserByNim = async (
 
 const createMahasiswaUser = async (
   input: CreateMahasiswaUserInput,
+  options?: CreateOptions<InferAttributes<MahasiswaUserModel>>,
 ): Promise<MahasiswaUser> => {
-  const created = await MahasiswaUserModel.create(input);
+  const created = await MahasiswaUserModel.create(input, options);
   return toMahasiswaUser(created);
 };
 

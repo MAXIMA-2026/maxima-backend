@@ -6,9 +6,12 @@ import OrganisasiModel from "./organisasi.model.js";
 import OrganisatorUserModel from "./organisatoruser.model.js";
 import TicketExternal from "./ticketexternal.model.js";
 import TicketInternal from "./ticketinternal.model.js";
+import TicketQrToken from "./ticketqrtoken.model.js";
 import TicketOrderModel from "./ticketorder.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
+import MailJobModel from "./mailjob.model.js";
+import MailJobEventModel from "./mailjobevent.model.js";
 
 dotenv.config();
 
@@ -33,9 +36,12 @@ const sequelize = new Sequelize({
     OrganisatorUserModel,
     TicketInternal,
     TicketExternal,
+    TicketQrToken,
     TicketOrderModel,
     PanitiaUserModel,
     RefreshTokenModel,
+    MailJobModel,
+    MailJobEventModel,
   ],
 });
 
@@ -67,9 +73,12 @@ export {
   OrganisatorUserModel,
   TicketExternal,
   TicketInternal,
+  TicketQrToken,
   TicketOrderModel,
   PanitiaUserModel,
   RefreshTokenModel,
+  MailJobModel,
+  MailJobEventModel,
   sequelize,
   checkDatabaseConnection,
   testConnection,

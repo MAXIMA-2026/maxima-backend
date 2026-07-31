@@ -3,9 +3,13 @@ import app from "../src/app.js";
 import { sequelize } from "../src/models/index.js";
 import OrganisasiModel from "../src/models/organisasi.model.js";
 import OrganisatorUserModel from "../src/models/organisatoruser.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import { signAccessToken } from "../src/utils/jwt.utils.js";
 
 const sampleOrganisasi = { namaOrganisasi: "BEM FE" };
+
+import MailJobEventModel from "../src/models/mailjobevent.model.js";
+import MailJobModel from "../src/models/mailjob.model.js";
 
 const sampleInput = {
   nim: "00000113941",
@@ -15,19 +19,34 @@ const sampleInput = {
   password: "supersecret123",
 };
 
-const token = signAccessToken({
-  sub: "00000000-0000-0000-0000-000000000001",
-  role: "panitia",
-  email: "admin@test.com",
-});
+let token: string;
 
 const auth = () => ({ Authorization: `Bearer ${token}` });
 
 describe("Organisator User API", () => {
   beforeEach(async () => {
+    await MailJobEventModel.destroy({ truncate: true, cascade: true });
+    await MailJobModel.destroy({ truncate: true, cascade: true });
     await OrganisatorUserModel.destroy({ truncate: true });
     await OrganisasiModel.destroy({ truncate: true, cascade: true });
-    await request(app).post("/api/organisasi").send(sampleOrganisasi);
+    await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+    const panitia = await PanitiaUserModel.create({
+      nim: "organisator-admin",
+      name: "Organisator Admin",
+      email: "organisator-admin@test.com",
+      password: "Password123!",
+      divisi: "Dockmaster",
+      isVerified: true,
+    });
+    token = signAccessToken({
+      sub: panitia.id,
+      role: "panitia",
+      email: panitia.email,
+    });
+    await request(app)
+      .post("/api/organisasi")
+      .set(auth())
+      .send(sampleOrganisasi);
   });
 
   afterAll(async () => {
@@ -37,6 +56,7 @@ describe("Organisator User API", () => {
   it("creates an organisator user", async () => {
     const res = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     expect(res.status).toBe(201);
@@ -49,6 +69,7 @@ describe("Organisator User API", () => {
   it("hashes the password before storing it", async () => {
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const stored = await OrganisatorUserModel.findByPk(created.body.id);
@@ -58,6 +79,7 @@ describe("Organisator User API", () => {
   it("rejects missing nim", async () => {
     const res = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send({ email: "x@x.com", name: "X", namaOrganisasi: "BEM FE" });
 
     expect(res.status).toBe(400);
@@ -67,6 +89,7 @@ describe("Organisator User API", () => {
   it("rejects a short password", async () => {
     const res = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send({ ...sampleInput, password: "short" });
 
     expect(res.status).toBe(400);
@@ -76,6 +99,7 @@ describe("Organisator User API", () => {
   it("rejects an unknown namaOrganisasi", async () => {
     const res = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send({ ...sampleInput, namaOrganisasi: "Tidak Ada" });
 
     expect(res.status).toBe(400);
@@ -83,10 +107,14 @@ describe("Organisator User API", () => {
   });
 
   it("rejects duplicate nim", async () => {
-    await request(app).post("/api/organisatorusers").send(sampleInput);
+    await request(app)
+      .post("/api/organisatorusers")
+      .set(auth())
+      .send(sampleInput);
 
     const res = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send({ ...sampleInput, email: "other@umn.ac.id" });
 
     expect(res.status).toBe(400);
@@ -99,7 +127,10 @@ describe("Organisator User API", () => {
   });
 
   it("lists organisator users", async () => {
-    await request(app).post("/api/organisatorusers").send(sampleInput);
+    await request(app)
+      .post("/api/organisatorusers")
+      .set(auth())
+      .send(sampleInput);
 
     const res = await request(app).get("/api/organisatorusers").set(auth());
 
@@ -110,6 +141,7 @@ describe("Organisator User API", () => {
   it("gets an organisator user by id", async () => {
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const res = await request(app)
@@ -131,6 +163,7 @@ describe("Organisator User API", () => {
   it("updates an organisator user", async () => {
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const res = await request(app)
@@ -146,6 +179,7 @@ describe("Organisator User API", () => {
   it("allows panitia to verify an organisator user", async () => {
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const res = await request(app)
@@ -160,10 +194,12 @@ describe("Organisator User API", () => {
   it("moves an organisator user to a different organisasi", async () => {
     await request(app)
       .post("/api/organisasi")
+      .set(auth())
       .send({ namaOrganisasi: "BEM FT" });
 
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const res = await request(app)
@@ -178,6 +214,7 @@ describe("Organisator User API", () => {
   it("deletes an organisator user", async () => {
     const created = await request(app)
       .post("/api/organisatorusers")
+      .set(auth())
       .send(sampleInput);
 
     const res = await request(app)

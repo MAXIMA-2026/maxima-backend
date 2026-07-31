@@ -102,12 +102,12 @@ Confirm or infer:
 
 Agree on what evidence the merchant expects:
 
-| Proof level | Acceptable evidence | Do not claim |
-| --- | --- | --- |
-| Local design review | File inspection, plan, risk list | Working integration |
-| Local deterministic proof | Unit tests, signature fixtures, payload builders, webhook replay | Sandbox end-to-end |
-| Sandbox provider proof | Sandbox token/charge, dashboard callback, status polling, logs | Production readiness |
-| Production penny test | Merchant-approved low-value live run with monitoring | General testing without approval |
+| Proof level               | Acceptable evidence                                              | Do not claim                     |
+| ------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| Local design review       | File inspection, plan, risk list                                 | Working integration              |
+| Local deterministic proof | Unit tests, signature fixtures, payload builders, webhook replay | Sandbox end-to-end               |
+| Sandbox provider proof    | Sandbox token/charge, dashboard callback, status polling, logs   | Production readiness             |
+| Production penny test     | Merchant-approved low-value live run with monitoring             | General testing without approval |
 
 When credentials, account access, or active methods are missing, continue only with the lower proof levels and state exactly what remains unproven.
 

@@ -21,3 +21,7 @@ export interface UpdateExternalUserInput {
   name?: string;
   whatsapp?: string;
 }
+
+export interface ExternalRegistrationMailPayload {
+  userId: string;
+}

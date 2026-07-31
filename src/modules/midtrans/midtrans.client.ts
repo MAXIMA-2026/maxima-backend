@@ -17,6 +17,7 @@ interface MidtransSnapClient {
 
 interface MidtransCoreClient {
   transaction: {
+    cancel(orderId: string): Promise<MidtransResponse>;
     status(orderId: string): Promise<MidtransResponse>;
   };
 }
@@ -64,7 +65,11 @@ const createSnapTransaction = (
 const getTransactionStatus = (orderId: string): Promise<MidtransResponse> =>
   getCoreClient().transaction.status(orderId);
 
+const cancelTransaction = (orderId: string): Promise<MidtransResponse> =>
+  getCoreClient().transaction.cancel(orderId);
+
 export {
+  cancelTransaction,
   createSnapTransaction,
   formatMidtransTimestamp,
   getMidtransServerKey,
