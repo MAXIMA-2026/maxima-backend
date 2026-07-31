@@ -8,12 +8,13 @@ import {
   deletePanitiaUser,
 } from "./panitiauser.handler.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import { turnstileVerification } from "../../middlewares/turnstile.middleware.ts"
 import { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
 import { DIVISIONS } from "../../constants/division.constants.js";
 
 const panitiaUserRouter = express.Router();
 
-panitiaUserRouter.post("/", postPanitiaUser);
+panitiaUserRouter.post("/", turnstileVerification, postPanitiaUser);
 panitiaUserRouter.use(authenticate);
 panitiaUserRouter.get("/", listPanitiaUser);
 panitiaUserRouter.get("/:id", getPanitiaUser);

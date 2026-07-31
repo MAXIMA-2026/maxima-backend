@@ -8,6 +8,7 @@ import {
   verifyOrganisatorUser,
 } from "./organisatoruser.handler.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
+import { turnstileVerification } from "../../middlewares/turnstile.middleware.ts"
 import { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
 import { DIVISIONS } from "../../constants/division.constants.js";
 
@@ -16,7 +17,7 @@ const organisatorUserRouter = express.Router();
 organisatorUserRouter.use(authenticate);
 organisatorUserRouter.get("/", listOrganisatorUsers);
 organisatorUserRouter.get("/:id", getOrganisatorUser);
-organisatorUserRouter.post("/", postOrganisatorUser);
+organisatorUserRouter.post("/", turnstileVerification, postOrganisatorUser);
 organisatorUserRouter.patch(
   "/verify/:id",
   authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),

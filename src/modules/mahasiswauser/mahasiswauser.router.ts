@@ -1,4 +1,5 @@
 import express from "express";
+import { turnstileVerification } from "../../middlewares/turnstile.middleware.ts"
 import {
   deleteMahasiswaUser,
   getMahasiswaUser,
@@ -14,7 +15,7 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 
 const mahasiswaUserRouter = express.Router();
 
-mahasiswaUserRouter.post("/", postMahasiswaUser);
+mahasiswaUserRouter.post("/", turnstileVerification, postMahasiswaUser);
 mahasiswaUserRouter.use(authenticate, authorize("panitia"));
 mahasiswaUserRouter.get("/", listMahasiswaUsers);
 mahasiswaUserRouter.get("/:id", getMahasiswaUser);
