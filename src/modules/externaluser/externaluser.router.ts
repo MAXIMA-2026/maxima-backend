@@ -1,6 +1,5 @@
 import express from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import { turnstileVerification } from "../../middlewares/turnstile.middleware.ts"
 import authorize, {
   authorizeDivisi,
 } from "../../middlewares/authorize.middleware.js";
