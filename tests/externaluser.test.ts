@@ -30,7 +30,7 @@ const getPanitiaAuthHeader = async (
     email: user.email,
     password: user.password,
     role: "panitia",
-    turnstileToken: "1x00000000000000000000AA"
+    turnstileToken: "1x00000000000000000000AA",
   });
   return { Authorization: `Bearer ${res.body.accessToken as string}` };
 };
@@ -73,7 +73,10 @@ describe("External User administration API", () => {
   it("rejects external users from administration routes", async () => {
     const loginRes = await request(app)
       .post("/api/auth/google")
-      .send({ credential: JSON.stringify(sampleExternalUser), turnstileToken: "1x00000000000000000000AA" });
+      .send({
+        credential: JSON.stringify(sampleExternalUser),
+        turnstileToken: "1x00000000000000000000AA",
+      });
     const res = await request(app)
       .get("/api/externalusers")
       .set("Authorization", `Bearer ${loginRes.body.accessToken as string}`);

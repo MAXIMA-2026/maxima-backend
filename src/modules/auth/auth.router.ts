@@ -1,7 +1,7 @@
 import express from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import authorize from "../../middlewares/authorize.middleware.js";
-import { turnstileVerification } from "../../middlewares/turnstile.middleware.js"
+import { turnstileVerification } from "../../middlewares/turnstile.middleware.js";
 import {
   googleAuthRateLimit,
   passwordLoginRateLimit,
@@ -20,7 +20,12 @@ import {
 const authRouter = express.Router();
 
 authRouter.post("/login", turnstileVerification, passwordLoginRateLimit, login);
-authRouter.post("/google", turnstileVerification, googleAuthRateLimit, googleAuth);
+authRouter.post(
+  "/google",
+  turnstileVerification,
+  googleAuthRateLimit,
+  googleAuth,
+);
 authRouter.post("/refresh", refreshRateLimit, requireTrustedOrigin, refresh);
 authRouter.post("/logout", requireTrustedOrigin, logout);
 authRouter.get("/me", authenticate, getMe);
