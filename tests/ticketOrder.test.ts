@@ -85,6 +85,7 @@ const externalToken = async (
         email: user.email,
         name: user.name,
       }),
+      turnstileToken: "1x00000000000000000000AA"
     });
   return res.body.accessToken;
 };
@@ -94,6 +95,7 @@ const panitiaToken = async (): Promise<string> => {
     email: panitiaUser.email,
     password: panitiaUser.password,
     role: "panitia",
+    turnstileToken: "1x00000000000000000000AA"
   });
   return res.body.accessToken;
 };
@@ -457,7 +459,7 @@ describe("Ticket Order API", () => {
     expect(firstPage.status).toBe(200);
     expect(
       firstPage.body.data.map((order: { id: string }) => order.id),
-    ).toEqual([newest.id, middle.id]);
+    ).toEqual([newest.id,middle.id]);
     expect(firstPage.body.pagination).toEqual({
       page: 1,
       limit: 2,

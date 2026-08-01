@@ -18,6 +18,7 @@ const sampleInput = {
   whatsapp: "085334779428",
   lineId: "naos",
   password: "supersecret123",
+  turnstileToken: "1x00000000000000000000AA",
 };
 
 const token = signAccessToken({
@@ -81,7 +82,7 @@ describe("Mahasiswa User API", () => {
   it("rejects missing nim", async () => {
     const res = await request(app)
       .post("/api/mahasiswausers")
-      .send({ email: "x@x.com", name: "X" });
+      .send({ email: "x@x.com", name: "X", turnstileToken: "1x00000000000000000000AA" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is required/);

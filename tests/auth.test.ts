@@ -25,6 +25,7 @@ const unverifiedPanitia = {
   password: "Password123!",
   divisi: "Navigator" as const,
   isVerified: false,
+  turnstileToken: "1x00000000000000000000AA",
 };
 
 const mahasiswaUser = {
@@ -36,6 +37,7 @@ const mahasiswaUser = {
   whatsapp: "08111111111",
   lineId: "dedi123",
   password: "Password123!",
+  turnstileToken: "1x00000000000000000000AA",
 };
 
 const externalUser = {
@@ -43,12 +45,13 @@ const externalUser = {
   email: "external@example.com",
   name: "Eka External",
   whatsapp: "081222333444",
+  turnstileToken: "1x00000000000000000000AA",
 };
 
-const loginAs = (email: string, password: string, _role?: string) => {
+const loginAs = (email: string, password: string, _role?: string, turnstileToken: string) => {
   // Login resolves the account role from the email address; do not submit it.
   void _role;
-  return request(app).post("/api/auth/login").send({ email, password });
+  return request(app).post("/api/auth/login").send({ email, password, turnstileToken});
 };
 
 const getCookie = (res: request.Response): string => {
@@ -84,6 +87,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA",
       );
 
       expect(res.status).toBe(200);
@@ -103,6 +107,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "wrongpassword",
         "panitia",
+        "1x00000000000000000000AA",
       );
       expect(res.status).toBe(400);
       expect(res.body.message).toBe("Invalid email or password.");
@@ -113,6 +118,7 @@ describe("Auth API", () => {
         "nobody@example.com",
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA",
       );
       expect(res.status).toBe(400);
       expect(res.body.message).toBe("Invalid email or password.");
@@ -123,6 +129,7 @@ describe("Auth API", () => {
         unverifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA",
       );
       expect(res.status).toBe(403);
       expect(res.body.message).toBe("Account pending verification.");
@@ -133,6 +140,7 @@ describe("Auth API", () => {
         mahasiswaUser.email,
         "Password123!",
         "mahasiswa",
+        "1x00000000000000000000AA",
       );
       expect(res.status).toBe(200);
       expect(res.body.user.role).toBe("mahasiswa");
@@ -150,7 +158,7 @@ describe("Auth API", () => {
     it("returns 401 for an invalid Google credential", async () => {
       const res = await request(app)
         .post("/api/auth/google")
-        .send({ credential: "not-json" });
+        .send({ credential: "not-json", turnstileToken: "1x00000000000000000000AA" });
 
       expect(res.status).toBe(401);
       expect(res.body.message).toBe("Invalid or expired Google credential.");
@@ -159,7 +167,7 @@ describe("Auth API", () => {
     it("returns access token + httpOnly cookie for a registered external user", async () => {
       const res = await request(app)
         .post("/api/auth/google")
-        .send({ credential: JSON.stringify(externalUser) });
+        .send({ credential: JSON.stringify(externalUser), turnstileToken: "1x00000000000000000000AA" });
 
       expect(res.status).toBe(200);
       expect(res.body.accessToken).toBeTruthy();
@@ -183,6 +191,7 @@ describe("Auth API", () => {
             email: "missing@example.com",
             name: "Missing User",
           }),
+          turnstileToken: "1x00000000000000000000AA"
         });
 
       expect(res.status).toBe(200);
@@ -205,10 +214,10 @@ describe("Auth API", () => {
         name: "Returning User",
       });
 
-      await request(app).post("/api/auth/google").send({ credential });
+      await request(app).post("/api/auth/google").send({ credential, turnstileToken: "1x00000000000000000000AA" });
       const res = await request(app)
         .post("/api/auth/google")
-        .send({ credential });
+        .send({ credential, turnstileToken: "1x00000000000000000000AA" });
 
       expect(res.status).toBe(200);
       expect(res.body.user.whatsapp).toBeNull();
@@ -224,7 +233,7 @@ describe("Auth API", () => {
     const authenticateExternal = async (user = externalUser) => {
       const res = await request(app)
         .post("/api/auth/google")
-        .send({ credential: JSON.stringify(user) });
+        .send({ credential: JSON.stringify(user), turnstileToken: "1x00000000000000000000AA" });
       return {
         Authorization: `Bearer ${res.body.accessToken as string}`,
       };
@@ -313,6 +322,7 @@ describe("Auth API", () => {
         mahasiswaUser.email,
         "Password123!",
         "mahasiswa",
+        "1x00000000000000000000AA"
       );
       const res = await request(app)
         .patch("/api/auth/me/whatsapp")
@@ -331,6 +341,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
       const res = await request(app)
         .post("/api/auth/refresh")
@@ -346,6 +357,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
       const cookie = getCookie(loginRes);
       const oldToken = loginRes.body.accessToken;
@@ -369,6 +381,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
       const refreshRes = await request(app)
         .post("/api/auth/refresh")
@@ -384,6 +397,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
       const cookie = getCookie(loginRes);
 
@@ -424,6 +438,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
       const cookie = getCookie(loginRes);
 
@@ -450,6 +465,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
       const cookie = getCookie(loginRes);
 
@@ -500,6 +516,7 @@ describe("Auth API", () => {
         verifiedPanitia.email,
         "Password123!",
         "panitia",
+        "1x00000000000000000000AA"
       );
 
       const res = await request(app)
@@ -527,6 +544,7 @@ describe("Auth API", () => {
         mahasiswaUser.email,
         "Password123!",
         "mahasiswa",
+        "1x00000000000000000000AA"
       );
 
       const res = await request(app)

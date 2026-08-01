@@ -14,10 +14,10 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 
 const organisatorUserRouter = express.Router();
 
+organisatorUserRouter.post("/", turnstileVerification, postOrganisatorUser);
 organisatorUserRouter.use(authenticate);
 organisatorUserRouter.get("/", listOrganisatorUsers);
 organisatorUserRouter.get("/:id", getOrganisatorUser);
-organisatorUserRouter.post("/", turnstileVerification, postOrganisatorUser);
 organisatorUserRouter.patch(
   "/verify/:id",
   authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),

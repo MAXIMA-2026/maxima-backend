@@ -17,6 +17,7 @@ const sampleInput = {
   name: "Naomi Leandru",
   namaOrganisasi: sampleOrganisasi.namaOrganisasi,
   password: "supersecret123",
+  turnstileToken: "1x00000000000000000000AA",
 };
 
 let token: string;
@@ -80,7 +81,7 @@ describe("Organisator User API", () => {
     const res = await request(app)
       .post("/api/organisatorusers")
       .set(auth())
-      .send({ email: "x@x.com", name: "X", namaOrganisasi: "BEM FE" });
+      .send({ email: "x@x.com", name: "X", namaOrganisasi: "BEM FE", turnstileToken: "1x00000000000000000000AA" });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is required/);
