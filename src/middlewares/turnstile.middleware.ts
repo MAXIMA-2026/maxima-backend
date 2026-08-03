@@ -29,8 +29,7 @@ const turnstileVerification = async (
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams({
-          secret:
-            process.env.TURNSTILE_SECRET_KEY,
+          secret: process.env.TURNSTILE_SECRET_KEY,
           response: turnstileToken,
           remoteip: req.ip,
         }),
