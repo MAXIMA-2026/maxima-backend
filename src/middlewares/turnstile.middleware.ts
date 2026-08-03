@@ -30,8 +30,7 @@ const turnstileVerification = async (
         },
         body: new URLSearchParams({
           secret:
-            process.env.TURNSTILE_SECRET_KEY ||
-            "2x0000000000000000000000000000000AA",
+            process.env.TURNSTILE_SECRET_KEY,
           response: turnstileToken,
           remoteip: req.ip,
         }),
