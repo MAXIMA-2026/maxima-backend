@@ -14,8 +14,8 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 
 const organisasiRouter = express.Router();
 
-organisasiRouter.use(authenticate, authorize("panitia", "organisator"));
 organisasiRouter.get("/", listOrganisasi);
+organisasiRouter.use(authenticate, authorize("panitia", "organisator"));
 organisasiRouter.get("/:id", getOrganisasi);
 organisasiRouter.post(
   "/",
