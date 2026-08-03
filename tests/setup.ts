@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import type { NextFunction, Request, Response } from "express";
 import { vi } from "vitest";
 
 dotenv.config();
@@ -16,4 +17,10 @@ vi.mock("../src/utils/googleAuth.utils.js", () => ({
       throw new Error("Invalid test Google credential.");
     }
   }),
+}));
+
+vi.mock("../src/middlewares/turnstile.middleware.js", () => ({
+  turnstileVerification: vi.fn(
+    (_req: Request, _res: Response, next: NextFunction) => next(),
+  ),
 }));
