@@ -20,6 +20,7 @@ import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
+  NonAttribute,
 } from "sequelize";
 import OrganisasiModel from "./organisasi.model.js";
 
@@ -52,7 +53,7 @@ class OrganisatorUserModel extends Model<
   declare organisasiId: number;
 
   @BelongsTo(() => OrganisasiModel)
-  declare organisasi: OrganisasiModel;
+  declare organisasi: NonAttribute<OrganisasiModel>;
 
   @Unique
   @AllowNull(false)
