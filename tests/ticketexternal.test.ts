@@ -54,6 +54,7 @@ const panitiaAuthHeader = async (): Promise<{ Authorization: string }> => {
     email: samplePanitiaUser.email,
     password: samplePanitiaUser.password,
     role: "panitia",
+    turnstileToken: "1x00000000000000000000AA",
   });
 
   return { Authorization: `Bearer ${res.body.accessToken}` };
@@ -65,6 +66,7 @@ const externalAuthHeader = async (): Promise<{ Authorization: string }> => {
     .post("/api/auth/google")
     .send({
       credential: JSON.stringify(sampleOtherExternalUser),
+      turnstileToken: "1x00000000000000000000AA",
     });
 
   return { Authorization: `Bearer ${res.body.accessToken}` };

@@ -85,6 +85,7 @@ const externalToken = async (
         email: user.email,
         name: user.name,
       }),
+      turnstileToken: "1x00000000000000000000AA",
     });
   return res.body.accessToken;
 };
@@ -94,6 +95,7 @@ const panitiaToken = async (): Promise<string> => {
     email: panitiaUser.email,
     password: panitiaUser.password,
     role: "panitia",
+    turnstileToken: "1x00000000000000000000AA",
   });
   return res.body.accessToken;
 };
