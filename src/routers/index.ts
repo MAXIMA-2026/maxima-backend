@@ -9,6 +9,7 @@ import externalTicketRouter from "../modules/ticket/external/external.router.js"
 import internalTicketRouter from "../modules/ticket/internal/internal.router.js";
 import ticketRouter from "../modules/ticket/ticket.router.js";
 import panitiaUserRouter from "../modules/panitiauser/panitiauser.router.js";
+import featureFlagRouter from "../modules/featureflag/featureflag.router.js";
 
 const router = express.Router();
 
@@ -22,5 +23,6 @@ router.use("/tickets", ticketRouter);
 router.use("/tickets/external", externalTicketRouter);
 router.use("/tickets/internal", internalTicketRouter);
 router.use("/panitiausers", panitiaUserRouter);
+router.use("/feature-flags", featureFlagRouter);
 
 export default router;
