@@ -9,7 +9,10 @@ const getFeatureFlags = async (_req: Request, res: Response): Promise<void> => {
   res.status(200).json(await listFeatureFlags());
 };
 
-const getFeatureFlagManagement = async (_req: Request, res: Response): Promise<void> => {
+const getFeatureFlagManagement = async (
+  _req: Request,
+  res: Response,
+): Promise<void> => {
   res.status(200).json({ canManage: true });
 };
 
@@ -23,7 +26,9 @@ const patchFeatureFlag = async (req: Request, res: Response): Promise<void> => {
     res.status(400).json({ message: "enabled must be a boolean." });
     return;
   }
-  res.status(200).json(await updateFeatureFlag(req.params.key, parsed.data.enabled));
+  res
+    .status(200)
+    .json(await updateFeatureFlag(req.params.key, parsed.data.enabled));
 };
 
 export { getFeatureFlagManagement, getFeatureFlags, patchFeatureFlag };

@@ -8,7 +8,11 @@ import {
   Table,
   UpdatedAt,
 } from "sequelize-typescript";
-import type { CreationOptional, InferAttributes, InferCreationAttributes } from "sequelize";
+import type {
+  CreationOptional,
+  InferAttributes,
+  InferCreationAttributes,
+} from "sequelize";
 
 @Table({ tableName: "feature_flags", underscored: false, timestamps: true })
 class FeatureFlagModel extends Model<

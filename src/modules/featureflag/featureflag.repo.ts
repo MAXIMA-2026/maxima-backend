@@ -24,7 +24,10 @@ const isFeatureFlagEnabled = async (key: FeatureFlagKey): Promise<boolean> => {
   return row?.enabled ?? FEATURE_FLAGS[key].defaultEnabled;
 };
 
-const updateFeatureFlag = async (key: FeatureFlagKey, enabled: boolean): Promise<FeatureFlag> => {
+const updateFeatureFlag = async (
+  key: FeatureFlagKey,
+  enabled: boolean,
+): Promise<FeatureFlag> => {
   const definition = FEATURE_FLAGS[key];
   if (enabled === definition.defaultEnabled) {
     await FeatureFlagModel.destroy({ where: { key } });

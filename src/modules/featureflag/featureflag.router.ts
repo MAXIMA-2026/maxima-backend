@@ -2,7 +2,11 @@ import express from "express";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import { authorizeDivisi } from "../../middlewares/authorize.middleware.js";
 import { DIVISIONS } from "../../constants/division.constants.js";
-import { getFeatureFlagManagement, getFeatureFlags, patchFeatureFlag } from "./featureflag.handler.js";
+import {
+  getFeatureFlagManagement,
+  getFeatureFlags,
+  patchFeatureFlag,
+} from "./featureflag.handler.js";
 
 const featureFlagRouter = express.Router();
 
