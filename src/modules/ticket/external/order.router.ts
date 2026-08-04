@@ -2,6 +2,7 @@ import express from "express";
 import authenticate from "../../../middlewares/authenticate.middleware.js";
 import authorize from "../../../middlewares/authorize.middleware.js";
 import requireExternalProfile from "../../../middlewares/requireExternalProfile.middleware.js";
+import requireFeatureFlag from "../../../middlewares/requireFeatureFlag.middleware.js";
 import {
   getTicketOrder,
   getTicketOrders,
@@ -26,6 +27,7 @@ ticketOrderRouter.post(
   authenticate,
   authorize("external"),
   requireExternalProfile,
+  requireFeatureFlag("ticket_purchases"),
   postTicketOrder,
 );
 ticketOrderRouter.post(
@@ -33,6 +35,7 @@ ticketOrderRouter.post(
   authenticate,
   authorize("external"),
   requireExternalProfile,
+  requireFeatureFlag("ticket_purchases"),
   postTicketOrderCancelAndReplace,
 );
 ticketOrderRouter.post(

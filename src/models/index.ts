@@ -12,6 +12,7 @@ import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
 import MailJobModel from "./mailjob.model.js";
 import MailJobEventModel from "./mailjobevent.model.js";
+import FeatureFlagModel from "./featureflag.model.js";
 
 dotenv.config();
 
@@ -42,6 +43,7 @@ const sequelize = new Sequelize({
     RefreshTokenModel,
     MailJobModel,
     MailJobEventModel,
+    FeatureFlagModel,
   ],
 });
 
@@ -79,6 +81,7 @@ export {
   RefreshTokenModel,
   MailJobModel,
   MailJobEventModel,
+  FeatureFlagModel,
   sequelize,
   checkDatabaseConnection,
   testConnection,
