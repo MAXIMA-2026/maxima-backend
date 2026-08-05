@@ -83,7 +83,6 @@ const postInternalTicket = async (
           type: MailType.INTERNAL_TICKET,
           payload: {
             ticketId: created.id,
-            qrPayload,
           },
         },
         t,

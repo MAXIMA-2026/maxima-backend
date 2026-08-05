@@ -298,7 +298,6 @@ const materializePaidTickets = async (
         paidAt: paidAt.toISOString(),
         tickets: tickets.map((t, i) => ({
           ticketId: t.id,
-          qrPayload: issuedTokens[i].qrPayload,
         })),
       },
     },
