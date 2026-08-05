@@ -296,7 +296,7 @@ const materializePaidTickets = async (
         grossAmountIdr: order.grossAmountIdr,
         quantity: order.quantity,
         paidAt: paidAt.toISOString(),
-        tickets: tickets.map((t, i) => ({
+        tickets: tickets.map((t) => ({
           ticketId: t.id,
         })),
       },
