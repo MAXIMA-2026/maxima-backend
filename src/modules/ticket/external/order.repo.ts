@@ -281,7 +281,7 @@ const materializePaidTickets = async (
     { transaction },
   );
 
-  const issuedTokens = await Promise.all(
+  await Promise.all(
     tickets.map((ticket) =>
       issueTicketQrToken(TICKET_TYPES.external, ticket.id, { transaction }),
     ),
