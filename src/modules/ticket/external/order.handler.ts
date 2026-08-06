@@ -334,6 +334,60 @@ const postTicketOrderCancelAndReplace = async (
   }
 };
 
+const postTicketOrderCancel = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const user = assertAuthenticatedUser(req);
+    const { id } = idParamSchema.parse(req.params);
+    const order = await findTicketOrderById(id);
+
+    if (!order) {
+      res.status(404).json({ message: "Ticket order not found." });
+      return;
+    }
+    if (order.externalUserId !== user.id) {
+      res.status(403).json({ message: "Forbidden." });
+      return;
+    }
+
+    let current = await applyLazyLocalExpiry(order);
+    if (current.status === "pending" || current.status === "awaiting_payment") {
+      current = await cancelTicketOrderAtProvider(current);
+    }
+
+    if (current.status === "paid") {
+      res.status(409).json({
+        message:
+          "This order was already paid. Your tickets are being prepared.",
+        order: toTicketOrderResponse(current),
+      });
+      return;
+    }
+    if (current.status === "pending" || current.status === "awaiting_payment") {
+      res.status(409).json({
+        message:
+          "The previous payment could not be cancelled. Continue it or try again later.",
+        order: toTicketOrderResponse(current),
+      });
+      return;
+    }
+
+    res.status(200).json(toTicketOrderResponse(current));
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ message: getValidationMessage(error) });
+      return;
+    }
+
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(502).json({
+      message: `The previous payment could not be safely cancelled. ${message}`,
+    });
+  }
+};
+
 const getTicketOrder = async (req: Request, res: Response): Promise<void> => {
   try {
     const user = assertAuthenticatedUser(req);
@@ -462,6 +516,7 @@ const postTicketOrdersBulkResync = async (
 export {
   getTicketOrder,
   getTicketOrders,
+  postTicketOrderCancel,
   postTicketOrder,
   postTicketOrderCancelAndReplace,
   postTicketOrderResync,
