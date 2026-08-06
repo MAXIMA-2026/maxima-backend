@@ -284,15 +284,6 @@ const postTicketOrderCancelAndReplace = async (
       });
       return;
     }
-    if (isPaymentInProgress(current.status)) {
-      res.status(409).json({
-        message:
-          "The previous payment could not be cancelled. Continue it or try again later.",
-        order: toTicketOrderResponse(current),
-      });
-      return;
-    }
-
     const buyer = await ExternalUserModel.findByPk(user.id);
     if (!buyer) {
       res.status(404).json({ message: "External user not found." });
@@ -359,15 +350,6 @@ const postTicketOrderCancel = async (
       });
       return;
     }
-    if (isPaymentInProgress(current.status)) {
-      res.status(409).json({
-        message:
-          "The previous payment could not be cancelled. Continue it or try again later.",
-        order: toTicketOrderResponse(current),
-      });
-      return;
-    }
-
     res.status(200).json(toTicketOrderResponse(current));
   } catch (error) {
     if (error instanceof z.ZodError) {
