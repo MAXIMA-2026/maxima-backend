@@ -6,6 +6,7 @@ import requireFeatureFlag from "../../../middlewares/requireFeatureFlag.middlewa
 import {
   getTicketOrder,
   getTicketOrders,
+  postTicketOrderCancel,
   postTicketOrder,
   postTicketOrderCancelAndReplace,
   postTicketOrderResync,
@@ -37,6 +38,14 @@ ticketOrderRouter.post(
   requireExternalProfile,
   requireFeatureFlag("ticket_purchases"),
   postTicketOrderCancelAndReplace,
+);
+ticketOrderRouter.post(
+  "/:id/cancel",
+  authenticate,
+  authorize("external"),
+  requireExternalProfile,
+  requireFeatureFlag("ticket_purchases"),
+  postTicketOrderCancel,
 );
 ticketOrderRouter.post(
   "/resync",
