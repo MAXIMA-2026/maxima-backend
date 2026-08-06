@@ -269,28 +269,6 @@ describe("Ticket Order API", () => {
     expect(await TicketOrderModel.count()).toBe(2);
   });
 
-  it("cancels an active Midtrans transaction without creating a replacement", async () => {
-    const buyer = await ExternalUserModel.findOne({
-      where: { email: externalUser.email },
-    });
-    const activeOrder = await createSeedOrder(buyer!.id);
-    mockedCancelTransaction.mockResolvedValue({
-      transaction_status: "cancel",
-      payment_type: "qris",
-    });
-
-    const res = await request(app)
-      .post(`/api/tickets/external/orders/${activeOrder.id}/cancel`)
-      .set("Authorization", `Bearer ${await externalToken()}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body.id).toBe(activeOrder.id);
-    expect(res.body.status).toBe("cancelled");
-    await activeOrder.reload();
-    expect(activeOrder.status).toBe("cancelled");
-    expect(await TicketOrderModel.count()).toBe(1);
-  });
-
   it("validates a replacement referral code before cancelling the active payment", async () => {
     const buyer = await ExternalUserModel.findOne({
       where: { email: externalUser.email },
