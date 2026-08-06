@@ -92,14 +92,8 @@ class InvalidReferralCodeError extends Error {
   }
 }
 
-const assertAuthenticatedUser = (
-  req: Request,
-): NonNullable<Request["user"]> => {
-  if (!req.user) {
-    throw new Error("Authenticated user is required.");
-  }
-  return req.user;
-};
+const isPaymentInProgress = (status: string): boolean =>
+  status === "pending" || status === "awaiting_payment";
 
 const validateReferralCode = async (
   referralCode?: string,
@@ -203,7 +197,7 @@ const sendCreateOrderError = (error: unknown, res: Response): void => {
 
 const postTicketOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const user = assertAuthenticatedUser(req);
+    const user = req.user!;
     const validationResult = createOrderSchema.safeParse(req.body);
     if (!validationResult.success) {
       throw new Error(getValidationMessage(validationResult.error));
@@ -247,7 +241,7 @@ const postTicketOrderCancelAndReplace = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const user = assertAuthenticatedUser(req);
+    const user = req.user!;
     const { id } = idParamSchema.parse(req.params);
     const validationResult = createOrderSchema.safeParse(req.body);
     if (!validationResult.success) {
@@ -278,7 +272,7 @@ const postTicketOrderCancelAndReplace = async (
     }
 
     let current = await applyLazyLocalExpiry(order);
-    if (current.status === "pending" || current.status === "awaiting_payment") {
+    if (isPaymentInProgress(current.status)) {
       current = await cancelTicketOrderAtProvider(current);
     }
 
@@ -290,7 +284,7 @@ const postTicketOrderCancelAndReplace = async (
       });
       return;
     }
-    if (current.status === "pending" || current.status === "awaiting_payment") {
+    if (isPaymentInProgress(current.status)) {
       res.status(409).json({
         message:
           "The previous payment could not be cancelled. Continue it or try again later.",
@@ -339,7 +333,7 @@ const postTicketOrderCancel = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const user = assertAuthenticatedUser(req);
+    const user = req.user!;
     const { id } = idParamSchema.parse(req.params);
     const order = await findTicketOrderById(id);
 
@@ -353,7 +347,7 @@ const postTicketOrderCancel = async (
     }
 
     let current = await applyLazyLocalExpiry(order);
-    if (current.status === "pending" || current.status === "awaiting_payment") {
+    if (isPaymentInProgress(current.status)) {
       current = await cancelTicketOrderAtProvider(current);
     }
 
@@ -365,7 +359,7 @@ const postTicketOrderCancel = async (
       });
       return;
     }
-    if (current.status === "pending" || current.status === "awaiting_payment") {
+    if (isPaymentInProgress(current.status)) {
       res.status(409).json({
         message:
           "The previous payment could not be cancelled. Continue it or try again later.",
@@ -390,7 +384,7 @@ const postTicketOrderCancel = async (
 
 const getTicketOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const user = assertAuthenticatedUser(req);
+    const user = req.user!;
     const { id } = idParamSchema.parse(req.params);
     const order = await findTicketOrderById(id);
 
@@ -419,7 +413,7 @@ const getTicketOrder = async (req: Request, res: Response): Promise<void> => {
 
 const getTicketOrders = async (req: Request, res: Response): Promise<void> => {
   try {
-    const user = assertAuthenticatedUser(req);
+    const user = req.user!;
     const { page, limit } = listOrdersQuerySchema.parse(req.query);
     const { count, rows } = await findTicketOrdersByExternalUserId(user.id, {
       limit,
