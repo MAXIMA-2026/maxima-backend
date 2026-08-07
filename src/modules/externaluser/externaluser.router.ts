@@ -18,12 +18,20 @@ externalUserRouter.get("/", listExternalUsers);
 externalUserRouter.get("/:id", getExternalUser);
 externalUserRouter.patch(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   patchExternalUser,
 );
 externalUserRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   deleteExternalUser,
 );
 

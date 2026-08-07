@@ -21,12 +21,20 @@ mahasiswaUserRouter.get("/", listMahasiswaUsers);
 mahasiswaUserRouter.get("/:id", getMahasiswaUser);
 mahasiswaUserRouter.patch(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   patchMahasiswaUser,
 );
 mahasiswaUserRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   deleteMahasiswaUser,
 );
 
