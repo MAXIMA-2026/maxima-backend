@@ -17,6 +17,7 @@ export interface AuthenticatedUser {
   role: Role;
   email: string;
   name: string;
+  division?: Division;
 }
 
 export interface LoginResponse {
@@ -45,3 +46,4 @@ export interface CurrentAuthenticatedUserResponse {
 export interface RefreshResponse {
   accessToken: string;
 }
+import type { Division } from "../../constants/division.constants.js";
