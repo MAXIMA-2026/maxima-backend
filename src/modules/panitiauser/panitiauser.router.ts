@@ -21,12 +21,12 @@ panitiaUserRouter.get("/:id", getPanitiaUser);
 panitiaUserRouter.patch("/:id", patchPanitiaUser);
 panitiaUserRouter.patch(
   "/verify/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
   verifyPanitiaUser,
 );
 panitiaUserRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
   deletePanitiaUser,
 );
 

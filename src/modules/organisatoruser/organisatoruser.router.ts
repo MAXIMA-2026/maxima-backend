@@ -20,17 +20,17 @@ organisatorUserRouter.get("/", listOrganisatorUsers);
 organisatorUserRouter.get("/:id", getOrganisatorUser);
 organisatorUserRouter.patch(
   "/verify/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
   verifyOrganisatorUser,
 );
 organisatorUserRouter.patch(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
   patchOrganisatorUser,
 );
 organisatorUserRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
   deleteOrganisatorUser,
 );
 
