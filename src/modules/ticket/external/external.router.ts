@@ -1,6 +1,8 @@
 import express from "express";
 import authenticate from "../../../middlewares/authenticate.middleware.js";
 import authorize from "../../../middlewares/authorize.middleware.js";
+import { authorizeDivisi } from "../../../middlewares/authorize.middleware.js";
+import { DIVISIONS } from "../../../constants/division.constants.js";
 import ticketOrderRouter from "./order.router.js";
 import {
   deleteExternalTicket,
@@ -21,30 +23,76 @@ externalTicketRouter.get(
   authorize("external"),
   listMyExternalTickets,
 );
-externalTicketRouter.get("/", listExternalTickets);
-externalTicketRouter.get("/:id", getExternalTicket);
+externalTicketRouter.get(
+  "/",
+  authenticate,
+  authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
+  listExternalTickets,
+);
+externalTicketRouter.get(
+  "/:id",
+  authenticate,
+  authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
+  getExternalTicket,
+);
 externalTicketRouter.post(
   "/",
   authenticate,
   authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
   postExternalTicket,
 );
 externalTicketRouter.patch(
   "/:id/manual-payment",
   authenticate,
   authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
   manualPaymentExternalTicket,
 );
 externalTicketRouter.patch(
   "/:id/manual-check-in",
   authenticate,
   authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
   manualCheckInExternalTicket,
 );
 externalTicketRouter.delete(
   "/:id",
   authenticate,
   authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
   deleteExternalTicket,
 );
 

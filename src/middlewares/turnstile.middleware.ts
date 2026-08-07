@@ -9,6 +9,20 @@ interface TurnstileResponse {
   cdata?: string;
 }
 
+const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
+const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY;
+
+if (!turnstileSecretKey) {
+  throw new Error("TURNSTILE_SECRET_KEY is required.");
+}
+
+if (
+  process.env.NODE_ENV === "production" &&
+  turnstileSecretKey === TURNSTILE_TEST_SECRET_KEY
+) {
+  throw new Error("The Turnstile test secret cannot be used in production.");
+}
+
 const turnstileVerification = async (
   req: Request,
   res: Response,
@@ -29,7 +43,7 @@ const turnstileVerification = async (
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams({
-          secret: process.env.TURNSTILE_SECRET_KEY,
+          secret: turnstileSecretKey,
           response: turnstileToken,
           remoteip: req.ip,
         }),

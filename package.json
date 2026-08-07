@@ -4,7 +4,7 @@
   "description": "Boilerplate backend for Node.js applications",
   "main": "server.ts",
   "scripts": {
-    "dev": "tsx --watch --env-file .env src/server.ts",
+    "dev": "tsx --watch --env-file .env --env-file .env.development src/server.ts",
     "start": "node dist/src/server.js",
     "build": "tsc --skipLibCheck --noEmitOnError false",
     "type-check": "tsc --noEmit",

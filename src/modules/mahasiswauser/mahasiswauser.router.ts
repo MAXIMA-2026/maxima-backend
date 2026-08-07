@@ -16,7 +16,16 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 const mahasiswaUserRouter = express.Router();
 
 mahasiswaUserRouter.post("/", turnstileVerification, postMahasiswaUser);
-mahasiswaUserRouter.use(authenticate, authorize("panitia"));
+mahasiswaUserRouter.use(
+  authenticate,
+  authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
+);
 mahasiswaUserRouter.get("/", listMahasiswaUsers);
 mahasiswaUserRouter.get("/:id", getMahasiswaUser);
 mahasiswaUserRouter.patch(
