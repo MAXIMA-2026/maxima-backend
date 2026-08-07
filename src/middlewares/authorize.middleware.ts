@@ -36,7 +36,7 @@ export const authorizeDivisi = (divisions: Division[]) => {
     }
     const roles = await findPanitiaUserById(req.user.id);
 
-    if (!divisions.includes(roles.divisi)) {
+    if (!roles || !divisions.includes(roles.divisi)) {
       res.sendStatus(403);
       return;
     }
