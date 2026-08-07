@@ -169,7 +169,13 @@ const login = async (req: Request, res: Response): Promise<void> => {
 
     const response: LoginResponse = {
       accessToken,
-      user: { id: user.id, role, email: user.email, name: user.name },
+      user: {
+        id: user.id,
+        role,
+        email: user.email,
+        name: user.name,
+        ...(role === "panitia" && { division: user.division }),
+      },
     };
     res.status(200).json(response);
   } catch (error) {
@@ -291,6 +297,7 @@ const getMe = async (req: Request, res: Response): Promise<void> => {
           role: req.user.role,
           email: user.email,
           name: user.name,
+          ...(req.user.role === "panitia" && { division: user.division }),
         },
       };
       res.status(200).json(response);
