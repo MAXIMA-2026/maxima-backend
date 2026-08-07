@@ -6,6 +6,7 @@ import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import RefreshTokenModel from "../src/models/refreshtoken.model.js";
 import TicketExternal from "../src/models/ticketexternal.model.js";
 import TicketOrderModel from "../src/models/ticketorder.model.js";
+import { signAccessToken } from "../src/utils/jwt.utils.js";
 
 const sampleExternalUser = {
   googleId: "ticket-external-google-id",
@@ -25,7 +26,7 @@ const samplePanitiaUser = {
   name: "Ticket External Panitia",
   email: "ticket-external-panitia@maxima.local",
   password: "Password123!",
-  divisi: "Coffer" as const,
+  divisi: "Navigator" as const,
   isVerified: true,
 };
 
@@ -170,6 +171,44 @@ describe("External Ticket API", () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].externalUser.id).toBe(externalUser.id);
+  });
+
+  it("blocks external users from staff ticket listings and lookups", async () => {
+    const externalUser = await createExternalUser();
+    const created = await createManualTicket(externalUser.id);
+    const authHeader = await externalAuthHeader();
+
+    const [list, get] = await Promise.all([
+      request(app).get("/api/tickets/external").set(authHeader),
+      request(app)
+        .get(`/api/tickets/external/${created.body.id}`)
+        .set(authHeader),
+    ]);
+
+    expect(list.status).toBe(403);
+    expect(get.status).toBe(403);
+  });
+
+  it("blocks non-approved panitia divisions from staff ticket data", async () => {
+    const restrictedPanitia = await PanitiaUserModel.create({
+      nim: "ticket-external-restricted-panitia",
+      name: "Restricted Panitia",
+      email: "ticket-external-restricted-panitia@maxima.local",
+      password: "Password123!",
+      divisi: "Coffer",
+      isVerified: true,
+    });
+    const token = signAccessToken({
+      sub: restrictedPanitia.id,
+      role: "panitia",
+      email: restrictedPanitia.email,
+    });
+
+    const res = await request(app)
+      .get("/api/tickets/external")
+      .set({ Authorization: `Bearer ${token}` });
+
+    expect(res.status).toBe(403);
   });
 
   it("lists only tickets owned by the authenticated external user", async () => {

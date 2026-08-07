@@ -3,6 +3,7 @@ import app from "../src/app.js";
 import { DIVISIONS } from "../src/constants/division.constants.js";
 import { sequelize } from "../src/models/index.js";
 import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
+import ExternalUserModel from "../src/models/externaluser.model.js";
 import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import TicketInternal from "../src/models/ticketinternal.model.js";
 import TicketQrToken from "../src/models/ticketqrtoken.model.js";
@@ -53,6 +54,7 @@ describe("Internal Ticket API", () => {
     await TicketQrToken.destroy({ truncate: true, cascade: true });
     await TicketInternal.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
+    await ExternalUserModel.destroy({ truncate: true, cascade: true });
     await PanitiaUserModel.destroy({ truncate: true, cascade: true });
     panitiaToken = await createPanitiaToken(DIVISIONS.Navigator, "navigator");
   });
@@ -188,6 +190,32 @@ describe("Internal Ticket API", () => {
 
     expect(res.status).toBe(403);
   });
+
+  it.each(["mahasiswa", "external"] as const)(
+    "blocks %s users from internal ticket administration",
+    async (role) => {
+      const user =
+        role === "mahasiswa"
+          ? await createMahasiswaUser()
+          : await ExternalUserModel.create({
+              googleId: "internal-ticket-external-user",
+              email: "internal-ticket-external@maxima.local",
+              name: "Internal Ticket External User",
+              whatsapp: "081234567890",
+            });
+      const token = signAccessToken({
+        sub: user.id,
+        role,
+        email: user.email,
+      });
+
+      const res = await request(app)
+        .get("/api/tickets/internal")
+        .set(auth(token));
+
+      expect(res.status).toBe(403);
+    },
+  );
 
   it("claims one ticket idempotently for the authenticated mahasiswa", async () => {
     const mahasiswaUser = await createMahasiswaUser();
