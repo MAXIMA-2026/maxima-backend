@@ -19,17 +19,29 @@ organisasiRouter.use(authenticate, authorize("panitia", "organisator"));
 organisasiRouter.get("/:id", getOrganisasi);
 organisasiRouter.post(
   "/",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   postOrganisasi,
 );
 organisasiRouter.patch(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   patchOrganisasi,
 );
 organisasiRouter.delete(
   "/:id",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   deleteOrganisasi,
 );
 
