@@ -10,11 +10,11 @@ import MailJobEventModel from "../src/models/mailjobevent.model.js";
 import MailJobModel from "../src/models/mailjob.model.js";
 
 const sampleInput = {
-  nim: "00000113941",
-  email: "naomi@student.umn.ac.id",
-  name: "Naomi Leandru",
-  angkatan: 2024,
-  prodi: "Manajemen",
+  nim: "00000165967",
+  email: "suta@student.umn.ac.id",
+  name: "Suta Viriya Ferdinand Oey",
+  angkatan: 2026,
+  prodi: "AI",
   whatsapp: "085334779428",
   lineId: "naos",
   password: "supersecret123",
@@ -66,7 +66,7 @@ describe("Mahasiswa User API", () => {
       .send(sampleInput);
 
     expect(res.status).toBe(201);
-    expect(res.body.name).toBe("Naomi Leandru");
+    expect(res.body.name).toBe("Suta Viriya Ferdinand Oey");
     expect(res.body.password).toBeUndefined();
   });
 
@@ -108,6 +108,17 @@ describe("Mahasiswa User API", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/NIM is already registered/);
+  });
+
+  it("rejects a NIM that is not registered as a current mahasiswa baru", async () => {
+    const res = await request(app)
+      .post("/api/mahasiswausers")
+      .send({ ...sampleInput, nim: "99999999999" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(
+      /NIM is not registered as a current mahasiswa baru/,
+    );
   });
 
   it("returns 401 when listing without a token", async () => {
@@ -170,7 +181,7 @@ describe("Mahasiswa User API", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
-      "Mahasiswa user Naomi Leandru successfully deleted.",
+      "Mahasiswa user Suta Viriya Ferdinand Oey successfully deleted.",
     );
   });
 
