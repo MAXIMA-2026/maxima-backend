@@ -25,7 +25,11 @@ internalTicketRouter.post(
 internalTicketRouter.use(
   authenticate,
   authorize("panitia"),
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
 );
 internalTicketRouter.get("/", listInternalTickets);
 internalTicketRouter.get("/:id", getInternalTicket);
