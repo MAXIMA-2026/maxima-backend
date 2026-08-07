@@ -13,6 +13,7 @@ import type { CreateMahasiswaUserInput } from "./mahasiswauser.types.js";
 import { enqueueMail } from "../../mail/mailer.queue.js";
 import { MailType } from "../../mail/mailer.types.js";
 import sequelize from "../../models/index.js";
+import { isMahasiswaBaruNim } from "../mahasiswabaru/mahasiswabaru.repo.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -75,6 +76,12 @@ const postMahasiswaUser = async (
     }
 
     const input = validationResult.data;
+    const isRegisteredMahasiswaBaru = await isMahasiswaBaruNim(input.nim);
+
+    if (!isRegisteredMahasiswaBaru) {
+      throw new Error("NIM is not registered as a current mahasiswa baru.");
+    }
+
     const existingMahasiswaUserByNim = await findMahasiswaUserByNim(input.nim);
 
     if (existingMahasiswaUserByNim) {
