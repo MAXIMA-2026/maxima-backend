@@ -4,6 +4,7 @@ import OrganisatorUserModel from "../../models/organisatoruser.model.js";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 import RefreshTokenModel from "../../models/refreshtoken.model.js";
 import type { PasswordLoginRole, Role } from "./auth.types.js";
+import type { Division } from "../../constants/division.constants.js";
 
 interface AuthUserRecord {
   id: string;
@@ -11,6 +12,7 @@ interface AuthUserRecord {
   name: string;
   password: string;
   isVerified: boolean | null;
+  division?: Division;
 }
 
 interface RoleLookupEntry {
@@ -31,6 +33,7 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
         name: user.name,
         password: user.password,
         isVerified: user.isVerified,
+        division: user.divisi,
       };
     },
     findById: async (id) => {
@@ -42,6 +45,7 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
         name: user.name,
         password: user.password,
         isVerified: user.isVerified,
+        division: user.divisi,
       };
     },
   },
