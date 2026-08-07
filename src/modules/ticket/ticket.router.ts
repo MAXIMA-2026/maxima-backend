@@ -14,12 +14,20 @@ ticketRouter.use(authenticate);
 ticketRouter.get("/me", getMyTickets);
 ticketRouter.post(
   "/check-in/verify",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   verifyTicketByQr,
 );
 ticketRouter.post(
   "/check-in/confirm",
-  authorizeDivisi([DIVISIONS.Dockmaster, DIVISIONS.Navigator, DIVISIONS.Helmsman]),
+  authorizeDivisi([
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Navigator,
+    DIVISIONS.Helmsman,
+  ]),
   confirmTicketByQr,
 );
 
