@@ -567,4 +567,40 @@ describe("Auth API", () => {
       expect(res.status).toBe(403);
     });
   });
+
+  describe("panitia user list access", () => {
+    it("lets every panitia division list users but blocks restricted actions", async () => {
+      const cofferPanitia = await PanitiaUserModel.create({
+        nim: "coffer-list-access",
+        name: "Coffer List Access",
+        email: "coffer-list-access@panitia.com",
+        password: "Password123!",
+        divisi: "Coffer",
+        isVerified: true,
+      });
+      const loginRes = await loginAs(
+        cofferPanitia.email,
+        "Password123!",
+        "1x00000000000000000000AA",
+        "panitia",
+      );
+      const authHeader = {
+        Authorization: `Bearer ${loginRes.body.accessToken as string}`,
+      };
+      const target = await PanitiaUserModel.findOne({
+        where: { email: verifiedPanitia.email },
+      });
+
+      const [list, update] = await Promise.all([
+        request(app).get("/api/panitiausers").set(authHeader),
+        request(app)
+          .patch(`/api/panitiausers/${target!.id}`)
+          .set(authHeader)
+          .send({ name: "Should Not Update" }),
+      ]);
+
+      expect(list.status).toBe(200);
+      expect(update.status).toBe(403);
+    });
+  });
 });

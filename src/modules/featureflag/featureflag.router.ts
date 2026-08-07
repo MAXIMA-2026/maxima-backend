@@ -14,13 +14,23 @@ featureFlagRouter.get("/", getFeatureFlags);
 featureFlagRouter.get(
   "/manage",
   authenticate,
-  authorizeDivisi([DIVISIONS.Helmsman, DIVISIONS.Navigator, DIVISIONS.Admiral]),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
   getFeatureFlagManagement,
 );
 featureFlagRouter.patch(
   "/:key",
   authenticate,
-  authorizeDivisi([DIVISIONS.Helmsman, DIVISIONS.Navigator, DIVISIONS.Admiral]),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
   patchFeatureFlag,
 );
 

@@ -21,14 +21,6 @@ const sampleInput = {
   turnstileToken: "1x00000000000000000000AA",
 };
 
-const token = signAccessToken({
-  sub: "00000000-0000-0000-0000-000000000001",
-  role: "panitia",
-  email: "admin@test.com",
-});
-
-const auth = () => ({ Authorization: `Bearer ${token}` });
-
 const createDivisionAuth = async () => {
   const panitia = await PanitiaUserModel.create({
     nim: `division-admin-${crypto.randomUUID()}`,
@@ -129,7 +121,9 @@ describe("Mahasiswa User API", () => {
   it("lists mahasiswa users", async () => {
     await request(app).post("/api/mahasiswausers").send(sampleInput);
 
-    const res = await request(app).get("/api/mahasiswausers").set(auth());
+    const res = await request(app)
+      .get("/api/mahasiswausers")
+      .set(await createDivisionAuth());
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -142,7 +136,7 @@ describe("Mahasiswa User API", () => {
 
     const res = await request(app)
       .get(`/api/mahasiswausers/${created.body.id}`)
-      .set(auth());
+      .set(await createDivisionAuth());
 
     expect(res.status).toBe(200);
     expect(res.body.nim).toBe(sampleInput.nim);
@@ -151,7 +145,7 @@ describe("Mahasiswa User API", () => {
   it("returns 404 for a non-existent id", async () => {
     const res = await request(app)
       .get("/api/mahasiswausers/00000000-0000-0000-0000-000000000000")
-      .set(auth());
+      .set(await createDivisionAuth());
 
     expect(res.status).toBe(404);
   });

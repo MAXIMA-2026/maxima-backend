@@ -13,7 +13,16 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 
 const externalUserRouter = express.Router();
 
-externalUserRouter.use(authenticate, authorize("panitia"));
+externalUserRouter.use(
+  authenticate,
+  authorize("panitia"),
+  authorizeDivisi([
+    DIVISIONS.Helmsman,
+    DIVISIONS.Navigator,
+    DIVISIONS.Dockmaster,
+    DIVISIONS.Admiral,
+  ]),
+);
 externalUserRouter.get("/", listExternalUsers);
 externalUserRouter.get("/:id", getExternalUser);
 externalUserRouter.patch(
