@@ -9,8 +9,7 @@ interface TurnstileResponse {
   cdata?: string;
 }
 
-const TURNSTILE_TEST_SECRET_KEY =
-  "1x0000000000000000000000000000000AA";
+const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
 const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY;
 
 if (!turnstileSecretKey) {
