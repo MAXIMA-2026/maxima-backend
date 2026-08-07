@@ -13,6 +13,7 @@ import RefreshTokenModel from "./refreshtoken.model.js";
 import MailJobModel from "./mailjob.model.js";
 import MailJobEventModel from "./mailjobevent.model.js";
 import FeatureFlagModel from "./featureflag.model.js";
+import MahasiswaBaruModel from "./mahasiswabaru.model.js";
 
 dotenv.config();
 
@@ -44,6 +45,7 @@ const sequelize = new Sequelize({
     MailJobModel,
     MailJobEventModel,
     FeatureFlagModel,
+    MahasiswaBaruModel,
   ],
 });
 
@@ -82,6 +84,7 @@ export {
   MailJobModel,
   MailJobEventModel,
   FeatureFlagModel,
+  MahasiswaBaruModel,
   sequelize,
   checkDatabaseConnection,
   testConnection,
