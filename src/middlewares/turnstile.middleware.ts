@@ -28,10 +28,16 @@ const turnstileVerification = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const turnstileToken = req.body.turnstileToken;
+  const turnstileToken = req.body?.turnstileToken;
 
-  if (!turnstileToken) {
-    return res.status(400).json({ message: "Missing turnstile token." });
+  if (
+    typeof turnstileToken !== "string" ||
+    turnstileToken.length === 0 ||
+    turnstileToken.length > 2048
+  ) {
+    return res.status(400).json({
+      message: "Invalid or missing security check token.",
+    });
   }
 
   try {
@@ -47,19 +53,31 @@ const turnstileVerification = async (
           response: turnstileToken,
           remoteip: req.ip,
         }),
+        signal: AbortSignal.timeout(8_000),
       },
     );
+
+    if (!response.ok) {
+      throw new Error(`Turnstile Siteverify returned HTTP ${response.status}.`);
+    }
 
     const result = (await response.json()) as TurnstileResponse;
 
     if (!result.success) {
-      return res.status(400).json({ message: result["error-codes"] });
+      const errorCodes = result["error-codes"] ?? [];
+      const message = errorCodes.includes("timeout-or-duplicate")
+        ? "Security check expired or was already used. Please try again."
+        : "Security check failed. Please try again.";
+
+      return res.status(400).json({ message });
     }
 
     next();
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({ message: "Turnstile verification failed!" });
+    console.error("Turnstile verification request failed.", error);
+    return res.status(503).json({
+      message: "Security check is temporarily unavailable. Please try again.",
+    });
   }
 };
 
