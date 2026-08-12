@@ -70,10 +70,4 @@ const deleteState = async (id: number): Promise<boolean> => {
   return deletedCount > 0;
 };
 
-export {
-  listStates,
-  createState,
-  deleteState,
-  findStateById,
-  updateState,
-};
+export { listStates, createState, deleteState, findStateById, updateState };

@@ -9,7 +9,8 @@ const computeStatus = (
 ): Status => {
   if (absenAwal === null) return "Tidak Datang";
 
-  const isAwalLate = absenAwal.getTime() > scheduledAt.getTime() + FIFTEEN_MINUTE;
+  const isAwalLate =
+    absenAwal.getTime() > scheduledAt.getTime() + FIFTEEN_MINUTE;
 
   if (absenAkhir === null) {
     return isAwalLate ? "Terlambat Absen Akhir" : "Tidak Absen Akhir";

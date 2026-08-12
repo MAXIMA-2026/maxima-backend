@@ -7,7 +7,9 @@ import type {
   UpdateStateRegistrationInput,
 } from "./stateregistration.types.js";
 
-const toStateRegistration = (model: StateRegistrationModel): StateRegistration => ({
+const toStateRegistration = (
+  model: StateRegistrationModel,
+): StateRegistration => ({
   id: model.id,
   stateId: model.stateId,
   stateName: model.state.stateName,

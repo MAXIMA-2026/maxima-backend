@@ -15,7 +15,10 @@ const trimmedRequiredString = (message: string) =>
   );
 
 const createStateSchema = z.object({
-  organisationId: z.coerce.number().int().min(1, "Organisation ID is required."),
+  organisationId: z.coerce
+    .number()
+    .int()
+    .min(1, "Organisation ID is required."),
   stateName: trimmedRequiredString("State name is required."),
   logo: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
@@ -129,17 +132,13 @@ const deleteState = async (req: Request, res: Response): Promise<void> => {
     }
 
     await deleteStateRecord(id);
-    res.status(200).json({ message: `State ${existing.stateName} successfully deleted.` });
+    res
+      .status(200)
+      .json({ message: `State ${existing.stateName} successfully deleted.` });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
   }
 };
 
-export {
-  listStates,
-  patchState,
-  postState,
-  deleteState,
-  getState,
-};
+export { listStates, patchState, postState, deleteState, getState };
