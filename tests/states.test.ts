@@ -1,0 +1,164 @@
+import crypto from "node:crypto";
+import request from "supertest";
+import type { Division } from "../src/constants/division.constants.js";
+import { DIVISIONS } from "../src/constants/division.constants.js";
+import app from "../src/app.js";
+import OrganisasiModel from "../src/models/organisasi.model.js";
+import PanitiaUserModel from "../src/models/panitiauser.model.js";
+import StateModel from "../src/models/state.model.js";
+import StateRegistrationModel from "../src/models/stateregistration.model.js";
+import { sequelize } from "../src/models/index.js";
+import { signAccessToken } from "../src/utils/jwt.utils.js";
+
+const readerDivisions: Division[] = [
+  DIVISIONS.Helmsman,
+  DIVISIONS.Navigator,
+  DIVISIONS.Dockmaster,
+  DIVISIONS.Admiral,
+];
+
+const managerDivisions: Division[] = [
+  DIVISIONS.Helmsman,
+  DIVISIONS.Navigator,
+  DIVISIONS.Admiral,
+];
+
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+const createPanitiaToken = async (divisi: Division): Promise<string> => {
+  const suffix = crypto.randomUUID();
+  const panitia = await PanitiaUserModel.create({
+    nim: `nim-${suffix}`,
+    name: `${divisi} User`,
+    email: `${suffix}@panitia.test`,
+    password: "supersecret123",
+    divisi,
+    isVerified: true,
+  });
+
+  return signAccessToken({
+    sub: panitia.id,
+    role: "panitia",
+    email: panitia.email,
+  });
+};
+
+describe("State RBAC", () => {
+  let organisasi: OrganisasiModel;
+  let state: StateModel;
+
+  beforeEach(async () => {
+    await StateRegistrationModel.destroy({ truncate: true, cascade: true });
+    await StateModel.destroy({ truncate: true, cascade: true });
+    await OrganisasiModel.destroy({ truncate: true, cascade: true });
+    await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+
+    organisasi = await OrganisasiModel.create({ namaOrganisasi: "BEM FE" });
+    state = await StateModel.create({
+      organisationId: organisasi.id,
+      stateName: "Opening Ceremony",
+      logo: null,
+      description: null,
+      quota: 100,
+      scheduledAt: new Date("2026-08-20T08:00:00.000Z"),
+      location: "Main Hall",
+    });
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  it("requires authentication for State endpoints", async () => {
+    expect((await request(app).get("/api/states")).status).toBe(401);
+    expect((await request(app).post("/api/states").send({})).status).toBe(401);
+  });
+
+  it.each(readerDivisions)(
+    "allows %s to list and get States",
+    async (division) => {
+      const token = await createPanitiaToken(division);
+
+      const listResponse = await request(app)
+        .get("/api/states")
+        .set(auth(token));
+      const getResponse = await request(app)
+        .get(`/api/states/${state.id}`)
+        .set(auth(token));
+
+      expect(listResponse.status).toBe(200);
+      expect(getResponse.status).toBe(200);
+      expect(getResponse.body.id).toBe(state.id);
+    },
+  );
+
+  it.each(managerDivisions)(
+    "allows %s to create, update, and delete States",
+    async (division) => {
+      const token = await createPanitiaToken(division);
+      const createResponse = await request(app)
+        .post("/api/states")
+        .set(auth(token))
+        .send({
+          organisationId: organisasi.id,
+          stateName: `${division} State`,
+          quota: 50,
+          scheduledAt: "2026-08-21T08:00:00.000Z",
+          location: "Room A",
+        });
+
+      expect(createResponse.status).toBe(201);
+
+      const patchResponse = await request(app)
+        .patch(`/api/states/${createResponse.body.id}`)
+        .set(auth(token))
+        .send({ quota: 75 });
+      expect(patchResponse.status).toBe(200);
+      expect(patchResponse.body.quota).toBe(75);
+
+      const deleteResponse = await request(app)
+        .delete(`/api/states/${createResponse.body.id}`)
+        .set(auth(token));
+      expect(deleteResponse.status).toBe(200);
+    },
+  );
+
+  it("allows Dockmaster to read but not mutate States", async () => {
+    const token = await createPanitiaToken(DIVISIONS.Dockmaster);
+
+    expect(
+      (await request(app).get("/api/states").set(auth(token))).status,
+    ).toBe(200);
+    expect(
+      (await request(app).post("/api/states").set(auth(token)).send({})).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .patch(`/api/states/${state.id}`)
+          .set(auth(token))
+          .send({ quota: 1 })
+      ).status,
+    ).toBe(403);
+    expect(
+      (await request(app).delete(`/api/states/${state.id}`).set(auth(token)))
+        .status,
+    ).toBe(403);
+  });
+
+  it("blocks unapproved panitia divisions and mahasiswa", async () => {
+    const panitiaToken = await createPanitiaToken(DIVISIONS.Anchorhold);
+    const mahasiswaToken = signAccessToken({
+      sub: crypto.randomUUID(),
+      role: "mahasiswa",
+      email: "mahasiswa@test.com",
+    });
+
+    expect(
+      (await request(app).get("/api/states").set(auth(panitiaToken))).status,
+    ).toBe(403);
+    expect(
+      (await request(app).get("/api/states").set(auth(mahasiswaToken))).status,
+    ).toBe(403);
+  });
+});
