@@ -18,6 +18,7 @@ ticketRouter.post(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   verifyTicketByQr,
 );
@@ -27,6 +28,7 @@ ticketRouter.post(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   confirmTicketByQr,
 );

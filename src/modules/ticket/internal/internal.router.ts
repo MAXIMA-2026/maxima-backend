@@ -29,6 +29,7 @@ internalTicketRouter.use(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
 );
 internalTicketRouter.get("/", listInternalTickets);
