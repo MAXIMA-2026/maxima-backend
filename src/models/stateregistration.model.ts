@@ -15,6 +15,7 @@ import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
+  NonAttribute,
 } from "sequelize";
 import MahasiswaUserModel from "./mahasiswauser.model.js";
 import StateModel from "./state.model.js";
@@ -39,7 +40,7 @@ class StateRegistrationModel extends Model<
   declare stateId: number;
 
   @BelongsTo(() => StateModel)
-  declare state: StateModel;
+  declare state: NonAttribute<StateModel>;
 
   @ForeignKey(() => MahasiswaUserModel)
   @AllowNull(false)
@@ -47,7 +48,7 @@ class StateRegistrationModel extends Model<
   declare mahasiswaUserId: string;
 
   @BelongsTo(() => MahasiswaUserModel)
-  declare mahasiswaUser: MahasiswaUserModel;
+  declare mahasiswaUser: NonAttribute<MahasiswaUserModel>;
 
   @AllowNull(true)
   @Column(DataType.DATE)
