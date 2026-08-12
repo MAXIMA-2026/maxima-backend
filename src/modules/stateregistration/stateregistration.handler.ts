@@ -6,9 +6,9 @@ import {
   listStateRegistrations as listStateRegistrationRecords,
   updateStateRegistration as updateStateRegistrationRecord,
   findStateRegistrationById,
+  findStateRegistrationsByMahasiswaUserId,
   findStateRegistrationsByStateId,
 } from "./stateregistration.repo.js";
-import { findMahasiswaUserById } from "../mahasiswauser/mahasiswauser.repo.js";
 import { findStateById } from "../states/states.repo.js";
 import { computeStatus } from "../../utils/status.utils.js";
 import type { Status } from "./stateregistration.types.js";
@@ -23,7 +23,6 @@ const statusEnum = z.enum([
 
 const createStateRegistrationSchema = z.object({
   stateId: z.coerce.number().int().min(1, "State ID is required."),
-  mahasiswaUserId: z.string().uuid("Mahasiswa user ID must be a valid UUID."),
 });
 
 const updateStateRegistrationSchema = z.object({
@@ -55,6 +54,36 @@ const listStateRegistrations = async (
   res: Response,
 ): Promise<void> => {
   const registrations = await listStateRegistrationRecords();
+  res.status(200).json(registrations);
+};
+
+const listMyStateRegistrations = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const registrations = await findStateRegistrationsByMahasiswaUserId(
+    req.user.id,
+  );
+  res.status(200).json(registrations);
+};
+
+const listStateRegistrationsByState = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const stateId = Number(req.params.id);
+  if (!Number.isInteger(stateId) || stateId < 1) {
+    res.status(400).json({ message: "Invalid state ID." });
+    return;
+  }
+
+  const state = await findStateById(stateId);
+  if (!state) {
+    res.status(404).json({ message: "State not found." });
+    return;
+  }
+
+  const registrations = await findStateRegistrationsByStateId(stateId);
   res.status(200).json(registrations);
 };
 
@@ -99,26 +128,27 @@ const postStateRegistration = async (
       throw new Error("State not found.");
     }
 
-    const mahasiswa = await findMahasiswaUserById(input.mahasiswaUserId);
-    if (!mahasiswa) {
-      throw new Error("Mahasiswa user not found.");
-    }
-
-    const stateRegistrations = await findStateRegistrationsByStateId(input.stateId);
+    const mahasiswaUserId = req.user.id;
+    const stateRegistrations = await findStateRegistrationsByStateId(
+      input.stateId,
+    );
 
     if (stateRegistrations.length >= state.quota) {
       throw new Error("State quota is full.");
     }
 
     const alreadyRegistered = stateRegistrations.find(
-      (r) => r.mahasiswaUserId === input.mahasiswaUserId,
+      (registration) => registration.mahasiswaUserId === mahasiswaUserId,
     );
 
     if (alreadyRegistered) {
       throw new Error("Mahasiswa is already registered for this state.");
     }
 
-    const registration = await createStateRegistrationRecord(input);
+    const registration = await createStateRegistrationRecord({
+      stateId: input.stateId,
+      mahasiswaUserId,
+    });
     res.status(201).json(registration);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
@@ -245,7 +275,9 @@ const deleteStateRegistration = async (
     }
 
     await deleteStateRegistrationRecord(id);
-    res.status(200).json({ message: "State registration successfully deleted." });
+    res
+      .status(200)
+      .json({ message: "State registration successfully deleted." });
   } catch (error) {
     const message =
       error instanceof z.ZodError
@@ -260,6 +292,8 @@ export {
   patchStatus,
   deleteStateRegistration,
   getStateRegistration,
+  listMyStateRegistrations,
   listStateRegistrations,
+  listStateRegistrationsByState,
   postStateRegistration,
 };
