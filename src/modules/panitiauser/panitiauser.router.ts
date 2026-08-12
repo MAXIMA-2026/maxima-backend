@@ -35,6 +35,7 @@ panitiaUserRouter.patch(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   verifyPanitiaUser,
 );
@@ -44,6 +45,7 @@ panitiaUserRouter.delete(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   deletePanitiaUser,
 );

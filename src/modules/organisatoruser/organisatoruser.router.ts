@@ -35,6 +35,7 @@ organisatorUserRouter.patch(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   verifyOrganisatorUser,
 );
@@ -44,6 +45,7 @@ organisatorUserRouter.patch(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   patchOrganisatorUser,
 );
@@ -53,6 +55,7 @@ organisatorUserRouter.delete(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   deleteOrganisatorUser,
 );

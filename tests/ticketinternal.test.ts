@@ -163,25 +163,29 @@ describe("Internal Ticket API", () => {
     expect(res.status).toBe(401);
   });
 
-  it("allows Acara and Registrasi to administer internal tickets", async () => {
+  it("allows Navigator, Dockmaster, and Admiral to administer internal tickets", async () => {
     const registrasiToken = await createPanitiaToken(
       DIVISIONS.Dockmaster,
       "dockmaster",
     );
+    const admiralToken = await createPanitiaToken(DIVISIONS.Admiral, "admiral");
 
-    const [acaraResponse, registrasiResponse] = await Promise.all([
-      request(app).get("/api/tickets/internal").set(auth(panitiaToken)),
-      request(app).get("/api/tickets/internal").set(auth(registrasiToken)),
-    ]);
+    const [navigatorResponse, dockmasterResponse, admiralResponse] =
+      await Promise.all([
+        request(app).get("/api/tickets/internal").set(auth(panitiaToken)),
+        request(app).get("/api/tickets/internal").set(auth(registrasiToken)),
+        request(app).get("/api/tickets/internal").set(auth(admiralToken)),
+      ]);
 
-    expect(acaraResponse.status).toBe(200);
-    expect(registrasiResponse.status).toBe(200);
+    expect(navigatorResponse.status).toBe(200);
+    expect(dockmasterResponse.status).toBe(200);
+    expect(admiralResponse.status).toBe(200);
   });
 
   it("rejects other panitia divisions from internal ticket administration", async () => {
     const restrictedToken = await createPanitiaToken(
-      DIVISIONS.Admiral,
-      "admiral",
+      DIVISIONS.Anchorhold,
+      "anchorhold",
     );
 
     const res = await request(app)

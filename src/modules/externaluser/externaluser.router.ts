@@ -31,6 +31,7 @@ externalUserRouter.patch(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   patchExternalUser,
 );
@@ -40,6 +41,7 @@ externalUserRouter.delete(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   deleteExternalUser,
 );

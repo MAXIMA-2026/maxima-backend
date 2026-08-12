@@ -122,13 +122,36 @@ describe("External User administration API", () => {
     expect(deleteRes.status).toBe(200);
   });
 
-  it("rejects an unpermitted division from updating an external user", async () => {
-    const restrictedPanitia = {
+  it("allows Admiral to update an external user", async () => {
+    const admiralPanitia = {
       nim: "external-admiral-1",
       name: "External Admiral",
       email: "external-admiral@example.com",
       password: "Password123!",
       divisi: "Admiral",
+      isVerified: true,
+    } as const;
+    await PanitiaUserModel.create(admiralPanitia);
+    const authHeader = await getPanitiaAuthHeader(admiralPanitia);
+    const user = await ExternalUserModel.findOne({
+      where: { googleId: sampleExternalUser.googleId },
+    });
+
+    const res = await request(app)
+      .patch(`/api/externalusers/${user?.id}`)
+      .set(authHeader)
+      .send({ whatsapp: "089876543210" });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects an unpermitted division from updating an external user", async () => {
+    const restrictedPanitia = {
+      nim: "external-anchorhold-1",
+      name: "External Anchorhold",
+      email: "external-anchorhold@example.com",
+      password: "Password123!",
+      divisi: "Anchorhold",
       isVerified: true,
     } as const;
     await PanitiaUserModel.create(restrictedPanitia);

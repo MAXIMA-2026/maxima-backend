@@ -23,6 +23,7 @@ organisasiRouter.post(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   postOrganisasi,
 );
@@ -32,6 +33,7 @@ organisasiRouter.patch(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   patchOrganisasi,
 );
@@ -41,6 +43,7 @@ organisasiRouter.delete(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   deleteOrganisasi,
 );

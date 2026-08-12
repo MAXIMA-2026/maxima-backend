@@ -34,6 +34,7 @@ mahasiswaUserRouter.patch(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   patchMahasiswaUser,
 );
@@ -43,6 +44,7 @@ mahasiswaUserRouter.delete(
     DIVISIONS.Dockmaster,
     DIVISIONS.Navigator,
     DIVISIONS.Helmsman,
+    DIVISIONS.Admiral,
   ]),
   deleteMahasiswaUser,
 );
