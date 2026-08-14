@@ -2,10 +2,14 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import { allowedOrigins } from "./config/frontend.config.js";
+import { apiRequestLogger } from "./middlewares/apiRequestLogger.middleware.js";
 import router from "./routers/index.js";
 import { checkDatabaseConnection } from "./models/index.js";
 
 const app = express();
+const TRUSTED_PROXY_HOPS = 0;
+
+app.set("trust proxy", TRUSTED_PROXY_HOPS);
 
 app.use(
   cors({
@@ -13,6 +17,7 @@ app.use(
     credentials: true,
   }),
 );
+app.use("/api", apiRequestLogger);
 app.use(express.json());
 app.use(cookieParser());
 

@@ -16,6 +16,7 @@ import FeatureFlagModel from "./featureflag.model.js";
 import MahasiswaBaruModel from "./mahasiswabaru.model.js";
 import StateModel from "./state.model.js";
 import StateRegistrationModel from "./stateregistration.model.js";
+import ApiRequestLogModel from "./apirequestlog.model.js";
 
 dotenv.config();
 
@@ -50,6 +51,7 @@ const sequelize = new Sequelize({
     MahasiswaBaruModel,
     StateModel,
     StateRegistrationModel,
+    ApiRequestLogModel,
   ],
 });
 
@@ -91,6 +93,7 @@ export {
   MahasiswaBaruModel,
   StateModel,
   StateRegistrationModel,
+  ApiRequestLogModel,
   sequelize,
   checkDatabaseConnection,
   testConnection,
