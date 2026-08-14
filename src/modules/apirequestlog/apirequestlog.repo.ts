@@ -88,13 +88,13 @@ const listApiRequestLogs = async ({
   };
 };
 
-const purgeExpiredApiRequestLogs = async (retentionDays: number): Promise<number> => {
+const purgeExpiredApiRequestLogs = async (
+  retentionDays: number,
+): Promise<number> => {
   const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
-  return ApiRequestLogModel.destroy({ where: { createdAt: { [Op.lt]: cutoff } } });
+  return ApiRequestLogModel.destroy({
+    where: { createdAt: { [Op.lt]: cutoff } },
+  });
 };
 
-export {
-  createApiRequestLog,
-  listApiRequestLogs,
-  purgeExpiredApiRequestLogs,
-};
+export { createApiRequestLog, listApiRequestLogs, purgeExpiredApiRequestLogs };

@@ -68,7 +68,10 @@ export async function up({
 
   await queryInterface.addIndex("api_request_logs", ["createdAt"]);
   await queryInterface.addIndex("api_request_logs", ["endpoint", "createdAt"]);
-  await queryInterface.addIndex("api_request_logs", ["authUserId", "createdAt"]);
+  await queryInterface.addIndex("api_request_logs", [
+    "authUserId",
+    "createdAt",
+  ]);
 }
 
 export async function down({

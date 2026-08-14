@@ -26,7 +26,9 @@ describe("API request logger payload sanitization", () => {
 
   it("returns a bounded value for oversized payloads", () => {
     expect(
-      sanitizeData({ notes: Array.from({ length: 5 }, () => "a".repeat(4_096)) }),
+      sanitizeData({
+        notes: Array.from({ length: 5 }, () => "a".repeat(4_096)),
+      }),
     ).toEqual({
       _truncated: "payload size limit",
     });

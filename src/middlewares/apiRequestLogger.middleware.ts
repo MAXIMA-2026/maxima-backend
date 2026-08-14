@@ -16,7 +16,11 @@ const truncateString = (value: string): string =>
     : value;
 
 const sanitizeValue = (value: unknown, depth = 0): unknown => {
-  if (value === null || typeof value === "boolean" || typeof value === "number") {
+  if (
+    value === null ||
+    typeof value === "boolean" ||
+    typeof value === "number"
+  ) {
     return value;
   }
 
