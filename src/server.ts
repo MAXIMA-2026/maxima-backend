@@ -1,5 +1,6 @@
 import app from "./app.js";
 import { testConnection } from "./models/index.js";
+import { startApiRequestLogRetentionJob } from "./modules/apirequestlog/apirequestlog.retention.js";
 
 const PORT = process.env.PORT || 3000;
 const MAX_DATABASE_ATTEMPTS = 5;
@@ -13,6 +14,7 @@ const wait = (milliseconds: number) =>
 const startServer = async () => {
   for (let attempt = 1; attempt <= MAX_DATABASE_ATTEMPTS; attempt += 1) {
     if (await testConnection()) {
+      startApiRequestLogRetentionJob();
       app.listen(PORT, () => {
         console.log(`Server is running on http://localhost:${PORT}`);
       });
