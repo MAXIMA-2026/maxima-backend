@@ -38,6 +38,12 @@ app.get("/health/ready", async (_req, res) => {
 
 app.use("/api", router);
 
+app.use("/api", (req, res) => {
+  res.status(404).json({
+    message: `API endpoint ${req.method} ${req.originalUrl} was not found.`,
+  });
+});
+
 app.get("/", (req, res) => {
   res.send("Hello, World!");
 });
