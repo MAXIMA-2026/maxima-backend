@@ -142,6 +142,103 @@ describe("State Registration RBAC", () => {
     expect(response.status).toBe(201);
   });
 
+  it("lets mahasiswa submit fewer than 3 sessions and add another day later", async () => {
+    const firstResponse = await request(app)
+      .post("/api/stateregistrations/selection")
+      .set(auth(mahasiswaToken(firstMahasiswa)))
+      .send({ stateIds: [secondState.id] });
+
+    expect(firstResponse.status).toBe(201);
+    expect(firstResponse.body).toHaveLength(2);
+  });
+
+  it("rejects a second STATE on the same Jakarta day", async () => {
+    const sameDayState = await StateModel.create({
+      organisationId: firstState.organisationId,
+      stateName: "Same Day State",
+      logoUrl: null,
+      imageUrl: null,
+      description: null,
+      quota: 10,
+      scheduledAt: new Date("2026-08-20T10:20:00.000Z"),
+      endsAt: new Date("2026-08-20T14:00:00.000Z"),
+      location: "Room B",
+    });
+
+    const response = await request(app)
+      .post("/api/stateregistrations/selection")
+      .set(auth(mahasiswaToken(firstMahasiswa)))
+      .send({ stateIds: [sameDayState.id] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "Choose only one STATE session per day.",
+    );
+  });
+
+  it("rejects selections beyond 3 total registrations", async () => {
+    const thirdState = await StateModel.create({
+      organisationId: firstState.organisationId,
+      stateName: "Third State",
+      logoUrl: null,
+      imageUrl: null,
+      description: null,
+      quota: 10,
+      scheduledAt: new Date("2026-08-22T10:20:00.000Z"),
+      endsAt: new Date("2026-08-22T14:00:00.000Z"),
+      location: "Room C",
+    });
+    const fourthState = await StateModel.create({
+      organisationId: firstState.organisationId,
+      stateName: "Fourth State",
+      logoUrl: null,
+      imageUrl: null,
+      description: null,
+      quota: 10,
+      scheduledAt: new Date("2026-08-23T10:20:00.000Z"),
+      endsAt: new Date("2026-08-23T14:00:00.000Z"),
+      location: "Room D",
+    });
+
+    const response = await request(app)
+      .post("/api/stateregistrations/selection")
+      .set(auth(mahasiswaToken(firstMahasiswa)))
+      .send({ stateIds: [secondState.id, thirdState.id, fourthState.id] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "You can register for a maximum of 3 STATE sessions.",
+    );
+  });
+
+  it("checks quota atomically and does not partially save a selection", async () => {
+    await secondState.update({ quota: 1 });
+    const availableState = await StateModel.create({
+      organisationId: firstState.organisationId,
+      stateName: "Available State",
+      logoUrl: null,
+      imageUrl: null,
+      description: null,
+      quota: 10,
+      scheduledAt: new Date("2026-08-22T10:20:00.000Z"),
+      endsAt: new Date("2026-08-22T14:00:00.000Z"),
+      location: "Room E",
+    });
+
+    const response = await request(app)
+      .post("/api/stateregistrations/selection")
+      .set(auth(mahasiswaToken(firstMahasiswa)))
+      .send({ stateIds: [secondState.id, availableState.id] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Second State is already full.");
+    expect(
+      await StateRegistrationModel.count({
+        where: { mahasiswaUserId: firstMahasiswa.id },
+      }),
+    ).toBe(1);
+  });
+
   it("returns only the authenticated mahasiswa's registrations from /me", async () => {
     const response = await request(app)
       .get("/api/stateregistrations/me")

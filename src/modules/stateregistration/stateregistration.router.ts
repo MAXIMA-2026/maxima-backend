@@ -13,6 +13,7 @@ import {
   deleteStateRegistration,
   listMyStateRegistrations,
   listStateRegistrationsByState,
+  postStateRegistrationSelection,
 } from "./stateregistration.handler.js";
 
 const stateregistrationRouter = express.Router();
@@ -29,6 +30,12 @@ stateregistrationRouter.get(
   authenticate,
   authorize("mahasiswa"),
   listMyStateRegistrations,
+);
+stateregistrationRouter.post(
+  "/selection",
+  authenticate,
+  authorize("mahasiswa"),
+  postStateRegistrationSelection,
 );
 stateregistrationRouter.post(
   "/",

@@ -1,9 +1,7 @@
 import express from "express";
 import { DIVISIONS } from "../../constants/division.constants.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
-import authorize, {
-  authorizeDivisiOrRole,
-} from "../../middlewares/authorize.middleware.js";
+import { authorizeDivisiOrRole } from "../../middlewares/authorize.middleware.js";
 import {
   listStates,
   getState,
@@ -29,7 +27,7 @@ const stateManagers = [
   DIVISIONS.Admiral,
 ];
 
-statesRouter.use(authenticate, authorize("panitia", "organisator"));
+statesRouter.use(authenticate);
 statesRouter.post(
   "/images",
   authorizeDivisiOrRole(stateManagers, ["organisator"]),
@@ -41,12 +39,12 @@ statesRouter.post(
 );
 statesRouter.get(
   "/",
-  authorizeDivisiOrRole(stateReaders, ["organisator"]),
+  authorizeDivisiOrRole(stateReaders, ["organisator", "mahasiswa"]),
   listStates,
 );
 statesRouter.get(
   "/:id",
-  authorizeDivisiOrRole(stateReaders, ["organisator"]),
+  authorizeDivisiOrRole(stateReaders, ["organisator", "mahasiswa"]),
   getState,
 );
 statesRouter.post(

@@ -171,7 +171,7 @@ describe("State RBAC", () => {
     ).toBe(403);
   });
 
-  it("blocks unapproved panitia divisions and mahasiswa", async () => {
+  it("blocks unapproved panitia divisions but lets mahasiswa browse", async () => {
     const panitiaToken = await createPanitiaToken(DIVISIONS.Anchorhold);
     const mahasiswaToken = signAccessToken({
       sub: crypto.randomUUID(),
@@ -184,7 +184,7 @@ describe("State RBAC", () => {
     ).toBe(403);
     expect(
       (await request(app).get("/api/states").set(auth(mahasiswaToken))).status,
-    ).toBe(403);
+    ).toBe(200);
   });
 
   it("limits organisator CRUD to their own organisation", async () => {

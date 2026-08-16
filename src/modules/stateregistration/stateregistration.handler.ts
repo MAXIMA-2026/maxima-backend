@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import {
-  createStateRegistration as createStateRegistrationRecord,
+  createStateRegistrationSelection,
   deleteStateRegistration as deleteStateRegistrationRecord,
   listStateRegistrations as listStateRegistrationRecords,
   updateStateRegistration as updateStateRegistrationRecord,
@@ -23,6 +23,16 @@ const statusEnum = z.enum([
 
 const createStateRegistrationSchema = z.object({
   stateId: z.coerce.number().int().min(1, "State ID is required."),
+});
+
+const createStateRegistrationSelectionSchema = z.object({
+  stateIds: z
+    .array(z.coerce.number().int().min(1))
+    .min(1, "Choose at least one STATE session.")
+    .max(3, "You can register for a maximum of 3 STATE sessions.")
+    .refine((stateIds) => new Set(stateIds).size === stateIds.length, {
+      message: "STATE selections must be unique.",
+    }),
 });
 
 const updateStateRegistrationSchema = z.object({
@@ -121,35 +131,37 @@ const postStateRegistration = async (
       throw new Error(getValidationMessage(validationResult.error));
     }
 
-    const input = validationResult.data;
-
-    const state = await findStateById(input.stateId);
-    if (!state) {
-      throw new Error("State not found.");
-    }
-
-    const mahasiswaUserId = req.user.id;
-    const stateRegistrations = await findStateRegistrationsByStateId(
-      input.stateId,
+    const registrations = await createStateRegistrationSelection(
+      [validationResult.data.stateId],
+      req.user.id,
     );
-
-    if (state.quota !== null && stateRegistrations.length >= state.quota) {
-      throw new Error("State quota is full.");
-    }
-
-    const alreadyRegistered = stateRegistrations.find(
-      (registration) => registration.mahasiswaUserId === mahasiswaUserId,
+    const registration = registrations.find(
+      (item) => item.stateId === validationResult.data.stateId,
     );
-
-    if (alreadyRegistered) {
-      throw new Error("Mahasiswa is already registered for this state.");
-    }
-
-    const registration = await createStateRegistrationRecord({
-      stateId: input.stateId,
-      mahasiswaUserId,
-    });
     res.status(201).json(registration);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
+const postStateRegistrationSelection = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const validationResult = createStateRegistrationSelectionSchema.safeParse(
+      req.body,
+    );
+    if (!validationResult.success) {
+      throw new Error(getValidationMessage(validationResult.error));
+    }
+
+    const registrations = await createStateRegistrationSelection(
+      validationResult.data.stateIds,
+      req.user.id,
+    );
+    res.status(201).json(registrations);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
@@ -296,4 +308,5 @@ export {
   listStateRegistrations,
   listStateRegistrationsByState,
   postStateRegistration,
+  postStateRegistrationSelection,
 };

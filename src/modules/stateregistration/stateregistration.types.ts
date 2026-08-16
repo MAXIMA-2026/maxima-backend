@@ -9,8 +9,17 @@ export interface StateRegistration {
   id: string;
   stateId: number;
   stateName: string;
+  organisationId: number;
+  namaOrganisasi: string;
+  scheduledAt: string;
+  endsAt: string;
+  location: string;
+  logoUrl: string | null;
   mahasiswaUserId: string;
   mahasiswaName: string;
+  mahasiswaNim: string;
+  mahasiswaEmail: string;
+  mahasiswaProdi: string;
   absenAwal: string | null;
   absenAkhir: string | null;
   status: Status;
