@@ -133,7 +133,7 @@ const postStateRegistration = async (
       input.stateId,
     );
 
-    if (stateRegistrations.length >= state.quota) {
+    if (state.quota !== null && stateRegistrations.length >= state.quota) {
       throw new Error("State quota is full.");
     }
 

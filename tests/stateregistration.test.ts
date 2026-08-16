@@ -85,6 +85,7 @@ describe("State Registration RBAC", () => {
       description: null,
       quota: 10,
       scheduledAt: new Date("2026-08-20T08:00:00.000Z"),
+      endsAt: new Date("2026-08-20T12:00:00.000Z"),
       location: "Main Hall",
     });
     secondState = await StateModel.create({
@@ -95,6 +96,7 @@ describe("State Registration RBAC", () => {
       description: null,
       quota: 10,
       scheduledAt: new Date("2026-08-21T08:00:00.000Z"),
+      endsAt: new Date("2026-08-21T12:00:00.000Z"),
       location: "Room A",
     });
     firstRegistration = await StateRegistrationModel.create({
@@ -127,6 +129,17 @@ describe("State Registration RBAC", () => {
     expect(response.status).toBe(201);
     expect(response.body.mahasiswaUserId).toBe(firstMahasiswa.id);
     expect(response.body.mahasiswaUserId).not.toBe(secondMahasiswa.id);
+  });
+
+  it("allows registration while a State quota is still TBD", async () => {
+    await secondState.update({ quota: null });
+
+    const response = await request(app)
+      .post("/api/stateregistrations")
+      .set(auth(mahasiswaToken(firstMahasiswa)))
+      .send({ stateId: secondState.id });
+
+    expect(response.status).toBe(201);
   });
 
   it("returns only the authenticated mahasiswa's registrations from /me", async () => {

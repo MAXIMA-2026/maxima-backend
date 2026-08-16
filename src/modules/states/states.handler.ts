@@ -40,7 +40,13 @@ const descriptionSchema = z.preprocess(
     .optional(),
 );
 
-const createStateSchema = z.object({
+const nullableQuotaSchema = z.preprocess(
+  (value) =>
+    value === undefined || value === null || value === "" ? null : value,
+  z.coerce.number().int().min(1, "Quota must be at least 1.").nullable(),
+);
+
+const stateFields = {
   organisationId: z.coerce.number().int().min(1).optional(),
   stateName: trimmedRequiredString("State name is required.").pipe(
     z.string().max(120, "State name must not exceed 120 characters."),
@@ -48,12 +54,20 @@ const createStateSchema = z.object({
   logoUrl: nullableMediaUrl,
   imageUrl: nullableMediaUrl,
   description: descriptionSchema,
-  quota: z.coerce.number().int().min(1, "Quota must be at least 1."),
+  quota: nullableQuotaSchema,
   scheduledAt: z.coerce.date({ message: "Scheduled date is required." }),
+  endsAt: z.coerce.date({ message: "End date is required." }),
   location: trimmedRequiredString("Location is required.").pipe(
     z.string().max(160, "Location must not exceed 160 characters."),
   ),
-});
+};
+
+const createStateSchema = z
+  .object(stateFields)
+  .refine((value) => value.endsAt > value.scheduledAt, {
+    message: "End time must be after start time.",
+    path: ["endsAt"],
+  });
 
 const getOrganisatorOrganisationId = async (
   req: Request,
@@ -129,6 +143,7 @@ const postState = async (req: Request, res: Response): Promise<void> => {
       description: input.description ?? null,
       quota: input.quota,
       scheduledAt: input.scheduledAt.toISOString(),
+      endsAt: input.endsAt.toISOString(),
       location: input.location,
     });
 
@@ -139,7 +154,7 @@ const postState = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-const updateStateSchema = createStateSchema.partial();
+const updateStateSchema = z.object(stateFields).partial();
 
 const patchState = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -169,8 +184,14 @@ const patchState = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const { scheduledAt, organisationId, ...rest } = validationResult.data;
+    const { scheduledAt, endsAt, organisationId, ...rest } =
+      validationResult.data;
     const ownOrganisationId = await getOrganisatorOrganisationId(req);
+    const nextScheduledAt = scheduledAt ?? new Date(existing.scheduledAt);
+    const nextEndsAt = endsAt ?? new Date(existing.endsAt);
+    if (nextEndsAt <= nextScheduledAt) {
+      throw new Error("End time must be after start time.");
+    }
     const updated = await updateStateRecord(id, {
       ...rest,
       ...(ownOrganisationId === undefined && organisationId !== undefined
@@ -179,6 +200,7 @@ const patchState = async (req: Request, res: Response): Promise<void> => {
       ...(scheduledAt !== undefined
         ? { scheduledAt: scheduledAt.toISOString() }
         : {}),
+      ...(endsAt !== undefined ? { endsAt: endsAt.toISOString() } : {}),
     });
 
     res.status(200).json(updated);

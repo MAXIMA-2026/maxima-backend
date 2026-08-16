@@ -84,6 +84,7 @@ describe("State RBAC", () => {
       description: null,
       quota: 100,
       scheduledAt: new Date("2026-08-20T08:00:00.000Z"),
+      endsAt: new Date("2026-08-20T12:00:00.000Z"),
       location: "Main Hall",
     });
   });
@@ -127,6 +128,7 @@ describe("State RBAC", () => {
           stateName: `${division} State`,
           quota: 50,
           scheduledAt: "2026-08-21T08:00:00.000Z",
+          endsAt: "2026-08-21T12:00:00.000Z",
           location: "Room A",
         });
 
@@ -203,6 +205,7 @@ describe("State RBAC", () => {
         stateName: "J-Cafe Music",
         quota: 40,
         scheduledAt: "2026-09-03T08:00:00.000Z",
+        endsAt: "2026-09-03T12:00:00.000Z",
         location: "D1703",
       });
     expect(createResponse.status).toBe(201);
@@ -224,5 +227,42 @@ describe("State RBAC", () => {
       (await request(app).delete(`/api/states/${state.id}`).set(auth(token)))
         .status,
     ).toBe(403);
+  });
+
+  it("allows a null quota and returns the session end time", async () => {
+    const token = await createPanitiaToken(DIVISIONS.Helmsman);
+    const response = await request(app)
+      .post("/api/states")
+      .set(auth(token))
+      .send({
+        organisationId: organisasi.id,
+        stateName: "Quota TBD",
+        quota: null,
+        scheduledAt: "2026-09-03T10:20:00.000Z",
+        endsAt: "2026-09-03T14:00:00.000Z",
+        location: "D1703",
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.quota).toBeNull();
+    expect(response.body.endsAt).toBe("2026-09-03T14:00:00.000Z");
+  });
+
+  it("rejects an end time that is not after the start time", async () => {
+    const token = await createPanitiaToken(DIVISIONS.Helmsman);
+    const response = await request(app)
+      .post("/api/states")
+      .set(auth(token))
+      .send({
+        organisationId: organisasi.id,
+        stateName: "Invalid Schedule",
+        quota: 10,
+        scheduledAt: "2026-09-03T14:00:00.000Z",
+        endsAt: "2026-09-03T10:20:00.000Z",
+        location: "D1703",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("End time must be after start time.");
   });
 });

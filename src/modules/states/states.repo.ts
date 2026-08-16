@@ -19,6 +19,7 @@ const toState = (model: StateModel): State => ({
   quota: model.quota,
   registrationCount: model.statesRegistrations?.length ?? 0,
   scheduledAt: model.scheduledAt.toISOString(),
+  endsAt: model.endsAt.toISOString(),
   location: model.location,
   createdAt: model.createdAt.toISOString(),
   updatedAt: model.updatedAt.toISOString(),
@@ -54,6 +55,7 @@ const createState = async (input: CreateStateInput): Promise<State> => {
     description: input.description ?? null,
     quota: input.quota,
     scheduledAt: new Date(input.scheduledAt),
+    endsAt: new Date(input.endsAt),
     location: input.location,
   });
   await created.reload({ include: stateIncludes });
@@ -67,12 +69,13 @@ const updateState = async (
   const state = await StateModel.findByPk(id);
   if (!state) return null;
 
-  const { scheduledAt, ...rest } = data;
+  const { scheduledAt, endsAt, ...rest } = data;
   await state.update({
     ...rest,
     ...(scheduledAt !== undefined
       ? { scheduledAt: new Date(scheduledAt) }
       : {}),
+    ...(endsAt !== undefined ? { endsAt: new Date(endsAt) } : {}),
   });
   await state.reload({ include: stateIncludes });
   return toState(state);
