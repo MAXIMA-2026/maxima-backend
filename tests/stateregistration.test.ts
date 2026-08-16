@@ -80,7 +80,8 @@ describe("State Registration RBAC", () => {
     firstState = await StateModel.create({
       organisationId: organisasi.id,
       stateName: "First State",
-      logo: null,
+      logoUrl: null,
+      imageUrl: null,
       description: null,
       quota: 10,
       scheduledAt: new Date("2026-08-20T08:00:00.000Z"),
@@ -89,7 +90,8 @@ describe("State Registration RBAC", () => {
     secondState = await StateModel.create({
       organisationId: organisasi.id,
       stateName: "Second State",
-      logo: null,
+      logoUrl: null,
+      imageUrl: null,
       description: null,
       quota: 10,
       scheduledAt: new Date("2026-08-21T08:00:00.000Z"),

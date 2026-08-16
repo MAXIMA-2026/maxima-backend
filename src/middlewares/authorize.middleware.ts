@@ -44,4 +44,21 @@ export const authorizeDivisi = (divisions: Division[]) => {
   };
 };
 
+export const authorizeDivisiOrRole = (
+  divisions: Division[],
+  additionalRoles: Role[],
+) => {
+  return async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    if (additionalRoles.includes(req.user.role)) {
+      next();
+      return;
+    }
+    await authorizeDivisi(divisions)(req, res, next);
+  };
+};
+
 export default authorize;

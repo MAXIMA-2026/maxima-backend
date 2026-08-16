@@ -47,11 +47,15 @@ class StateModel extends Model<
   declare stateName: string;
 
   @AllowNull(true)
-  @Column(DataType.STRING)
-  declare logo: string | null;
+  @Column(DataType.TEXT)
+  declare logoUrl: string | null;
 
   @AllowNull(true)
-  @Column(DataType.STRING)
+  @Column(DataType.TEXT)
+  declare imageUrl: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.TEXT)
   declare description: string | null;
 
   @AllowNull(false)

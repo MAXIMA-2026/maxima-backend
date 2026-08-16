@@ -7,6 +7,8 @@ import {
   updateState as updateStateRecord,
   findStateById,
 } from "./states.repo.js";
+import { findOrganisatorOrganisationIdById } from "../organisatoruser/organisatoruser.repo.js";
+import { uploadStateImageToR2 } from "./state-images.js";
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -14,21 +16,67 @@ const trimmedRequiredString = (message: string) =>
     z.string().min(1, message),
   );
 
+const nullableMediaUrl = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z
+    .string()
+    .trim()
+    .max(2048, "Image URL is too long.")
+    .refine((value) => URL.canParse(value), "Image URL is invalid.")
+    .nullable()
+    .optional(),
+);
+
+const descriptionSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) => value.split(/\s+/).filter(Boolean).length <= 200,
+      "Description must not exceed 200 words.",
+    )
+    .nullable()
+    .optional(),
+);
+
 const createStateSchema = z.object({
-  organisationId: z.coerce
-    .number()
-    .int()
-    .min(1, "Organisation ID is required."),
-  stateName: trimmedRequiredString("State name is required."),
-  logo: z.string().nullable().optional(),
-  description: z.string().nullable().optional(),
+  organisationId: z.coerce.number().int().min(1).optional(),
+  stateName: trimmedRequiredString("State name is required.").pipe(
+    z.string().max(120, "State name must not exceed 120 characters."),
+  ),
+  logoUrl: nullableMediaUrl,
+  imageUrl: nullableMediaUrl,
+  description: descriptionSchema,
   quota: z.coerce.number().int().min(1, "Quota must be at least 1."),
   scheduledAt: z.coerce.date({ message: "Scheduled date is required." }),
-  location: trimmedRequiredString("Location is required."),
+  location: trimmedRequiredString("Location is required.").pipe(
+    z.string().max(160, "Location must not exceed 160 characters."),
+  ),
 });
 
-const listStates = async (_req: Request, res: Response): Promise<void> => {
-  const states = await listStateRecords();
+const getOrganisatorOrganisationId = async (
+  req: Request,
+): Promise<number | undefined> => {
+  if (req.user.role !== "organisator") return undefined;
+  const organisationId = await findOrganisatorOrganisationIdById(req.user.id);
+  if (organisationId === null) throw new Error("Organisator not found.");
+  return organisationId;
+};
+
+const ownsState = async (
+  req: Request,
+  organisationId: number,
+): Promise<boolean> => {
+  const ownOrganisationId = await getOrganisatorOrganisationId(req);
+  return (
+    ownOrganisationId === undefined || ownOrganisationId === organisationId
+  );
+};
+
+const listStates = async (req: Request, res: Response): Promise<void> => {
+  const organisationId = await getOrganisatorOrganisationId(req);
+  const states = await listStateRecords(organisationId);
   res.status(200).json(states);
 };
 
@@ -43,6 +91,13 @@ const getState = async (req: Request, res: Response): Promise<void> => {
 
     if (!state) {
       throw new Error("State not found.");
+    }
+
+    if (!(await ownsState(req, state.organisationId))) {
+      res.status(403).json({
+        message: "You can only access your organisation's STATE.",
+      });
+      return;
     }
 
     res.status(200).json(state);
@@ -63,10 +118,14 @@ const postState = async (req: Request, res: Response): Promise<void> => {
     }
 
     const input = validationResult.data;
+    const ownOrganisationId = await getOrganisatorOrganisationId(req);
+    const organisationId = ownOrganisationId ?? input.organisationId;
+    if (!organisationId) throw new Error("Organisation ID is required.");
     const state = await createStateRecord({
-      organisationId: input.organisationId,
+      organisationId,
       stateName: input.stateName,
-      logo: input.logo ?? null,
+      logoUrl: input.logoUrl ?? null,
+      imageUrl: input.imageUrl ?? null,
       description: input.description ?? null,
       quota: input.quota,
       scheduledAt: input.scheduledAt.toISOString(),
@@ -95,6 +154,13 @@ const patchState = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    if (!(await ownsState(req, existing.organisationId))) {
+      res.status(403).json({
+        message: "You can only update your organisation's STATE.",
+      });
+      return;
+    }
+
     const validationResult = updateStateSchema.safeParse(req.body);
 
     if (!validationResult.success) {
@@ -103,9 +169,13 @@ const patchState = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
-    const { scheduledAt, ...rest } = validationResult.data;
+    const { scheduledAt, organisationId, ...rest } = validationResult.data;
+    const ownOrganisationId = await getOrganisatorOrganisationId(req);
     const updated = await updateStateRecord(id, {
       ...rest,
+      ...(ownOrganisationId === undefined && organisationId !== undefined
+        ? { organisationId }
+        : {}),
       ...(scheduledAt !== undefined
         ? { scheduledAt: scheduledAt.toISOString() }
         : {}),
@@ -131,6 +201,13 @@ const deleteState = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    if (!(await ownsState(req, existing.organisationId))) {
+      res.status(403).json({
+        message: "You can only delete your organisation's STATE.",
+      });
+      return;
+    }
+
     await deleteStateRecord(id);
     res
       .status(200)
@@ -141,4 +218,27 @@ const deleteState = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-export { listStates, patchState, postState, deleteState, getState };
+const uploadStateImage = async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!Buffer.isBuffer(req.body))
+      throw new Error("An image file is required.");
+    const url = await uploadStateImageToR2(
+      req.body,
+      req.headers["content-type"],
+    );
+    res.status(201).json({ url });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unable to upload image.";
+    res.status(400).json({ message });
+  }
+};
+
+export {
+  listStates,
+  patchState,
+  postState,
+  deleteState,
+  getState,
+  uploadStateImage,
+};

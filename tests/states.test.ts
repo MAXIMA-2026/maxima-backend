@@ -5,6 +5,7 @@ import { DIVISIONS } from "../src/constants/division.constants.js";
 import app from "../src/app.js";
 import OrganisasiModel from "../src/models/organisasi.model.js";
 import PanitiaUserModel from "../src/models/panitiauser.model.js";
+import OrganisatorUserModel from "../src/models/organisatoruser.model.js";
 import StateModel from "../src/models/state.model.js";
 import StateRegistrationModel from "../src/models/stateregistration.model.js";
 import { sequelize } from "../src/models/index.js";
@@ -43,6 +44,26 @@ const createPanitiaToken = async (divisi: Division): Promise<string> => {
   });
 };
 
+const createOrganisatorToken = async (
+  organisationId: number,
+): Promise<string> => {
+  const suffix = crypto.randomUUID();
+  const organisator = await OrganisatorUserModel.create({
+    nim: `org-${suffix}`,
+    name: "Organisator User",
+    email: `${suffix}@organisator.test`,
+    password: "supersecret123",
+    organisasiId: organisationId,
+    isVerified: true,
+    acceptedAt: new Date(),
+  });
+  return signAccessToken({
+    sub: organisator.id,
+    role: "organisator",
+    email: organisator.email,
+  });
+};
+
 describe("State RBAC", () => {
   let organisasi: OrganisasiModel;
   let state: StateModel;
@@ -52,12 +73,14 @@ describe("State RBAC", () => {
     await StateModel.destroy({ truncate: true, cascade: true });
     await OrganisasiModel.destroy({ truncate: true, cascade: true });
     await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+    await OrganisatorUserModel.destroy({ truncate: true, cascade: true });
 
     organisasi = await OrganisasiModel.create({ namaOrganisasi: "BEM FE" });
     state = await StateModel.create({
       organisationId: organisasi.id,
       stateName: "Opening Ceremony",
-      logo: null,
+      logoUrl: null,
+      imageUrl: null,
       description: null,
       quota: 100,
       scheduledAt: new Date("2026-08-20T08:00:00.000Z"),
@@ -159,6 +182,47 @@ describe("State RBAC", () => {
     ).toBe(403);
     expect(
       (await request(app).get("/api/states").set(auth(mahasiswaToken))).status,
+    ).toBe(403);
+  });
+
+  it("limits organisator CRUD to their own organisation", async () => {
+    const otherOrganisation = await OrganisasiModel.create({
+      namaOrganisasi: "J-CAFE",
+    });
+    const token = await createOrganisatorToken(otherOrganisation.id);
+
+    const listResponse = await request(app).get("/api/states").set(auth(token));
+    expect(listResponse.status).toBe(200);
+    expect(listResponse.body).toEqual([]);
+
+    const createResponse = await request(app)
+      .post("/api/states")
+      .set(auth(token))
+      .send({
+        organisationId: organisasi.id,
+        stateName: "J-Cafe Music",
+        quota: 40,
+        scheduledAt: "2026-09-03T08:00:00.000Z",
+        location: "D1703",
+      });
+    expect(createResponse.status).toBe(201);
+    expect(createResponse.body.organisationId).toBe(otherOrganisation.id);
+
+    expect(
+      (await request(app).get(`/api/states/${state.id}`).set(auth(token)))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .patch(`/api/states/${state.id}`)
+          .set(auth(token))
+          .send({ quota: 1 })
+      ).status,
+    ).toBe(403);
+    expect(
+      (await request(app).delete(`/api/states/${state.id}`).set(auth(token)))
+        .status,
     ).toBe(403);
   });
 });
