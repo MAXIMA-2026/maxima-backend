@@ -16,6 +16,7 @@ import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
+  NonAttribute,
 } from "sequelize";
 import OrganisasiModel from "./organisasi.model.js";
 import StateRegistrationModel from "./stateregistration.model.js";
@@ -40,7 +41,7 @@ class StateModel extends Model<
   declare organisationId: number;
 
   @BelongsTo(() => OrganisasiModel)
-  declare organisasi: OrganisasiModel;
+  declare organisasi: NonAttribute<OrganisasiModel>;
 
   @AllowNull(false)
   @Column(DataType.STRING)
