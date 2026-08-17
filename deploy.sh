@@ -87,6 +87,14 @@ rollback() {
 }
 
 on_error() {
+  if [[ "$replacement_started" -eq 1 ]]; then
+    echo "Candidate API logs before rollback:" >&2
+    docker compose \
+      --env-file "$CANDIDATE_ENV" \
+      -f "$COMPOSE_FILE" \
+      logs --tail=200 api >&2 || true
+  fi
+
   rollback
   exit 1
 }
