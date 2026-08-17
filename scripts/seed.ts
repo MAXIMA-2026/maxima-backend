@@ -441,7 +441,12 @@ async function seed(): Promise<void> {
   await sequelize.authenticate();
   console.log("Connected to database. Seeding...");
 
-  await OrganisasiModel.bulkCreate(organisasiData, { ignoreDuplicates: true });
+  for (const organisation of organisasiData) {
+    await OrganisasiModel.findOrCreate({
+      where: { namaOrganisasi: organisation.namaOrganisasi },
+      defaults: organisation,
+    });
+  }
   const organisasiRecords = await OrganisasiModel.findAll();
   const organisationIds = new Map(
     organisasiRecords.map((organisation) => [
