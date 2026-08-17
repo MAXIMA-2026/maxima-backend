@@ -98,17 +98,25 @@ const scanStateRegistration = async (
   try {
     const { token, stateId } = scanStateRegistrationSchema.parse(req.body);
     const result = await sequelize.transaction(async (transaction) => {
-      const registration = await findStateRegistrationForScan(token, transaction);
+      const registration = await findStateRegistrationForScan(
+        token,
+        transaction,
+      );
       if (!registration) throw new Error("QR STATE tidak valid.");
       if (registration.stateId !== stateId) {
-        throw new Error("Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.");
+        throw new Error(
+          "Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.",
+        );
       }
 
       const now = new Date();
-      const startsAt = registration.state.scheduledAt.getTime() - 30 * 60 * 1000;
+      const startsAt =
+        registration.state.scheduledAt.getTime() - 30 * 60 * 1000;
       const expiresAt = registration.state.endsAt.getTime() + 15 * 60 * 1000;
       if (now.getTime() < startsAt || now.getTime() > expiresAt) {
-        throw new Error("QR STATE belum aktif atau sudah melewati masa berlaku.");
+        throw new Error(
+          "QR STATE belum aktif atau sudah melewati masa berlaku.",
+        );
       }
 
       if (registration.absenAkhir) {
@@ -130,7 +138,10 @@ const scanStateRegistration = async (
     });
 
     res.status(200).json({
-      action: result.scanType === "awal" ? "Absen awal berhasil dicatat." : "Absen akhir berhasil dicatat.",
+      action:
+        result.scanType === "awal"
+          ? "Absen awal berhasil dicatat."
+          : "Absen akhir berhasil dicatat.",
       attendance: result.scanType,
       status: result.status,
       mahasiswa: {
@@ -148,7 +159,12 @@ const scanStateRegistration = async (
       absenAkhir: result.registration.absenAkhir,
     });
   } catch (error) {
-    const message = error instanceof z.ZodError ? getValidationMessage(error) : error instanceof Error ? error.message : "Unknown error.";
+    const message =
+      error instanceof z.ZodError
+        ? getValidationMessage(error)
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
     res.status(400).json({ message });
   }
 };

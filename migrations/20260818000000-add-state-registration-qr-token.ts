@@ -1,7 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { DataTypes, type QueryInterface } from "sequelize";
 
-export async function up({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
+export async function up({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
   await queryInterface.addColumn("statesregistrations", "qrToken", {
     type: DataTypes.STRING,
     allowNull: true,
@@ -28,7 +32,14 @@ export async function up({ context: queryInterface }: { context: QueryInterface 
   });
 }
 
-export async function down({ context: queryInterface }: { context: QueryInterface }): Promise<void> {
-  await queryInterface.removeIndex("statesregistrations", "statesregistrations_qr_token_unique");
+export async function down({
+  context: queryInterface,
+}: {
+  context: QueryInterface;
+}): Promise<void> {
+  await queryInterface.removeIndex(
+    "statesregistrations",
+    "statesregistrations_qr_token_unique",
+  );
   await queryInterface.removeColumn("statesregistrations", "qrToken");
 }
