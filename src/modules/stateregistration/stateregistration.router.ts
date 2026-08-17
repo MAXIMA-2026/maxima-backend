@@ -14,6 +14,7 @@ import {
   listMyStateRegistrations,
   listStateRegistrationsByState,
   postStateRegistrationSelection,
+  scanStateRegistration,
 } from "./stateregistration.handler.js";
 
 const stateregistrationRouter = express.Router();
@@ -49,6 +50,7 @@ stateregistrationRouter.use(
   authorize("panitia"),
   authorizeDivisi(stateRegistrationManagers),
 );
+stateregistrationRouter.post("/scan", scanStateRegistration);
 stateregistrationRouter.get("/", listStateRegistrations);
 stateregistrationRouter.get("/state/:id", listStateRegistrationsByState);
 stateregistrationRouter.get("/:id", getStateRegistration);

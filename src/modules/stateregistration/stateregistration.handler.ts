@@ -8,7 +8,10 @@ import {
   findStateRegistrationById,
   findStateRegistrationsByMahasiswaUserId,
   findStateRegistrationsByStateId,
+  findStateRegistrationForScan,
+  findStateQrPayloadsByMahasiswaUserId,
 } from "./stateregistration.repo.js";
+import sequelize from "../../models/index.js";
 import { findStateById } from "../states/states.repo.js";
 import { computeStatus } from "../../utils/status.utils.js";
 import type { Status } from "./stateregistration.types.js";
@@ -74,7 +77,80 @@ const listMyStateRegistrations = async (
   const registrations = await findStateRegistrationsByMahasiswaUserId(
     req.user.id,
   );
-  res.status(200).json(registrations);
+  const qrPayloads = await findStateQrPayloadsByMahasiswaUserId(req.user.id);
+  res.status(200).json(
+    registrations.map((registration) => ({
+      ...registration,
+      qrPayload: qrPayloads.get(registration.id),
+    })),
+  );
+};
+
+const scanStateRegistrationSchema = z.object({
+  token: z.string().trim().min(1, "QR token is required."),
+  stateId: z.coerce.number().int().positive("Sesi STATE harus dipilih."),
+});
+
+const scanStateRegistration = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { token, stateId } = scanStateRegistrationSchema.parse(req.body);
+    const result = await sequelize.transaction(async (transaction) => {
+      const registration = await findStateRegistrationForScan(token, transaction);
+      if (!registration) throw new Error("QR STATE tidak valid.");
+      if (registration.stateId !== stateId) {
+        throw new Error("Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.");
+      }
+
+      const now = new Date();
+      const startsAt = registration.state.scheduledAt.getTime() - 30 * 60 * 1000;
+      const expiresAt = registration.state.endsAt.getTime() + 15 * 60 * 1000;
+      if (now.getTime() < startsAt || now.getTime() > expiresAt) {
+        throw new Error("QR STATE belum aktif atau sudah melewati masa berlaku.");
+      }
+
+      if (registration.absenAkhir) {
+        throw new Error("Mahasiswa ini sudah absen akhir.");
+      }
+
+      const scanType = registration.absenAwal ? "akhir" : "awal";
+      await registration.update(
+        scanType === "awal" ? { absenAwal: now } : { absenAkhir: now },
+        { transaction },
+      );
+      const status = computeStatus(
+        registration.absenAwal,
+        registration.absenAkhir,
+        registration.state.scheduledAt,
+      );
+      await registration.update({ status }, { transaction });
+      return { registration, scanType, status };
+    });
+
+    res.status(200).json({
+      action: result.scanType === "awal" ? "Absen awal berhasil dicatat." : "Absen akhir berhasil dicatat.",
+      attendance: result.scanType,
+      status: result.status,
+      mahasiswa: {
+        name: result.registration.mahasiswaUser.name,
+        nim: result.registration.mahasiswaUser.nim,
+        email: result.registration.mahasiswaUser.email,
+      },
+      state: {
+        id: result.registration.stateId,
+        name: result.registration.state.stateName,
+        organisation: result.registration.state.organisasi.namaOrganisasi,
+        location: result.registration.state.location,
+      },
+      absenAwal: result.registration.absenAwal,
+      absenAkhir: result.registration.absenAkhir,
+    });
+  } catch (error) {
+    const message = error instanceof z.ZodError ? getValidationMessage(error) : error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
 };
 
 const listStateRegistrationsByState = async (
@@ -309,4 +385,5 @@ export {
   listStateRegistrationsByState,
   postStateRegistration,
   postStateRegistrationSelection,
+  scanStateRegistration,
 };

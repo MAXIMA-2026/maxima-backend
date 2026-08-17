@@ -15,6 +15,7 @@ export interface StateRegistration {
   endsAt: string;
   location: string;
   logoUrl: string | null;
+  qrPayload?: string;
   mahasiswaUserId: string;
   mahasiswaName: string;
   mahasiswaNim: string;
@@ -30,6 +31,7 @@ export interface StateRegistration {
 export interface CreateStateRegistrationInput {
   stateId: number;
   mahasiswaUserId: string;
+  qrToken?: string;
 }
 
 export interface UpdateStateRegistrationInput {

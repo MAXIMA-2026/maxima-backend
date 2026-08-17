@@ -1,4 +1,5 @@
-import { Op } from "sequelize";
+import { randomBytes } from "node:crypto";
+import { Op, Transaction } from "sequelize";
 import MahasiswaUserModel from "../../models/mahasiswauser.model.js";
 import OrganisasiModel from "../../models/organisasi.model.js";
 import StateModel from "../../models/state.model.js";
@@ -39,6 +40,20 @@ const registrationIncludes = [
   MahasiswaUserModel,
 ];
 
+const buildStateQrPayload = (rawToken: string): string =>
+  `MAXIMA2026:state:v1:${rawToken}`;
+
+const extractStateQrToken = (value: string): string => {
+  const trimmed = value.trim();
+  const prefix = "MAXIMA2026:state:v1:";
+  if (trimmed.startsWith(prefix)) return trimmed.slice(prefix.length);
+  try {
+    return new URL(trimmed).searchParams.get("t") ?? trimmed;
+  } catch {
+    return trimmed;
+  }
+};
+
 const listStateRegistrations = async (): Promise<StateRegistration[]> => {
   const registrations = await StateRegistrationModel.findAll({
     include: registrationIncludes,
@@ -74,6 +89,32 @@ const findStateRegistrationsByMahasiswaUserId = async (
   });
   return registrations.map(toStateRegistration);
 };
+
+const findStateQrPayloadsByMahasiswaUserId = async (
+  mahasiswaUserId: string,
+): Promise<Map<string, string>> => {
+  const registrations = await StateRegistrationModel.findAll({
+    where: { mahasiswaUserId },
+    attributes: ["id", "qrToken"],
+  });
+  return new Map(
+    registrations.map((registration) => [
+      registration.id,
+      buildStateQrPayload(registration.qrToken),
+    ]),
+  );
+};
+
+const findStateRegistrationForScan = async (
+  qrToken: string,
+  transaction: Transaction,
+): Promise<StateRegistrationModel | null> =>
+  StateRegistrationModel.findOne({
+    where: { qrToken: extractStateQrToken(qrToken) },
+    include: registrationIncludes,
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
 
 const createStateRegistration = async (
   input: CreateStateRegistrationInput,
@@ -158,7 +199,11 @@ const createStateRegistrationSelection = async (
     }
 
     await StateRegistrationModel.bulkCreate(
-      sortedStateIds.map((stateId) => ({ stateId, mahasiswaUserId })),
+      sortedStateIds.map((stateId) => ({
+        stateId,
+        mahasiswaUserId,
+        qrToken: randomBytes(32).toString("base64url"),
+      })),
       { transaction },
     );
 
@@ -204,10 +249,13 @@ const deleteStateRegistration = async (id: string): Promise<boolean> => {
 };
 
 export {
+  buildStateQrPayload,
   listStateRegistrations,
   findStateRegistrationById,
   findStateRegistrationsByMahasiswaUserId,
   findStateRegistrationsByStateId,
+  findStateRegistrationForScan,
+  findStateQrPayloadsByMahasiswaUserId,
   createStateRegistration,
   createStateRegistrationSelection,
   deleteStateRegistration,
