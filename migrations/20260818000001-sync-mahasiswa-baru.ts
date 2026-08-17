@@ -7,7 +7,8 @@ export async function up({
   context: QueryInterface;
 }): Promise<void> {
   const timestamp = new Date();
-  const upsertOptions: BulkCreateOptions = {
+  const upsertOptions: BulkCreateOptions & { upsertKeys: string[] } = {
+    upsertKeys: ["nim"],
     updateOnDuplicate: ["name", "prodi", "angkatan", "updatedAt"],
   };
 
