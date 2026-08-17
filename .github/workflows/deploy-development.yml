@@ -183,7 +183,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "/opt/dev-mxm-be/deploy.sh '${IMAGE_NAME}:sha-${GITHUB_SHA}'"
+            "bash -s -- '${IMAGE_NAME}:sha-${GITHUB_SHA}'" < deploy.sh
 
       - name: Write deployment summary
         run: |
