@@ -108,12 +108,28 @@ const findStateQrPayloadsByMahasiswaUserId = async (
 const findStateRegistrationForScan = async (
   qrToken: string,
   transaction: Transaction,
+): Promise<StateRegistrationModel | null> => {
+  // PostgreSQL cannot apply FOR UPDATE to the nullable side of the outer
+  // joins that Sequelize generates for `registrationIncludes`. Lock the
+  // registration row first, then hydrate its associations in the same
+  // transaction.
+  const registration = await StateRegistrationModel.findOne({
+    where: { qrToken: extractStateQrToken(qrToken) },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!registration) return null;
+
+  await registration.reload({ include: registrationIncludes, transaction });
+  return registration;
+};
+
+const findStateRegistrationForVerification = async (
+  qrToken: string,
 ): Promise<StateRegistrationModel | null> =>
   StateRegistrationModel.findOne({
     where: { qrToken: extractStateQrToken(qrToken) },
     include: registrationIncludes,
-    transaction,
-    lock: transaction.LOCK.UPDATE,
   });
 
 const createStateRegistration = async (
@@ -255,6 +271,7 @@ export {
   findStateRegistrationsByMahasiswaUserId,
   findStateRegistrationsByStateId,
   findStateRegistrationForScan,
+  findStateRegistrationForVerification,
   findStateQrPayloadsByMahasiswaUserId,
   createStateRegistration,
   createStateRegistrationSelection,
