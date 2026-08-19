@@ -112,7 +112,7 @@ echo "Running migrations from ${candidate_image}."
 docker compose \
   --env-file "$CANDIDATE_ENV" \
   -f "$COMPOSE_FILE" \
-  run --rm --no-deps api node dist/scripts/migrate.js up
+  run --rm --no-deps api node dist/scripts/migrate.js up < /dev/null
 
 deployment_tmp="$(mktemp "${DEPLOY_DIR}/deployment.env.XXXXXX")"
 printf 'IMAGE=%s\n' "$candidate_image" > "$deployment_tmp"
