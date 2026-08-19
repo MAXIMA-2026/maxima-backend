@@ -15,6 +15,7 @@ import {
   listStateRegistrationsByState,
   postStateRegistrationSelection,
   scanStateRegistration,
+  verifyStateRegistrationScan,
 } from "./stateregistration.handler.js";
 
 const stateregistrationRouter = express.Router();
@@ -50,6 +51,9 @@ stateregistrationRouter.use(
   authorize("panitia"),
   authorizeDivisi(stateRegistrationManagers),
 );
+stateregistrationRouter.post("/scan/verify", verifyStateRegistrationScan);
+stateregistrationRouter.post("/scan/confirm", scanStateRegistration);
+// Keep the original endpoint available for existing scanner clients.
 stateregistrationRouter.post("/scan", scanStateRegistration);
 stateregistrationRouter.get("/", listStateRegistrations);
 stateregistrationRouter.get("/state/:id", listStateRegistrationsByState);
