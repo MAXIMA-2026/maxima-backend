@@ -9,8 +9,18 @@ export interface StateRegistration {
   id: string;
   stateId: number;
   stateName: string;
+  organisationId: number;
+  namaOrganisasi: string;
+  scheduledAt: string;
+  endsAt: string;
+  location: string;
+  logoUrl: string | null;
+  qrPayload?: string;
   mahasiswaUserId: string;
   mahasiswaName: string;
+  mahasiswaNim: string;
+  mahasiswaEmail: string;
+  mahasiswaProdi: string;
   absenAwal: string | null;
   absenAkhir: string | null;
   status: Status;
@@ -21,6 +31,7 @@ export interface StateRegistration {
 export interface CreateStateRegistrationInput {
   stateId: number;
   mahasiswaUserId: string;
+  qrToken?: string;
 }
 
 export interface UpdateStateRegistrationInput {

@@ -1,14 +1,18 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import {
-  createStateRegistration as createStateRegistrationRecord,
+  createStateRegistrationSelection,
   deleteStateRegistration as deleteStateRegistrationRecord,
   listStateRegistrations as listStateRegistrationRecords,
   updateStateRegistration as updateStateRegistrationRecord,
   findStateRegistrationById,
   findStateRegistrationsByMahasiswaUserId,
   findStateRegistrationsByStateId,
+  findStateRegistrationForScan,
+  findStateRegistrationForVerification,
+  findStateQrPayloadsByMahasiswaUserId,
 } from "./stateregistration.repo.js";
+import sequelize from "../../models/index.js";
 import { findStateById } from "../states/states.repo.js";
 import { computeStatus } from "../../utils/status.utils.js";
 import type { Status } from "./stateregistration.types.js";
@@ -23,6 +27,16 @@ const statusEnum = z.enum([
 
 const createStateRegistrationSchema = z.object({
   stateId: z.coerce.number().int().min(1, "State ID is required."),
+});
+
+const createStateRegistrationSelectionSchema = z.object({
+  stateIds: z
+    .array(z.coerce.number().int().min(1))
+    .min(1, "Choose at least one STATE session.")
+    .max(3, "You can register for a maximum of 3 STATE sessions.")
+    .refine((stateIds) => new Set(stateIds).size === stateIds.length, {
+      message: "STATE selections must be unique.",
+    }),
 });
 
 const updateStateRegistrationSchema = z.object({
@@ -64,7 +78,151 @@ const listMyStateRegistrations = async (
   const registrations = await findStateRegistrationsByMahasiswaUserId(
     req.user.id,
   );
-  res.status(200).json(registrations);
+  const qrPayloads = await findStateQrPayloadsByMahasiswaUserId(req.user.id);
+  res.status(200).json(
+    registrations.map((registration) => ({
+      ...registration,
+      qrPayload: qrPayloads.get(registration.id),
+    })),
+  );
+};
+
+const scanStateRegistrationSchema = z.object({
+  token: z.string().trim().min(1, "QR token is required."),
+  stateId: z.coerce.number().int().positive("Sesi STATE harus dipilih."),
+});
+
+const ensureRegistrationCanBeScanned = (
+  registration: NonNullable<
+    Awaited<ReturnType<typeof findStateRegistrationForVerification>>
+  >,
+  stateId: number,
+): "awal" | "akhir" => {
+  if (registration.stateId !== stateId) {
+    throw new Error(
+      "Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.",
+    );
+  }
+
+  const now = new Date();
+  const startsAt = registration.state.scheduledAt.getTime() - 30 * 60 * 1000;
+  const expiresAt = registration.state.endsAt.getTime() + 15 * 60 * 1000;
+  if (now.getTime() < startsAt || now.getTime() > expiresAt) {
+    throw new Error("QR STATE belum aktif atau sudah melewati masa berlaku.");
+  }
+
+  if (registration.absenAkhir) {
+    throw new Error("Mahasiswa ini sudah absen akhir.");
+  }
+
+  return registration.absenAwal ? "akhir" : "awal";
+};
+
+const stateScanResponse = (
+  registration: NonNullable<
+    Awaited<ReturnType<typeof findStateRegistrationForVerification>>
+  >,
+  attendance: "awal" | "akhir",
+  status: string,
+  action: string,
+) => ({
+  action,
+  attendance,
+  status,
+  mahasiswa: {
+    name: registration.mahasiswaUser.name,
+    nim: registration.mahasiswaUser.nim,
+    email: registration.mahasiswaUser.email,
+  },
+  state: {
+    id: registration.stateId,
+    name: registration.state.stateName,
+    organisation: registration.state.organisasi.namaOrganisasi,
+    location: registration.state.location,
+  },
+  absenAwal: registration.absenAwal,
+  absenAkhir: registration.absenAkhir,
+});
+
+const verifyStateRegistrationScan = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { token, stateId } = scanStateRegistrationSchema.parse(req.body);
+    const registration = await findStateRegistrationForVerification(token);
+    if (!registration) throw new Error("QR STATE tidak valid.");
+
+    const attendance = ensureRegistrationCanBeScanned(registration, stateId);
+    res
+      .status(200)
+      .json(
+        stateScanResponse(
+          registration,
+          attendance,
+          registration.status,
+          "QR STATE berhasil diverifikasi.",
+        ),
+      );
+  } catch (error) {
+    const message =
+      error instanceof z.ZodError
+        ? getValidationMessage(error)
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
+const scanStateRegistration = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { token, stateId } = scanStateRegistrationSchema.parse(req.body);
+    const result = await sequelize.transaction(async (transaction) => {
+      const registration = await findStateRegistrationForScan(
+        token,
+        transaction,
+      );
+      if (!registration) throw new Error("QR STATE tidak valid.");
+      const scanType = ensureRegistrationCanBeScanned(registration, stateId);
+      const now = new Date();
+      await registration.update(
+        scanType === "awal" ? { absenAwal: now } : { absenAkhir: now },
+        { transaction },
+      );
+      const status = computeStatus(
+        registration.absenAwal,
+        registration.absenAkhir,
+        registration.state.scheduledAt,
+      );
+      await registration.update({ status }, { transaction });
+      return { registration, scanType, status };
+    });
+
+    res
+      .status(200)
+      .json(
+        stateScanResponse(
+          result.registration,
+          result.scanType,
+          result.status,
+          result.scanType === "awal"
+            ? "Absen awal berhasil dicatat."
+            : "Absen akhir berhasil dicatat.",
+        ),
+      );
+  } catch (error) {
+    const message =
+      error instanceof z.ZodError
+        ? getValidationMessage(error)
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
+    res.status(400).json({ message });
+  }
 };
 
 const listStateRegistrationsByState = async (
@@ -121,35 +279,37 @@ const postStateRegistration = async (
       throw new Error(getValidationMessage(validationResult.error));
     }
 
-    const input = validationResult.data;
-
-    const state = await findStateById(input.stateId);
-    if (!state) {
-      throw new Error("State not found.");
-    }
-
-    const mahasiswaUserId = req.user.id;
-    const stateRegistrations = await findStateRegistrationsByStateId(
-      input.stateId,
+    const registrations = await createStateRegistrationSelection(
+      [validationResult.data.stateId],
+      req.user.id,
     );
-
-    if (stateRegistrations.length >= state.quota) {
-      throw new Error("State quota is full.");
-    }
-
-    const alreadyRegistered = stateRegistrations.find(
-      (registration) => registration.mahasiswaUserId === mahasiswaUserId,
+    const registration = registrations.find(
+      (item) => item.stateId === validationResult.data.stateId,
     );
-
-    if (alreadyRegistered) {
-      throw new Error("Mahasiswa is already registered for this state.");
-    }
-
-    const registration = await createStateRegistrationRecord({
-      stateId: input.stateId,
-      mahasiswaUserId,
-    });
     res.status(201).json(registration);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
+const postStateRegistrationSelection = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const validationResult = createStateRegistrationSelectionSchema.safeParse(
+      req.body,
+    );
+    if (!validationResult.success) {
+      throw new Error(getValidationMessage(validationResult.error));
+    }
+
+    const registrations = await createStateRegistrationSelection(
+      validationResult.data.stateIds,
+      req.user.id,
+    );
+    res.status(201).json(registrations);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error.";
     res.status(400).json({ message });
@@ -296,4 +456,7 @@ export {
   listStateRegistrations,
   listStateRegistrationsByState,
   postStateRegistration,
+  postStateRegistrationSelection,
+  verifyStateRegistrationScan,
+  scanStateRegistration,
 };

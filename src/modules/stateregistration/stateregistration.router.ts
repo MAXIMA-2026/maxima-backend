@@ -13,6 +13,9 @@ import {
   deleteStateRegistration,
   listMyStateRegistrations,
   listStateRegistrationsByState,
+  postStateRegistrationSelection,
+  scanStateRegistration,
+  verifyStateRegistrationScan,
 } from "./stateregistration.handler.js";
 
 const stateregistrationRouter = express.Router();
@@ -31,6 +34,12 @@ stateregistrationRouter.get(
   listMyStateRegistrations,
 );
 stateregistrationRouter.post(
+  "/selection",
+  authenticate,
+  authorize("mahasiswa"),
+  postStateRegistrationSelection,
+);
+stateregistrationRouter.post(
   "/",
   authenticate,
   authorize("mahasiswa"),
@@ -42,6 +51,10 @@ stateregistrationRouter.use(
   authorize("panitia"),
   authorizeDivisi(stateRegistrationManagers),
 );
+stateregistrationRouter.post("/scan/verify", verifyStateRegistrationScan);
+stateregistrationRouter.post("/scan/confirm", scanStateRegistration);
+// Keep the original endpoint available for existing scanner clients.
+stateregistrationRouter.post("/scan", scanStateRegistration);
 stateregistrationRouter.get("/", listStateRegistrations);
 stateregistrationRouter.get("/state/:id", listStateRegistrationsByState);
 stateregistrationRouter.get("/:id", getStateRegistration);

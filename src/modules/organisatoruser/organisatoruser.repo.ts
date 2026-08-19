@@ -40,6 +40,15 @@ const findOrganisatorUserById = async (
   return organisatorUser ? toOrganisatorUser(organisatorUser) : null;
 };
 
+const findOrganisatorOrganisationIdById = async (
+  id: string,
+): Promise<number | null> => {
+  const organisator = await OrganisatorUserModel.findByPk(id, {
+    attributes: ["organisasiId"],
+  });
+  return organisator?.organisasiId ?? null;
+};
+
 const findOrganisatorUserByNim = async (
   nim: string,
 ): Promise<OrganisatorUser | null> => {
@@ -113,6 +122,7 @@ export {
   deleteOrganisatorUser,
   findOrganisatorUserByEmail,
   findOrganisatorUserById,
+  findOrganisatorOrganisationIdById,
   findOrganisatorUserByNim,
   listOrganisatorUsers,
   updateOrganisatorUser,

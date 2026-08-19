@@ -1,11 +1,15 @@
 export interface State {
   id: number;
+  organisationId: number;
   namaOrganisasi: string;
   stateName: string;
-  logo: string | null;
+  logoUrl: string | null;
+  imageUrl: string | null;
   description: string | null;
-  quota: number;
+  quota: number | null;
+  registrationCount: number;
   scheduledAt: string;
+  endsAt: string;
   location: string;
   createdAt: string;
   updatedAt: string;
@@ -14,19 +18,23 @@ export interface State {
 export interface CreateStateInput {
   organisationId: number;
   stateName: string;
-  logo?: string | null;
+  logoUrl?: string | null;
+  imageUrl?: string | null;
   description?: string | null;
-  quota: number;
+  quota: number | null;
   scheduledAt: string;
+  endsAt: string;
   location: string;
 }
 
 export interface UpdateStateInput {
   organisationId?: number;
   stateName?: string;
-  logo?: string | null;
+  logoUrl?: string | null;
+  imageUrl?: string | null;
   description?: string | null;
-  quota?: number;
+  quota?: number | null;
   scheduledAt?: string;
+  endsAt?: string;
   location?: string;
 }

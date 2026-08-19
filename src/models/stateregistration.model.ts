@@ -50,6 +50,11 @@ class StateRegistrationModel extends Model<
   @BelongsTo(() => MahasiswaUserModel)
   declare mahasiswaUser: NonAttribute<MahasiswaUserModel>;
 
+  @AllowNull(false)
+  @Default(DataType.UUIDV4)
+  @Column(DataType.UUID)
+  declare qrToken: CreationOptional<string>;
+
   @AllowNull(true)
   @Column(DataType.DATE)
   declare absenAwal: Date | null;
