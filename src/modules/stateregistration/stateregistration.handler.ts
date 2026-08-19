@@ -99,7 +99,9 @@ const ensureRegistrationCanBeScanned = (
   stateId: number,
 ): "awal" | "akhir" => {
   if (registration.stateId !== stateId) {
-    throw new Error("Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.");
+    throw new Error(
+      "Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.",
+    );
   }
 
   const now = new Date();
@@ -152,14 +154,16 @@ const verifyStateRegistrationScan = async (
     if (!registration) throw new Error("QR STATE tidak valid.");
 
     const attendance = ensureRegistrationCanBeScanned(registration, stateId);
-    res.status(200).json(
-      stateScanResponse(
-        registration,
-        attendance,
-        registration.status,
-        "QR STATE berhasil diverifikasi.",
-      ),
-    );
+    res
+      .status(200)
+      .json(
+        stateScanResponse(
+          registration,
+          attendance,
+          registration.status,
+          "QR STATE berhasil diverifikasi.",
+        ),
+      );
   } catch (error) {
     const message =
       error instanceof z.ZodError
@@ -198,16 +202,18 @@ const scanStateRegistration = async (
       return { registration, scanType, status };
     });
 
-    res.status(200).json(
-      stateScanResponse(
-        result.registration,
-        result.scanType,
-        result.status,
-        result.scanType === "awal"
-          ? "Absen awal berhasil dicatat."
-          : "Absen akhir berhasil dicatat.",
-      ),
-    );
+    res
+      .status(200)
+      .json(
+        stateScanResponse(
+          result.registration,
+          result.scanType,
+          result.status,
+          result.scanType === "awal"
+            ? "Absen awal berhasil dicatat."
+            : "Absen akhir berhasil dicatat.",
+        ),
+      );
   } catch (error) {
     const message =
       error instanceof z.ZodError
