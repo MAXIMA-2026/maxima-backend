@@ -37,8 +37,47 @@ import sequelize from "../../models/index.js";
 import { enqueueMail } from "../../mail/mailer.queue.js";
 import { MailType } from "../../mail/mailer.types.js";
 
-const REFRESH_TOKEN_COOKIE = "refreshToken";
 const REFRESH_TOKEN_COOKIE_PATH = "/api/auth";
+const AUTH_PORTAL_HEADER = "x-auth-portal";
+
+type AuthPortal = "admin" | "main";
+
+const refreshTokenCookieNames: Record<AuthPortal, string> = {
+  admin: "adminRefreshToken",
+  main: "mainRefreshToken",
+};
+
+const getPortalForRole = (role: TokenPayload["role"]): AuthPortal =>
+  role === "panitia" || role === "organisator" ? "admin" : "main";
+
+const getRequestedPortal = (req: Request): AuthPortal | null => {
+  const portal = req.get(AUTH_PORTAL_HEADER);
+  if (portal === "admin" || portal === "main") return portal;
+
+  return null;
+};
+
+const getRefreshTokenFromRequest = (
+  req: Request,
+): { cookieName: string; token: string } | null => {
+  const portal = getRequestedPortal(req);
+  if (portal) {
+    const cookieName = refreshTokenCookieNames[portal];
+    const token = req.cookies?.[cookieName];
+    return token ? { cookieName, token } : null;
+  }
+
+  // This fallback keeps a session usable for one portal during a rolling
+  // deployment. Once both portal cookies are present, the client must state
+  // which session it is operating on so it cannot affect the other one.
+  const cookies = Object.values(refreshTokenCookieNames)
+    .map((cookieName) => ({ cookieName, token: req.cookies?.[cookieName] }))
+    .filter((cookie): cookie is { cookieName: string; token: string } =>
+      Boolean(cookie.token),
+    );
+
+  return cookies.length === 1 ? cookies[0] : null;
+};
 
 const trimmedRequiredString = (message: string) =>
   z.preprocess(
@@ -162,7 +201,7 @@ const login = async (req: Request, res: Response): Promise<void> => {
       await issueTokenPair(payload);
 
     res.cookie(
-      REFRESH_TOKEN_COOKIE,
+      refreshTokenCookieNames[getPortalForRole(role)],
       refreshToken,
       buildRefreshCookieOptions(expiresAt),
     );
@@ -236,7 +275,7 @@ const googleAuth = async (req: Request, res: Response): Promise<void> => {
       await issueTokenPair(payload);
 
     res.cookie(
-      REFRESH_TOKEN_COOKIE,
+      refreshTokenCookieNames.main,
       refreshToken,
       buildRefreshCookieOptions(expiresAt),
     );
@@ -336,11 +375,13 @@ const updateMyWhatsapp = async (req: Request, res: Response): Promise<void> => {
 
 const refresh = async (req: Request, res: Response): Promise<void> => {
   try {
-    const token = req.cookies?.[REFRESH_TOKEN_COOKIE];
-    if (!token) {
+    const refreshCookie = getRefreshTokenFromRequest(req);
+    if (!refreshCookie) {
       res.status(401).json({ message: "Refresh token is required." });
       return;
     }
+
+    const { cookieName, token } = refreshCookie;
 
     let payload: TokenPayload;
     try {
@@ -367,11 +408,7 @@ const refresh = async (req: Request, res: Response): Promise<void> => {
     const { accessToken, refreshToken, expiresAt } =
       await issueTokenPair(newPayload);
 
-    res.cookie(
-      REFRESH_TOKEN_COOKIE,
-      refreshToken,
-      buildRefreshCookieOptions(expiresAt),
-    );
+    res.cookie(cookieName, refreshToken, buildRefreshCookieOptions(expiresAt));
 
     const response: RefreshResponse = { accessToken };
     res.status(200).json(response);
@@ -382,16 +419,16 @@ const refresh = async (req: Request, res: Response): Promise<void> => {
 };
 
 const logout = async (req: Request, res: Response): Promise<void> => {
-  const token = req.cookies?.[REFRESH_TOKEN_COOKIE];
-  if (token) {
+  const refreshCookie = getRefreshTokenFromRequest(req);
+  if (refreshCookie) {
+    const { cookieName, token } = refreshCookie;
     const tokenHash = hashRefreshToken(token);
     const record = await findRefreshTokenByHash(tokenHash);
     if (record) {
       await revokeRefreshTokenById(record.id);
     }
+    res.clearCookie(cookieName, buildRefreshCookieClearOptions());
   }
-
-  res.clearCookie(REFRESH_TOKEN_COOKIE, buildRefreshCookieClearOptions());
   res.status(200).json({ message: "Logged out successfully." });
 };
 

@@ -9,6 +9,7 @@ import {
   findStateRegistrationsByMahasiswaUserId,
   findStateRegistrationsByStateId,
   findStateRegistrationForScan,
+  findStateRegistrationForVerification,
   findStateQrPayloadsByMahasiswaUserId,
 } from "./stateregistration.repo.js";
 import sequelize from "../../models/index.js";
@@ -91,6 +92,89 @@ const scanStateRegistrationSchema = z.object({
   stateId: z.coerce.number().int().positive("Sesi STATE harus dipilih."),
 });
 
+const ensureRegistrationCanBeScanned = (
+  registration: NonNullable<
+    Awaited<ReturnType<typeof findStateRegistrationForVerification>>
+  >,
+  stateId: number,
+): "awal" | "akhir" => {
+  if (registration.stateId !== stateId) {
+    throw new Error(
+      "Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.",
+    );
+  }
+
+  const now = new Date();
+  const startsAt = registration.state.scheduledAt.getTime() - 30 * 60 * 1000;
+  const expiresAt = registration.state.endsAt.getTime() + 15 * 60 * 1000;
+  if (now.getTime() < startsAt || now.getTime() > expiresAt) {
+    throw new Error("QR STATE belum aktif atau sudah melewati masa berlaku.");
+  }
+
+  if (registration.absenAkhir) {
+    throw new Error("Mahasiswa ini sudah absen akhir.");
+  }
+
+  return registration.absenAwal ? "akhir" : "awal";
+};
+
+const stateScanResponse = (
+  registration: NonNullable<
+    Awaited<ReturnType<typeof findStateRegistrationForVerification>>
+  >,
+  attendance: "awal" | "akhir",
+  status: string,
+  action: string,
+) => ({
+  action,
+  attendance,
+  status,
+  mahasiswa: {
+    name: registration.mahasiswaUser.name,
+    nim: registration.mahasiswaUser.nim,
+    email: registration.mahasiswaUser.email,
+  },
+  state: {
+    id: registration.stateId,
+    name: registration.state.stateName,
+    organisation: registration.state.organisasi.namaOrganisasi,
+    location: registration.state.location,
+  },
+  absenAwal: registration.absenAwal,
+  absenAkhir: registration.absenAkhir,
+});
+
+const verifyStateRegistrationScan = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { token, stateId } = scanStateRegistrationSchema.parse(req.body);
+    const registration = await findStateRegistrationForVerification(token);
+    if (!registration) throw new Error("QR STATE tidak valid.");
+
+    const attendance = ensureRegistrationCanBeScanned(registration, stateId);
+    res
+      .status(200)
+      .json(
+        stateScanResponse(
+          registration,
+          attendance,
+          registration.status,
+          "QR STATE berhasil diverifikasi.",
+        ),
+      );
+  } catch (error) {
+    const message =
+      error instanceof z.ZodError
+        ? getValidationMessage(error)
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
 const scanStateRegistration = async (
   req: Request,
   res: Response,
@@ -103,27 +187,8 @@ const scanStateRegistration = async (
         transaction,
       );
       if (!registration) throw new Error("QR STATE tidak valid.");
-      if (registration.stateId !== stateId) {
-        throw new Error(
-          "Mahasiswa ini tidak terdaftar pada sesi STATE yang dipilih.",
-        );
-      }
-
+      const scanType = ensureRegistrationCanBeScanned(registration, stateId);
       const now = new Date();
-      const startsAt =
-        registration.state.scheduledAt.getTime() - 30 * 60 * 1000;
-      const expiresAt = registration.state.endsAt.getTime() + 15 * 60 * 1000;
-      if (now.getTime() < startsAt || now.getTime() > expiresAt) {
-        throw new Error(
-          "QR STATE belum aktif atau sudah melewati masa berlaku.",
-        );
-      }
-
-      if (registration.absenAkhir) {
-        throw new Error("Mahasiswa ini sudah absen akhir.");
-      }
-
-      const scanType = registration.absenAwal ? "akhir" : "awal";
       await registration.update(
         scanType === "awal" ? { absenAwal: now } : { absenAkhir: now },
         { transaction },
@@ -137,27 +202,18 @@ const scanStateRegistration = async (
       return { registration, scanType, status };
     });
 
-    res.status(200).json({
-      action:
-        result.scanType === "awal"
-          ? "Absen awal berhasil dicatat."
-          : "Absen akhir berhasil dicatat.",
-      attendance: result.scanType,
-      status: result.status,
-      mahasiswa: {
-        name: result.registration.mahasiswaUser.name,
-        nim: result.registration.mahasiswaUser.nim,
-        email: result.registration.mahasiswaUser.email,
-      },
-      state: {
-        id: result.registration.stateId,
-        name: result.registration.state.stateName,
-        organisation: result.registration.state.organisasi.namaOrganisasi,
-        location: result.registration.state.location,
-      },
-      absenAwal: result.registration.absenAwal,
-      absenAkhir: result.registration.absenAkhir,
-    });
+    res
+      .status(200)
+      .json(
+        stateScanResponse(
+          result.registration,
+          result.scanType,
+          result.status,
+          result.scanType === "awal"
+            ? "Absen awal berhasil dicatat."
+            : "Absen akhir berhasil dicatat.",
+        ),
+      );
   } catch (error) {
     const message =
       error instanceof z.ZodError
@@ -401,5 +457,6 @@ export {
   listStateRegistrationsByState,
   postStateRegistration,
   postStateRegistrationSelection,
+  verifyStateRegistrationScan,
   scanStateRegistration,
 };

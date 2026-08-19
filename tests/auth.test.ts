@@ -61,7 +61,12 @@ const loginAs = (
 const getCookie = (res: request.Response): string => {
   const raw = res.headers["set-cookie"];
   const cookies = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  return cookies.find((c) => c.startsWith("refreshToken=")) ?? "";
+  return (
+    cookies.find(
+      (c) =>
+        c.startsWith("mainRefreshToken=") || c.startsWith("adminRefreshToken="),
+    ) ?? ""
+  );
 };
 
 describe("Auth API", () => {
@@ -389,7 +394,7 @@ describe("Auth API", () => {
       expect(revoked).toBeDefined();
     });
 
-    it("sets a new refreshToken cookie after refresh", async () => {
+    it("sets a new portal refresh cookie after refresh", async () => {
       const loginRes = await loginAs(
         verifiedPanitia.email,
         "Password123!",
@@ -403,6 +408,38 @@ describe("Auth API", () => {
       const newCookie = getCookie(refreshRes);
       expect(newCookie).toBeTruthy();
       expect(newCookie).not.toBe(getCookie(loginRes));
+    });
+
+    it("refreshes each portal session without replacing the other portal cookie", async () => {
+      const adminLogin = await loginAs(
+        verifiedPanitia.email,
+        "Password123!",
+        "1x00000000000000000000AA",
+      );
+      const mainLogin = await loginAs(
+        mahasiswaUser.email,
+        "Password123!",
+        "1x00000000000000000000AA",
+      );
+      const adminCookie = getCookie(adminLogin);
+      const mainCookie = getCookie(mainLogin);
+
+      const adminRefresh = await request(app)
+        .post("/api/auth/refresh")
+        .set("X-Auth-Portal", "admin")
+        .set("Cookie", [adminCookie, mainCookie]);
+
+      expect(adminRefresh.status).toBe(200);
+      const rotatedAdminCookie = getCookie(adminRefresh);
+      expect(rotatedAdminCookie).toMatch(/^adminRefreshToken=/);
+
+      const mainRefresh = await request(app)
+        .post("/api/auth/refresh")
+        .set("X-Auth-Portal", "main")
+        .set("Cookie", [rotatedAdminCookie, mainCookie]);
+
+      expect(mainRefresh.status).toBe(200);
+      expect(getCookie(mainRefresh)).toMatch(/^mainRefreshToken=/);
     });
 
     it("rejects a replayed (already rotated) refresh token", async () => {
@@ -465,7 +502,7 @@ describe("Auth API", () => {
       expect(row?.revokedAt).not.toBeNull();
 
       const clearedCookie = getCookie(logoutRes);
-      expect(clearedCookie).toMatch(/refreshToken=;|refreshToken=$/);
+      expect(clearedCookie).toMatch(/adminRefreshToken=;|adminRefreshToken=$/);
     });
 
     it("is idempotent — returns 200 with no cookie", async () => {
