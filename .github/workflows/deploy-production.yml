@@ -16,6 +16,7 @@ on:
       - ".dockerignore"
       - "docker-compose.production.yml"
       - "deploy-production.sh"
+      - "deploy-replica.sh"
       - ".github/workflows/deploy-production.yml"
   workflow_dispatch:
 
@@ -151,7 +152,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   deploy:
-    name: Deploy to M1
+    name: Deploy to M1 and M2
     needs: build-and-publish
     runs-on: ubuntu-latest
     environment: production
@@ -188,11 +189,27 @@ jobs:
             "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "bash -s -- '${IMAGE_NAME}:sha-${GITHUB_SHA}'" < deploy-production.sh
 
+      - name: Deploy immutable image to M2
+        env:
+          DEPLOY_M2_HOST: ${{ secrets.DEPLOY_M2_HOST }}
+          DEPLOY_M2_PORT: ${{ secrets.DEPLOY_M2_PORT }}
+          DEPLOY_M2_USER: ${{ secrets.DEPLOY_M2_USER }}
+        run: |
+          ssh \
+            -i "$HOME/.ssh/deploy_key" \
+            -p "${DEPLOY_M2_PORT:-22}" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${DEPLOY_M2_USER}@${DEPLOY_M2_HOST}" \
+            "bash -s -- '${IMAGE_NAME}:sha-${GITHUB_SHA}'" < deploy-replica.sh
+
       - name: Write deployment summary
         run: |
           {
             echo "### Production deployment"
             echo
             echo "- Image: \`${IMAGE_NAME}:sha-${GITHUB_SHA}\`"
-            echo "- Target: M1 production VPS"
+            echo "- Targets: M1 production VPS, then M2 production replica"
           } >> "$GITHUB_STEP_SUMMARY"
