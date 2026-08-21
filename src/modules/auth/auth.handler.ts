@@ -477,13 +477,11 @@ const requestPasswordReset = async (
   const parsed = passwordResetRequestSchema.safeParse(req.body);
   const portal = getRequestedPortal(req);
   if (!parsed.success || !portal) {
-    res
-      .status(400)
-      .json({
-        message: parsed.success
-          ? "Auth portal is required."
-          : (parsed.error.issues[0]?.message ?? "Invalid request body."),
-      });
+    res.status(400).json({
+      message: parsed.success
+        ? "Auth portal is required."
+        : (parsed.error.issues[0]?.message ?? "Invalid request body."),
+    });
     return;
   }
   try {
@@ -517,12 +515,10 @@ const requestPasswordReset = async (
   } catch (error) {
     console.error("Unable to enqueue password reset email.", error);
   }
-  res
-    .status(202)
-    .json({
-      message:
-        "If an eligible account exists, a password reset link has been sent.",
-    });
+  res.status(202).json({
+    message:
+      "If an eligible account exists, a password reset link has been sent.",
+  });
 };
 
 const confirmPasswordReset = async (
@@ -532,13 +528,11 @@ const confirmPasswordReset = async (
   const parsed = passwordResetConfirmSchema.safeParse(req.body);
   const portal = getRequestedPortal(req);
   if (!parsed.success || !portal) {
-    res
-      .status(400)
-      .json({
-        message: parsed.success
-          ? "Auth portal is required."
-          : (parsed.error.issues[0]?.message ?? "Invalid request body."),
-      });
+    res.status(400).json({
+      message: parsed.success
+        ? "Auth portal is required."
+        : (parsed.error.issues[0]?.message ?? "Invalid request body."),
+    });
     return;
   }
   const token = await findActivePasswordResetToken(
@@ -560,12 +554,10 @@ const confirmPasswordReset = async (
     await consumePasswordResetToken(token.id, transaction);
     await revokeRefreshTokensForUser(token.userId, token.userType, transaction);
   });
-  res
-    .status(200)
-    .json({
-      message:
-        "Password reset successful. Please sign in with your new password.",
-    });
+  res.status(200).json({
+    message:
+      "Password reset successful. Please sign in with your new password.",
+  });
 };
 
 export {
