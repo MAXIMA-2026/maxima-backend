@@ -10,6 +10,7 @@ import TicketQrToken from "./ticketqrtoken.model.js";
 import TicketOrderModel from "./ticketorder.model.js";
 import PanitiaUserModel from "./panitiauser.model.js";
 import RefreshTokenModel from "./refreshtoken.model.js";
+import PasswordResetTokenModel from "./passwordresettoken.model.js";
 import MailJobModel from "./mailjob.model.js";
 import MailJobEventModel from "./mailjobevent.model.js";
 import FeatureFlagModel from "./featureflag.model.js";
@@ -45,6 +46,7 @@ const sequelize = new Sequelize({
     TicketOrderModel,
     PanitiaUserModel,
     RefreshTokenModel,
+    PasswordResetTokenModel,
     MailJobModel,
     MailJobEventModel,
     FeatureFlagModel,
@@ -87,6 +89,7 @@ export {
   TicketOrderModel,
   PanitiaUserModel,
   RefreshTokenModel,
+  PasswordResetTokenModel,
   MailJobModel,
   MailJobEventModel,
   FeatureFlagModel,
