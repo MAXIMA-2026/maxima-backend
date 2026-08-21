@@ -72,9 +72,15 @@ const hashPasswordResetToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 
 const buildPasswordResetUrl = (portal: AuthPortal, token: string): string => {
-  const origin = portal === "main" ? process.env.FRONTEND_URL : process.env.ADMIN_FRONTEND_URL;
+  const origin =
+    portal === "main"
+      ? process.env.FRONTEND_URL
+      : process.env.ADMIN_FRONTEND_URL;
   if (!origin) throw new Error("Password reset portal URL is not configured.");
-  return new URL(`/reset-password?token=${encodeURIComponent(token)}`, origin).toString();
+  return new URL(
+    `/reset-password?token=${encodeURIComponent(token)}`,
+    origin,
+  ).toString();
 };
 
 const getRefreshTokenFromRequest = (
@@ -127,7 +133,11 @@ const whatsappSchema = z.object({
 });
 
 const passwordResetRequestSchema = z.object({
-  email: z.preprocess((value) => typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""), z.email("Email must be a valid email address.")),
+  email: z.preprocess(
+    (value) =>
+      typeof value === "string" ? value.trim().toLowerCase() : (value ?? ""),
+    z.email("Email must be a valid email address."),
+  ),
 });
 const passwordResetConfirmSchema = z.object({
   token: z.string().min(32, "Invalid password reset token."),
@@ -460,48 +470,111 @@ const logout = async (req: Request, res: Response): Promise<void> => {
   res.status(200).json({ message: "Logged out successfully." });
 };
 
-const requestPasswordReset = async (req: Request, res: Response): Promise<void> => {
+const requestPasswordReset = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
   const parsed = passwordResetRequestSchema.safeParse(req.body);
   const portal = getRequestedPortal(req);
   if (!parsed.success || !portal) {
-    res.status(400).json({ message: parsed.success ? "Auth portal is required." : (parsed.error.issues[0]?.message ?? "Invalid request body.") });
+    res
+      .status(400)
+      .json({
+        message: parsed.success
+          ? "Auth portal is required."
+          : (parsed.error.issues[0]?.message ?? "Invalid request body."),
+      });
     return;
   }
   try {
     const users = await findUsersByEmail(parsed.data.email);
-    const eligible = users.filter(({ role }) => getPasswordRolesForPortal(portal).includes(role));
+    const eligible = users.filter(({ role }) =>
+      getPasswordRolesForPortal(portal).includes(role),
+    );
     for (const { role, user } of eligible) {
       const token = randomBytes(32).toString("base64url");
       await sequelize.transaction(async (transaction) => {
         await invalidatePasswordResetTokens(user.id, role, transaction);
-        await createPasswordResetToken(user.id, role, hashPasswordResetToken(token), new Date(Date.now() + 60 * 60 * 1000), transaction);
-        await enqueueMail({ type: MailType.FORGOT_PASSWORD, payload: { email: user.email, resetUrl: buildPasswordResetUrl(portal, token) } }, transaction);
+        await createPasswordResetToken(
+          user.id,
+          role,
+          hashPasswordResetToken(token),
+          new Date(Date.now() + 60 * 60 * 1000),
+          transaction,
+        );
+        await enqueueMail(
+          {
+            type: MailType.FORGOT_PASSWORD,
+            payload: {
+              email: user.email,
+              resetUrl: buildPasswordResetUrl(portal, token),
+            },
+          },
+          transaction,
+        );
       });
     }
   } catch (error) {
     console.error("Unable to enqueue password reset email.", error);
   }
-  res.status(202).json({ message: "If an eligible account exists, a password reset link has been sent." });
+  res
+    .status(202)
+    .json({
+      message:
+        "If an eligible account exists, a password reset link has been sent.",
+    });
 };
 
-const confirmPasswordReset = async (req: Request, res: Response): Promise<void> => {
+const confirmPasswordReset = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
   const parsed = passwordResetConfirmSchema.safeParse(req.body);
   const portal = getRequestedPortal(req);
   if (!parsed.success || !portal) {
-    res.status(400).json({ message: parsed.success ? "Auth portal is required." : (parsed.error.issues[0]?.message ?? "Invalid request body.") });
+    res
+      .status(400)
+      .json({
+        message: parsed.success
+          ? "Auth portal is required."
+          : (parsed.error.issues[0]?.message ?? "Invalid request body."),
+      });
     return;
   }
-  const token = await findActivePasswordResetToken(hashPasswordResetToken(parsed.data.token));
+  const token = await findActivePasswordResetToken(
+    hashPasswordResetToken(parsed.data.token),
+  );
   if (!token || !getPasswordRolesForPortal(portal).includes(token.userType)) {
-    res.status(400).json({ message: "This password reset link is invalid or expired." });
+    res
+      .status(400)
+      .json({ message: "This password reset link is invalid or expired." });
     return;
   }
   await sequelize.transaction(async (transaction) => {
-    await updatePasswordByRole(token.userType, token.userId, parsed.data.password, transaction);
+    await updatePasswordByRole(
+      token.userType,
+      token.userId,
+      parsed.data.password,
+      transaction,
+    );
     await consumePasswordResetToken(token.id, transaction);
     await revokeRefreshTokensForUser(token.userId, token.userType, transaction);
   });
-  res.status(200).json({ message: "Password reset successful. Please sign in with your new password." });
+  res
+    .status(200)
+    .json({
+      message:
+        "Password reset successful. Please sign in with your new password.",
+    });
 };
 
-export { getMe, googleAuth, login, logout, refresh, updateMyWhatsapp, requestPasswordReset, confirmPasswordReset };
+export {
+  getMe,
+  googleAuth,
+  login,
+  logout,
+  refresh,
+  updateMyWhatsapp,
+  requestPasswordReset,
+  confirmPasswordReset,
+};
