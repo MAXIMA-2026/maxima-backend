@@ -23,8 +23,17 @@ import {
 const authRouter = express.Router();
 
 authRouter.post("/login", turnstileVerification, passwordLoginRateLimit, login);
-authRouter.post("/password-reset/request", turnstileVerification, passwordResetRateLimit, requestPasswordReset);
-authRouter.post("/password-reset/confirm", passwordResetRateLimit, confirmPasswordReset);
+authRouter.post(
+  "/password-reset/request",
+  turnstileVerification,
+  passwordResetRateLimit,
+  requestPasswordReset,
+);
+authRouter.post(
+  "/password-reset/confirm",
+  passwordResetRateLimit,
+  confirmPasswordReset,
+);
 authRouter.post(
   "/google",
   turnstileVerification,
