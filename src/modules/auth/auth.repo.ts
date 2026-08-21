@@ -1,8 +1,9 @@
-import { Op } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 import MahasiswaUserModel from "../../models/mahasiswauser.model.js";
 import OrganisatorUserModel from "../../models/organisatoruser.model.js";
 import PanitiaUserModel from "../../models/panitiauser.model.js";
 import RefreshTokenModel from "../../models/refreshtoken.model.js";
+import PasswordResetTokenModel from "../../models/passwordresettoken.model.js";
 import type { PasswordLoginRole, Role } from "./auth.types.js";
 import type { Division } from "../../constants/division.constants.js";
 
@@ -19,6 +20,7 @@ interface RoleLookupEntry {
   requiresVerification: boolean;
   findByEmail: (email: string) => Promise<AuthUserRecord | null>;
   findById: (id: string) => Promise<AuthUserRecord | null>;
+  updatePassword: (id: string, password: string, transaction: Transaction) => Promise<void>;
 }
 
 const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
@@ -48,6 +50,9 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
         division: user.divisi,
       };
     },
+    updatePassword: async (id, password, transaction) => {
+      await PanitiaUserModel.update({ password }, { where: { id }, transaction, individualHooks: true });
+    },
   },
   mahasiswa: {
     requiresVerification: false,
@@ -73,6 +78,9 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
         isVerified: null,
       };
     },
+    updatePassword: async (id, password, transaction) => {
+      await MahasiswaUserModel.update({ password }, { where: { id }, transaction, individualHooks: true });
+    },
   },
   organisator: {
     requiresVerification: true,
@@ -97,6 +105,9 @@ const roleLookup: Record<PasswordLoginRole, RoleLookupEntry> = {
         password: user.password,
         isVerified: user.isVerified,
       };
+    },
+    updatePassword: async (id, password, transaction) => {
+      await OrganisatorUserModel.update({ password }, { where: { id }, transaction, individualHooks: true });
     },
   },
 };
@@ -165,6 +176,28 @@ const revokeRefreshTokenById = async (id: string): Promise<void> => {
   await RefreshTokenModel.update({ revokedAt: new Date() }, { where: { id } });
 };
 
+const revokeRefreshTokensForUser = async (userId: string, userType: PasswordLoginRole, transaction: Transaction): Promise<void> => {
+  await RefreshTokenModel.update({ revokedAt: new Date() }, { where: { userId, userType, revokedAt: null }, transaction });
+};
+
+const invalidatePasswordResetTokens = async (userId: string, userType: PasswordLoginRole, transaction: Transaction): Promise<void> => {
+  await PasswordResetTokenModel.update({ usedAt: new Date() }, { where: { userId, userType, usedAt: null }, transaction });
+};
+
+const createPasswordResetToken = async (userId: string, userType: PasswordLoginRole, tokenHash: string, expiresAt: Date, transaction: Transaction): Promise<void> => {
+  await PasswordResetTokenModel.create({ userId, userType, tokenHash, expiresAt, usedAt: null }, { transaction });
+};
+
+const findActivePasswordResetToken = async (tokenHash: string): Promise<PasswordResetTokenModel | null> =>
+  PasswordResetTokenModel.findOne({ where: { tokenHash, usedAt: null, expiresAt: { [Op.gt]: new Date() } } });
+
+const consumePasswordResetToken = async (id: string, transaction: Transaction): Promise<void> => {
+  await PasswordResetTokenModel.update({ usedAt: new Date() }, { where: { id, usedAt: null }, transaction });
+};
+
+const updatePasswordByRole = (role: PasswordLoginRole, id: string, password: string, transaction: Transaction): Promise<void> =>
+  roleLookup[role].updatePassword(id, password, transaction);
+
 export {
   findUserByRoleAndEmail,
   findUserByRoleAndId,
@@ -174,5 +207,11 @@ export {
   findActiveRefreshTokenByHash,
   findRefreshTokenByHash,
   revokeRefreshTokenById,
+  revokeRefreshTokensForUser,
+  invalidatePasswordResetTokens,
+  createPasswordResetToken,
+  findActivePasswordResetToken,
+  consumePasswordResetToken,
+  updatePasswordByRole,
 };
 export type { AuthUserRecord };

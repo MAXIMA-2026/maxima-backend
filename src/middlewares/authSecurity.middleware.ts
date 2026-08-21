@@ -30,11 +30,13 @@ const createAuthRateLimit = (max: number) =>
 const passwordLoginRateLimit = createAuthRateLimit(30);
 const googleAuthRateLimit = createAuthRateLimit(30);
 const refreshRateLimit = createAuthRateLimit(60);
+const passwordResetRateLimit = createAuthRateLimit(10);
 
 export {
   createAuthRateLimit,
   googleAuthRateLimit,
   passwordLoginRateLimit,
   refreshRateLimit,
+  passwordResetRateLimit,
   requireTrustedOrigin,
 };
