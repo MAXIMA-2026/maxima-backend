@@ -5,6 +5,8 @@ import OrganisasiModel from "../../models/organisasi.model.js";
 import StateModel from "../../models/state.model.js";
 import StateRegistrationModel from "../../models/stateregistration.model.js";
 import sequelize from "../../models/index.js";
+import { enqueueMail } from "../../mail/mailer.queue.js";
+import { MailType } from "../../mail/mailer.types.js";
 import type {
   CreateStateRegistrationInput,
   StateRegistration,
@@ -222,6 +224,19 @@ const createStateRegistrationSelection = async (
       })),
       { transaction },
     );
+
+    for (const stateId of sortedStateIds) {
+      await enqueueMail(
+        {
+          type: MailType.STATE_REGISTRATION,
+          payload: {
+            mahasiswaUserId,
+            stateId,
+          },
+        },
+        transaction,
+      );
+    }
 
     const registrations = await StateRegistrationModel.findAll({
       where: { mahasiswaUserId },
