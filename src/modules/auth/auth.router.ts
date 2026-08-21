@@ -6,6 +6,7 @@ import {
   googleAuthRateLimit,
   passwordLoginRateLimit,
   refreshRateLimit,
+  passwordResetRateLimit,
   requireTrustedOrigin,
 } from "../../middlewares/authSecurity.middleware.js";
 import {
@@ -15,11 +16,24 @@ import {
   logout,
   refresh,
   updateMyWhatsapp,
+  requestPasswordReset,
+  confirmPasswordReset,
 } from "./auth.handler.js";
 
 const authRouter = express.Router();
 
 authRouter.post("/login", turnstileVerification, passwordLoginRateLimit, login);
+authRouter.post(
+  "/password-reset/request",
+  turnstileVerification,
+  passwordResetRateLimit,
+  requestPasswordReset,
+);
+authRouter.post(
+  "/password-reset/confirm",
+  passwordResetRateLimit,
+  confirmPasswordReset,
+);
 authRouter.post(
   "/google",
   turnstileVerification,
