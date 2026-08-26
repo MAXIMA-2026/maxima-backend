@@ -4,6 +4,7 @@ import authenticate from "../../../middlewares/authenticate.middleware.js";
 import authorize, {
   authorizeDivisi,
 } from "../../../middlewares/authorize.middleware.js";
+import requireFeatureFlag from "../../../middlewares/requireFeatureFlag.middleware.js";
 import {
   claimMyInternalTicket,
   deleteInternalTicket,
@@ -19,6 +20,7 @@ internalTicketRouter.post(
   "/claim",
   authenticate,
   authorize("mahasiswa"),
+  requireFeatureFlag("ticket_purchases"),
   claimMyInternalTicket,
 );
 
