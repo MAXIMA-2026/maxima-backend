@@ -21,7 +21,6 @@ export interface StateRegistration {
   mahasiswaNim: string;
   mahasiswaEmail: string;
   mahasiswaProdi: string;
-  stateChangeUsed: boolean;
   absenAwal: string | null;
   absenAkhir: string | null;
   status: Status;

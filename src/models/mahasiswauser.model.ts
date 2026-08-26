@@ -69,11 +69,6 @@ class MahasiswaUserModel extends Model<
   @Column(DataType.STRING)
   declare password: string;
 
-  @AllowNull(false)
-  @Default(false)
-  @Column(DataType.BOOLEAN)
-  declare stateChangeUsed: CreationOptional<boolean>;
-
   @CreatedAt
   @Column(DataType.DATE)
   declare createdAt: CreationOptional<Date>;
