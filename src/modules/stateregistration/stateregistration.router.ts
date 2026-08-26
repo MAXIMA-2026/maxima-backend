@@ -14,6 +14,7 @@ import {
   listMyStateRegistrations,
   listStateRegistrationsByState,
   postStateRegistrationSelection,
+  changeMyStateRegistration,
   scanStateRegistration,
   verifyStateRegistrationScan,
 } from "./stateregistration.handler.js";
@@ -38,6 +39,12 @@ stateregistrationRouter.post(
   authenticate,
   authorize("mahasiswa"),
   postStateRegistrationSelection,
+);
+stateregistrationRouter.post(
+  "/:id/change",
+  authenticate,
+  authorize("mahasiswa"),
+  changeMyStateRegistration,
 );
 stateregistrationRouter.post(
   "/",
