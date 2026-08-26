@@ -28,6 +28,7 @@ const toStateRegistration = (
   mahasiswaNim: model.mahasiswaUser.nim,
   mahasiswaEmail: model.mahasiswaUser.email,
   mahasiswaProdi: model.mahasiswaUser.prodi,
+  stateChangeUsed: model.mahasiswaUser.stateChangeUsed,
   absenAwal: model.absenAwal ? model.absenAwal.toISOString() : null,
   absenAkhir: model.absenAkhir ? model.absenAkhir.toISOString() : null,
   status: model.status as StateRegistration["status"],
@@ -238,6 +239,46 @@ const createStateRegistrationSelection = async (
   });
 };
 
+const changeStateRegistration = async (
+  id: string,
+  mahasiswaUserId: string,
+): Promise<StateRegistration[]> => {
+  return sequelize.transaction(async (transaction) => {
+    const mahasiswa = await MahasiswaUserModel.findByPk(mahasiswaUserId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!mahasiswa) throw new Error("Mahasiswa not found.");
+    if (mahasiswa.stateChangeUsed) {
+      throw new Error("You have already used your one STATE change.");
+    }
+
+    const registration = await StateRegistrationModel.findByPk(id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!registration || registration.mahasiswaUserId !== mahasiswaUserId) {
+      throw new Error("State registration not found.");
+    }
+
+    await registration.destroy({ transaction });
+    await mahasiswa.update({ stateChangeUsed: true }, { transaction });
+
+    const registrations = await StateRegistrationModel.findAll({
+      where: { mahasiswaUserId },
+      include: registrationIncludes,
+      transaction,
+    });
+    return registrations
+      .map(toStateRegistration)
+      .sort(
+        (first, second) =>
+          new Date(first.scheduledAt).getTime() -
+          new Date(second.scheduledAt).getTime(),
+      );
+  });
+};
+
 const updateStateRegistration = async (
   id: string,
   data: UpdateStateRegistrationInput,
@@ -275,6 +316,7 @@ export {
   findStateQrPayloadsByMahasiswaUserId,
   createStateRegistration,
   createStateRegistrationSelection,
+  changeStateRegistration,
   deleteStateRegistration,
   updateStateRegistration,
 };
