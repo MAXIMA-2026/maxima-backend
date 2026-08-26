@@ -260,7 +260,9 @@ describe("State Registration RBAC", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual([]);
-    expect(await StateRegistrationModel.findByPk(firstRegistration.id)).toBeNull();
+    expect(
+      await StateRegistrationModel.findByPk(firstRegistration.id),
+    ).toBeNull();
     await firstMahasiswa.reload();
     expect(firstMahasiswa.stateChangeUsed).toBe(true);
 
@@ -289,7 +291,9 @@ describe("State Registration RBAC", () => {
     expect(response.body.message).toBe("State registration not found.");
     await firstMahasiswa.reload();
     expect(firstMahasiswa.stateChangeUsed).toBe(false);
-    expect(await StateRegistrationModel.findByPk(secondRegistration.id)).not.toBeNull();
+    expect(
+      await StateRegistrationModel.findByPk(secondRegistration.id),
+    ).not.toBeNull();
   });
 
   it("prevents mahasiswa from reading or mutating another registration", async () => {
