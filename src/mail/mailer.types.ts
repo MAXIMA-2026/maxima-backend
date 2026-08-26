@@ -15,6 +15,8 @@ export enum MailType {
   ACCEPTANCE = "ACCEPTANCE",
   ANNOUNCEMENT = "ANNOUNCEMENT",
   REMINDER = "REMINDER",
+
+  STATE_REGISTRATION = "STATE_REGISTRATION",
   //TODO: Can be added later if wanted
 }
 
