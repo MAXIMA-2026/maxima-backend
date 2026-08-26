@@ -248,6 +248,52 @@ describe("State Registration RBAC", () => {
     expect(response.body).toHaveLength(1);
     expect(response.body[0].id).toBe(firstRegistration.id);
     expect(response.body[0].mahasiswaUserId).toBe(firstMahasiswa.id);
+    expect(response.body[0].stateChangeUsed).toBe(false);
+  });
+
+  it("allows a mahasiswa to change one of their STATE registrations exactly once", async () => {
+    const token = mahasiswaToken(firstMahasiswa);
+
+    const response = await request(app)
+      .post(`/api/stateregistrations/${firstRegistration.id}/change`)
+      .set(auth(token));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+    expect(
+      await StateRegistrationModel.findByPk(firstRegistration.id),
+    ).toBeNull();
+    await firstMahasiswa.reload();
+    expect(firstMahasiswa.stateChangeUsed).toBe(true);
+
+    const replacement = await request(app)
+      .post("/api/stateregistrations/selection")
+      .set(auth(token))
+      .send({ stateIds: [secondState.id] });
+    expect(replacement.status).toBe(201);
+    expect(replacement.body[0].stateChangeUsed).toBe(true);
+
+    const secondChange = await request(app)
+      .post(`/api/stateregistrations/${replacement.body[0].id}/change`)
+      .set(auth(token));
+    expect(secondChange.status).toBe(400);
+    expect(secondChange.body.message).toBe(
+      "You have already used your one STATE change.",
+    );
+  });
+
+  it("does not let a mahasiswa use their change on another student's registration", async () => {
+    const response = await request(app)
+      .post(`/api/stateregistrations/${secondRegistration.id}/change`)
+      .set(auth(mahasiswaToken(firstMahasiswa)));
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("State registration not found.");
+    await firstMahasiswa.reload();
+    expect(firstMahasiswa.stateChangeUsed).toBe(false);
+    expect(
+      await StateRegistrationModel.findByPk(secondRegistration.id),
+    ).not.toBeNull();
   });
 
   it("prevents mahasiswa from reading or mutating another registration", async () => {

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import {
   createStateRegistrationSelection,
+  changeStateRegistration as changeStateRegistrationRecord,
   deleteStateRegistration as deleteStateRegistrationRecord,
   listStateRegistrations as listStateRegistrationRecords,
   updateStateRegistration as updateStateRegistrationRecord,
@@ -316,6 +317,25 @@ const postStateRegistrationSelection = async (
   }
 };
 
+const changeMyStateRegistration = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    const registrations = await changeStateRegistrationRecord(id, req.user.id);
+    res.status(200).json(registrations);
+  } catch (error) {
+    const message =
+      error instanceof z.ZodError
+        ? getValidationMessage(error)
+        : error instanceof Error
+          ? error.message
+          : "Unknown error.";
+    res.status(400).json({ message });
+  }
+};
+
 const patchStateRegistration = async (
   req: Request,
   res: Response,
@@ -457,6 +477,7 @@ export {
   listStateRegistrationsByState,
   postStateRegistration,
   postStateRegistrationSelection,
+  changeMyStateRegistration,
   verifyStateRegistrationScan,
   scanStateRegistration,
 };
