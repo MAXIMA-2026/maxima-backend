@@ -82,6 +82,8 @@ describe("State RBAC", () => {
       logoUrl: null,
       imageUrl: null,
       description: null,
+      groupLink: null,
+      dresscode: null,
       quota: 100,
       scheduledAt: new Date("2026-08-20T08:00:00.000Z"),
       endsAt: new Date("2026-08-20T12:00:00.000Z"),
@@ -246,6 +248,32 @@ describe("State RBAC", () => {
     expect(response.status).toBe(201);
     expect(response.body.quota).toBeNull();
     expect(response.body.endsAt).toBe("2026-09-03T14:00:00.000Z");
+  });
+
+  it("stores nullable group links and dress codes", async () => {
+    const token = await createPanitiaToken(DIVISIONS.Helmsman);
+    const response = await request(app)
+      .patch(`/api/states/${state.id}`)
+      .set(auth(token))
+      .send({
+        groupLink: "https://chat.whatsapp.com/example",
+        dresscode: "White top and black trousers",
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.groupLink).toBe("https://chat.whatsapp.com/example");
+    expect(response.body.dresscode).toBe("White top and black trousers");
+  });
+
+  it("accepts Discord group links", async () => {
+    const token = await createPanitiaToken(DIVISIONS.Helmsman);
+    const response = await request(app)
+      .patch(`/api/states/${state.id}`)
+      .set(auth(token))
+      .send({ groupLink: "https://discord.gg/example" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.groupLink).toBe("https://discord.gg/example");
   });
 
   it("rejects an end time that is not after the start time", async () => {

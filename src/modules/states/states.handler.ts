@@ -40,6 +40,43 @@ const descriptionSchema = z.preprocess(
     .optional(),
 );
 
+const nullableGroupLink = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z
+    .string()
+    .trim()
+    .max(2048, "Group link is too long.")
+    .refine((value) => URL.canParse(value), "Group link is invalid.")
+    .refine((value) => {
+      if (!URL.canParse(value)) return false;
+      const host = new URL(value).hostname.toLowerCase();
+      return (
+        host === "chat.whatsapp.com" ||
+        host === "whatsapp.com" ||
+        host === "www.whatsapp.com" ||
+        host === "line.me" ||
+        host === "www.line.me" ||
+        host === "discord.gg" ||
+        host === "discord.com" ||
+        host === "www.discord.com" ||
+        host === "discordapp.com" ||
+        host === "www.discordapp.com"
+      );
+    }, "Group link must be a WhatsApp, LINE, or Discord link.")
+    .nullable()
+    .optional(),
+);
+
+const dresscodeSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z
+    .string()
+    .trim()
+    .max(500, "Dress code must not exceed 500 characters.")
+    .nullable()
+    .optional(),
+);
+
 const nullableQuotaSchema = z.preprocess(
   (value) =>
     value === undefined || value === null || value === "" ? null : value,
@@ -54,6 +91,8 @@ const stateFields = {
   logoUrl: nullableMediaUrl,
   imageUrl: nullableMediaUrl,
   description: descriptionSchema,
+  groupLink: nullableGroupLink,
+  dresscode: dresscodeSchema,
   quota: nullableQuotaSchema,
   scheduledAt: z.coerce.date({ message: "Scheduled date is required." }),
   endsAt: z.coerce.date({ message: "End date is required." }),
@@ -141,6 +180,8 @@ const postState = async (req: Request, res: Response): Promise<void> => {
       logoUrl: input.logoUrl ?? null,
       imageUrl: input.imageUrl ?? null,
       description: input.description ?? null,
+      groupLink: input.groupLink ?? null,
+      dresscode: input.dresscode ?? null,
       quota: input.quota,
       scheduledAt: input.scheduledAt.toISOString(),
       endsAt: input.endsAt.toISOString(),
