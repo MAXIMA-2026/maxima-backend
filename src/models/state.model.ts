@@ -60,6 +60,14 @@ class StateModel extends Model<
   declare description: string | null;
 
   @AllowNull(true)
+  @Column(DataType.TEXT)
+  declare groupLink: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.TEXT)
+  declare dresscode: string | null;
+
+  @AllowNull(true)
   @Column(DataType.INTEGER)
   declare quota: number | null;
 
