@@ -6,6 +6,8 @@ export interface State {
   logoUrl: string | null;
   imageUrl: string | null;
   description: string | null;
+  groupLink: string | null;
+  dresscode: string | null;
   quota: number | null;
   registrationCount: number;
   scheduledAt: string;
@@ -21,6 +23,8 @@ export interface CreateStateInput {
   logoUrl?: string | null;
   imageUrl?: string | null;
   description?: string | null;
+  groupLink?: string | null;
+  dresscode?: string | null;
   quota: number | null;
   scheduledAt: string;
   endsAt: string;
@@ -33,6 +37,8 @@ export interface UpdateStateInput {
   logoUrl?: string | null;
   imageUrl?: string | null;
   description?: string | null;
+  groupLink?: string | null;
+  dresscode?: string | null;
   quota?: number | null;
   scheduledAt?: string;
   endsAt?: string;
