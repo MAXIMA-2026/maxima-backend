@@ -3,6 +3,7 @@ import { DIVISIONS } from "../../constants/division.constants.js";
 import authenticate from "../../middlewares/authenticate.middleware.js";
 import authorize, {
   authorizeDivisi,
+  authorizeDivisiOrRole,
 } from "../../middlewares/authorize.middleware.js";
 import {
   listStateRegistrations,
@@ -53,6 +54,15 @@ stateregistrationRouter.post(
   postStateRegistration,
 );
 
+// Organisators may view the registrations for their own organisation's STATE.
+// The handler verifies that the requested STATE belongs to that organisation.
+stateregistrationRouter.get(
+  "/state/:id",
+  authenticate,
+  authorizeDivisiOrRole(stateRegistrationManagers, ["organisator"]),
+  listStateRegistrationsByState,
+);
+
 stateregistrationRouter.use(
   authenticate,
   authorize("panitia"),
@@ -63,7 +73,6 @@ stateregistrationRouter.post("/scan/confirm", scanStateRegistration);
 // Keep the original endpoint available for existing scanner clients.
 stateregistrationRouter.post("/scan", scanStateRegistration);
 stateregistrationRouter.get("/", listStateRegistrations);
-stateregistrationRouter.get("/state/:id", listStateRegistrationsByState);
 stateregistrationRouter.get("/:id", getStateRegistration);
 stateregistrationRouter.patch("/:id", patchStateRegistration);
 stateregistrationRouter.patch("/:id/manual-status", patchStatus);
