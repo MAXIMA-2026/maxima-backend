@@ -5,6 +5,7 @@ import { DIVISIONS } from "../src/constants/division.constants.js";
 import app from "../src/app.js";
 import MahasiswaUserModel from "../src/models/mahasiswauser.model.js";
 import OrganisasiModel from "../src/models/organisasi.model.js";
+import OrganisatorUserModel from "../src/models/organisatoruser.model.js";
 import PanitiaUserModel from "../src/models/panitiauser.model.js";
 import StateModel from "../src/models/state.model.js";
 import StateRegistrationModel from "../src/models/stateregistration.model.js";
@@ -57,6 +58,27 @@ const mahasiswaToken = (mahasiswa: MahasiswaUserModel): string =>
     email: mahasiswa.email,
   });
 
+const createOrganisatorToken = async (
+  organisasiId: number,
+): Promise<string> => {
+  const suffix = crypto.randomUUID();
+  const organisator = await OrganisatorUserModel.create({
+    nim: `org-${suffix}`,
+    name: "Organisator User",
+    email: `${suffix}@organisator.test`,
+    password: "supersecret123",
+    organisasiId,
+    isVerified: true,
+    acceptedAt: new Date(),
+  });
+
+  return signAccessToken({
+    sub: organisator.id,
+    role: "organisator",
+    email: organisator.email,
+  });
+};
+
 describe("State Registration RBAC", () => {
   let firstMahasiswa: MahasiswaUserModel;
   let secondMahasiswa: MahasiswaUserModel;
@@ -70,6 +92,7 @@ describe("State Registration RBAC", () => {
     await StateModel.destroy({ truncate: true, cascade: true });
     await OrganisasiModel.destroy({ truncate: true, cascade: true });
     await PanitiaUserModel.destroy({ truncate: true, cascade: true });
+    await OrganisatorUserModel.destroy({ truncate: true, cascade: true });
     await MahasiswaUserModel.destroy({ truncate: true, cascade: true });
 
     const organisasi = await OrganisasiModel.create({
@@ -361,6 +384,25 @@ describe("State Registration RBAC", () => {
       expect(deleteResponse.status).toBe(200);
     },
   );
+
+  it("lets an organisator list registrations only for their organisation's STATE", async () => {
+    const ownToken = await createOrganisatorToken(firstState.organisationId);
+    const otherOrganisation = await OrganisasiModel.create({
+      namaOrganisasi: "Other organisation",
+    });
+    const otherToken = await createOrganisatorToken(otherOrganisation.id);
+
+    const ownResponse = await request(app)
+      .get(`/api/stateregistrations/state/${firstState.id}`)
+      .set(auth(ownToken));
+    const otherResponse = await request(app)
+      .get(`/api/stateregistrations/state/${firstState.id}`)
+      .set(auth(otherToken));
+
+    expect(ownResponse.status).toBe(200);
+    expect(ownResponse.body).toHaveLength(1);
+    expect(otherResponse.status).toBe(403);
+  });
 
   it("blocks unapproved panitia divisions from registration administration", async () => {
     const token = await createPanitiaToken(DIVISIONS.Anchorhold);

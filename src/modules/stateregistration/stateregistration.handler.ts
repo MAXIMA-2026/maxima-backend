@@ -15,6 +15,7 @@ import {
 } from "./stateregistration.repo.js";
 import sequelize from "../../models/index.js";
 import { findStateById } from "../states/states.repo.js";
+import { findOrganisatorOrganisationIdById } from "../organisatoruser/organisatoruser.repo.js";
 import { computeStatus } from "../../utils/status.utils.js";
 import type { Status } from "./stateregistration.types.js";
 
@@ -240,6 +241,17 @@ const listStateRegistrationsByState = async (
   if (!state) {
     res.status(404).json({ message: "State not found." });
     return;
+  }
+
+  if (req.user.role === "organisator") {
+    const organisationId = await findOrganisatorOrganisationIdById(req.user.id);
+    if (organisationId === null || state.organisationId !== organisationId) {
+      res.status(403).json({
+        message:
+          "You can only access registrations for your organisation's STATE.",
+      });
+      return;
+    }
   }
 
   const registrations = await findStateRegistrationsByStateId(stateId);
